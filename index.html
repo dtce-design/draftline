@@ -396,20 +396,33 @@ button,input,select,textarea{font-family:inherit}
 .fb{height:28px;border-radius:var(--r-ctl);border:.5px solid var(--line);background:var(--pan2);font-size:13px;color:var(--ink)}.fb:hover{background:var(--hov);filter:none}
 .fb.pri,#bApp,.mbox .fb.pri{background:var(--acc);border-color:transparent;color:#fff}.fb.pri:hover{filter:brightness(1.08)}
 .mbar{border-bottom:.5px solid var(--sep);height:24px}.mbar button{border-radius:4px;margin:2px 0;color:var(--ink);font-size:13px}.mbar button:hover{background:var(--hov)}
-/* ribbon tabs as a segmented control */
-.tabs{padding:0 4px;gap:0;border-bottom:0}
-.tab{border-radius:0;padding:4px 12px;color:var(--mute);font-size:13px;font-weight:500}.tab:hover{background:var(--hov);color:var(--ink)}
-.tab.on{background:var(--pan);color:var(--ink);box-shadow:inset 0 2px 0 var(--acc)}
+/* ribbon tabs and layout tabs: segmented controls (a pill with a raised selected segment) */
+:root{--segbg:rgba(118,118,128,.24);--segon:#636366;--segsh:0 1px 3px rgba(0,0,0,.35),0 0 0 .5px rgba(0,0,0,.25)}
+@media(prefers-color-scheme:light){:root{--segbg:rgba(118,118,128,.12);--segon:#fff;--segsh:0 1px 3px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06)}}
+.seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:9px;background:var(--segbg);max-width:100%;overflow-x:auto;scrollbar-width:none;flex:none}
+.tabs{display:flex;justify-content:center;padding:5px 8px;gap:0;border-bottom:0}
+.tab,.tabs .tab{border:0;border-radius:7px;padding:3px 14px;color:var(--ink);background:transparent;box-shadow:none;font-size:13px;font-weight:500;white-space:nowrap}
+.tab:hover{background:var(--hov);color:var(--ink)}
+.tab.on,.tabs .tab.on{background:var(--segon);color:var(--ink);box-shadow:var(--segsh)}
+.ltabs{display:flex;align-items:center;margin-top:0;padding:3px 8px;border-top:.5px solid var(--sep)}
+.lt,.ltabs .lt{border:0;border-radius:7px;padding:2px 12px;font-size:12px;color:var(--ink);background:transparent;box-shadow:none}
+.lt:hover{background:var(--hov);color:var(--ink)}
+.lt.on,.ltabs .lt.on{background:var(--segon);color:var(--ink);box-shadow:var(--segsh)}
+.lt.add{color:var(--mute);padding:2px 10px}
+.lt input{background:var(--field);border:.5px solid var(--acc);border-radius:5px}
 .ribbon{background:var(--pan);border-bottom:.5px solid var(--sep);padding:4px 4px 0}
 .grp{border-right:.5px solid var(--sep);padding:0 6px}
 .grp h3{background:transparent;color:var(--mute);font:500 11px/1.7 var(--font);margin:2px -6px 0}
 .tb{border-radius:var(--r-ctl);color:var(--ink);font-size:12.5px}.tb:hover{background:var(--hov)}.tb.on{background:var(--on);color:var(--acct)}
 .tb svg{stroke-width:1.6}.tb.big{border-radius:8px}.tb.big span{font-size:11.5px}
 body.ribpop .ribbon{border-radius:0 0 var(--r-pan) var(--r-pan);box-shadow:var(--shadow)}
-/* document tabs */
-.ftabs{padding:4px 8px 0;border-bottom:.5px solid var(--sep)}
-.ft{border-radius:2px 2px 0 0;border:0;background:transparent;color:var(--mute);height:24px}.ft:hover{background:var(--hov);color:var(--ink)}
-.ft.on{background:var(--sheet);color:#fff;box-shadow:inset 0 2px 0 var(--acc)}.ft.start{font-weight:600}
+/* document tabs: rounded tabs like a browser tab bar on the Mac; the open drawing is filled */
+.ftabs{padding:4px 8px;gap:4px;align-items:center;border-bottom:.5px solid var(--sep)}
+.ft{height:26px;border:0;border-radius:7px;background:transparent;color:var(--mute);padding:0 4px 0 12px;font-size:12.5px;box-shadow:none}
+.ft:hover{background:var(--hov);color:var(--ink)}
+.ft.on{background:var(--segbg);color:var(--ink);box-shadow:none}
+.ft.start{font-weight:600;padding:0 12px}.ft.add{padding:0 10px;color:var(--mute)}
+.ft .ftx{width:18px;height:18px;border-radius:5px;opacity:.55;font-size:14px}.ft:hover .ftx,.ft.on .ftx{opacity:1}
 /* sidebar palettes: inset grouped panels */
 main{gap:0}#side,#sideL{padding:5px 4px;gap:5px;background:var(--chrome)}
 .pan,.pal{background:var(--vib);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border:.5px solid var(--line);border-radius:var(--r-pan);padding:6px 6px 6px 8px}
@@ -463,7 +476,7 @@ svg[viewBox="0 0 24 24"] [stroke-dasharray]{stroke-width:1.5}
 *{scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.45) transparent}
 /* light appearance: chrome and palettes follow the system, the drawing keeps its own background */
 @media(prefers-color-scheme:light){
-  .ft.on{color:#fff}.cmdbar{color-scheme:dark;--ink:rgba(255,255,255,.88);--mute:rgba(235,235,245,.6)}.lr input[type=color]{border-color:rgba(0,0,0,.2)}
+  .cmdbar{color-scheme:dark;--ink:rgba(255,255,255,.88);--mute:rgba(235,235,245,.6)}.lr input[type=color]{border-color:rgba(0,0,0,.2)}
   .vpc button{color:#e5e5ea}.amk{color:var(--mute)}
 }
 /* accessibility settings */
@@ -1718,7 +1731,7 @@ $('#blocks').addEventListener('click',ev=>{const t=ev.target.closest('[data-b],[
   else if(t.dataset.lib){const k=t.dataset.lib;if(!S.blocks[k]){save();const b=BLIB[k];S.blocks[k]={base:{...b.base},ents:clone(b.ents)};log(`Block "${k}" added from the library.`)}run('INSERT',k);if(mob)document.body.classList.remove('side')}});
 const TN={attdef:'Attribute definition',line:'Line',pline:'Polyline',circle:'Circle',arc:'Arc',text:'Text',dim:'Dimension',ellipse:'Ellipse',spline:'Spline',point:'Point',hatch:'Hatch',leader:'Leader',insert:'Block reference',vport:'Viewport',xline:'Construction line'};
 function vpLock(){const L=curL();if(!L){log('Viewports exist only in layouts.');return}const vps=[...sel].map(id=>vpOf(L,id)).filter(Boolean),list=vps.length?vps:activeVP()?[activeVP()]:[];if(!list.length){log('Select a viewport border (or work inside one) first.');return}save();const on=!list[0].lock;list.forEach(v=>v.lock=on);log(`Viewport display ${on?'locked':'unlocked'}`);changed()}
-function renderTabs(){const el=$('#ltabs');if(el.querySelector('input'))return;el.innerHTML=`<button class="lt ${UIS.tab<0?'on':''}" data-l="-1">Model</button>`+S.layouts.map((l,i)=>`<button class="lt ${UIS.tab===i?'on':''}" data-l="${i}" title="Double-click to rename, right-click for options">${esc(l.name)}</button>`).join('')+`<button class="lt add" data-l="new" title="New layout">+</button>`}
+function renderTabs(){const el=$('#ltabs');if(el.querySelector('input'))return;el.innerHTML=`<div class="seg"><button class="lt ${UIS.tab<0?'on':''}" data-l="-1">Model</button>`+S.layouts.map((l,i)=>`<button class="lt ${UIS.tab===i?'on':''}" data-l="${i}" title="Double-click to rename, right-click for options">${esc(l.name)}</button>`).join('')+`</div><button class="lt add" data-l="new" title="New layout">+</button>`}
 $('#ltabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-l]');if(!b||b.querySelector('input'))return;if(b.dataset.l==='new'){layoutNew();return}const i=+b.dataset.l;if(i!==UIS.tab)setTab(i)});
 $('#ltabs').addEventListener('dblclick',ev=>{const b=ev.target.closest('[data-l]');if(!b||b.dataset.l==='new'||+b.dataset.l<0)return;layoutRenameInline(+b.dataset.l,b)});
 $('#ltabs').addEventListener('contextmenu',ev=>{const b=ev.target.closest('[data-l]');if(!b||b.dataset.l==='new')return;ev.preventDefault();const i=+b.dataset.l,go=()=>{if(UIS.tab!==i)setTab(i)};
@@ -1921,7 +1934,7 @@ $('#vpc').addEventListener('click',ev=>{const b=ev.target.closest('[data-vpc]');
     s:[['✓ 2D Wireframe',()=>{}],[ck(T.lwt)+'Show lineweights',()=>tog('lwt')],[ck(T.grid)+'Grid',()=>tog('grid')],['Background colour…',()=>optionsDialog('display')]]}[k];
   showCtx(r.left,r.bottom+2,M)});
 function renderRibbon(){
-  $('#tabs').innerHTML=Object.keys(TABS).map(t=>`<button class="tab ${t===curTab?'on':''}" data-tab="${t}">${t}</button>`).join('');
+  $('#tabs').innerHTML='<div class="seg" role="tablist">'+Object.keys(TABS).map(t=>`<button class="tab ${t===curTab?'on':''}" data-tab="${t}" role="tab" aria-selected="${t===curTab}">${t}</button>`).join('')+'</div>';
   const btn=([c,l,k],big)=>`<button class="tb${big?' big':''}" data-c="${c}" title="${l} (${k})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${big?1.4:1.6}" stroke-linecap="round" stroke-linejoin="round">${IC[c]||''}</svg><span>${l}</span>${FLY[c]?`<i data-fly="${c}" title="${l} options">▾</i>`:''}</button>`;
   $('#ribbon').innerHTML=TABS[curTab].map(([g,bs])=>{const B=bs.filter(b=>BIG.has(b[0])),R=bs.filter(b=>!BIG.has(b[0]));return`<div class="grp"><div class="bt">${B.map(b=>btn(b,1)).join('')}${R.length?`<div class="sm">${R.map(b=>btn(b)).join('')}</div>`:''}</div><h3>${g}</h3></div>`}).join('');
   setPrompt();
