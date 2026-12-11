@@ -381,9 +381,9 @@ button,input,select,textarea{font-family:inherit}
 .fb.pri,#bApp,.mbox .fb.pri{background:var(--acc);border-color:transparent;color:#fff}.fb.pri:hover{filter:brightness(1.08)}
 .mbar{border-bottom:.5px solid var(--sep);height:24px}.mbar button{border-radius:4px;margin:2px 0;color:var(--ink);font-size:13px}.mbar button:hover{background:var(--hov)}
 /* ribbon tabs as a segmented control */
-.tabs{padding:4px 8px 4px;gap:2px;border-bottom:0}
-.tab{border-radius:var(--r-ctl);padding:3px 12px;color:var(--mute);font-size:13px;font-weight:500}.tab:hover{background:var(--hov);color:var(--ink)}
-.tab.on{background:var(--pan2);color:var(--ink);box-shadow:inset 0 0 0 .5px var(--line)}
+.tabs{padding:0 4px;gap:0;border-bottom:0}
+.tab{border-radius:0;padding:4px 12px;color:var(--mute);font-size:13px;font-weight:500}.tab:hover{background:var(--hov);color:var(--ink)}
+.tab.on{background:var(--pan);color:var(--ink);box-shadow:inset 0 2px 0 var(--acc)}
 .ribbon{background:var(--pan);border-bottom:.5px solid var(--sep);padding:4px 4px 0}
 .grp{border-right:.5px solid var(--sep);padding:0 6px}
 .grp h3{background:transparent;color:var(--mute);font:500 11px/1.7 var(--font);margin:2px -6px 0}
@@ -392,8 +392,8 @@ button,input,select,textarea{font-family:inherit}
 body.ribpop .ribbon{border-radius:0 0 var(--r-pan) var(--r-pan);box-shadow:var(--shadow)}
 /* document tabs */
 .ftabs{padding:4px 8px 0;border-bottom:.5px solid var(--sep)}
-.ft{border-radius:7px 7px 0 0;border:0;background:transparent;color:var(--mute);height:26px}.ft:hover{background:var(--hov);color:var(--ink)}
-.ft.on{background:var(--sheet);color:#fff;box-shadow:none}.ft.start{font-weight:600}
+.ft{border-radius:2px 2px 0 0;border:0;background:transparent;color:var(--mute);height:24px}.ft:hover{background:var(--hov);color:var(--ink)}
+.ft.on{background:var(--sheet);color:#fff;box-shadow:inset 0 2px 0 var(--acc)}.ft.start{font-weight:600}
 /* sidebar palettes: inset grouped panels */
 main{gap:0}#side,#sideL{padding:5px 4px;gap:5px;background:var(--chrome)}
 .pan,.pal{background:var(--vib);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border:.5px solid var(--line);border-radius:var(--r-pan);padding:6px 6px 6px 8px}
