@@ -1,0 +1,37 @@
+# Puts the app online on GitHub Pages every time something is pushed to main.
+# Installed copies of Draftline pick up the new version the next time they open.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the files to serve
+        run: |
+          mkdir site
+          cp index.html manifest.webmanifest sw.js privacy.html site/
+          cp -r icons screenshots libredwg site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

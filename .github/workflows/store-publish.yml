@@ -1,0 +1,69 @@
+# Sends a new package of Draftline to Microsoft Partner Center.
+# Runs when you push a tag like v1.0.1, or from the Actions tab (Run workflow).
+# Works only after the app's FIRST submission was made by hand in Partner Center.
+#
+# Needed in Settings > Secrets and variables > Actions:
+#   Secrets:   AZURE_AD_TENANT_ID, AZURE_AD_APPLICATION_CLIENT_ID,
+#              AZURE_AD_APPLICATION_SECRET, SELLER_ID
+#   Variables: STORE_PRODUCT_ID  (e.g. 9NXXXXXXXXXX, from Partner Center)
+#              APP_URL           (e.g. https://USERNAME.github.io/draftline/)
+name: Publish to Microsoft Store
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, e.g. 1.0.1 (must be higher than the last one)'
+        required: true
+      commit:
+        description: 'Submit for certification right away (untick to leave it as a draft)'
+        type: boolean
+        default: true
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = '${{ github.event.inputs.version }}'
+          if (-not $v) { $v = '${{ github.ref_name }}'.TrimStart('v') }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Version '$v' must look like 1.2.3" }
+          "version=$v.0" >> $env:GITHUB_OUTPUT
+
+      - name: Install the Microsoft Store CLI
+        uses: microsoft/microsoft-store-apppublisher@v1.1
+
+      - name: Sign in to Partner Center
+        shell: pwsh
+        run: >
+          msstore reconfigure
+          --tenantId '${{ secrets.AZURE_AD_TENANT_ID }}'
+          --sellerId '${{ secrets.SELLER_ID }}'
+          --clientId '${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}'
+          --clientSecret '${{ secrets.AZURE_AD_APPLICATION_SECRET }}'
+
+      - name: Build the package from the live site
+        shell: pwsh
+        run: msstore package '${{ vars.APP_URL }}' --output out --version '${{ steps.ver.outputs.version }}'
+
+      - name: Upload to Partner Center
+        shell: pwsh
+        run: |
+          $pkg = Get-ChildItem out -Recurse -Include *.msixbundle,*.msixupload,*.msix | Select-Object -First 1
+          if (-not $pkg) { throw 'No package was made. See the step above.' }
+          $cli = @('publish', '${{ vars.APP_URL }}', '-i', $pkg.FullName, '-id', '${{ vars.STORE_PRODUCT_ID }}')
+          if ('${{ github.event.inputs.commit }}' -eq 'false') { $cli += '--noCommit' }
+          msstore @cli
+
+      - name: Keep the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: draftline-${{ steps.ver.outputs.version }}
+          path: out

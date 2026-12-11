@@ -1,0 +1,37 @@
+{
+  "id": "/",
+  "name": "Draftline 2D",
+  "short_name": "Draftline",
+  "description": "2D drafting with a ribbon, command line, object snaps, layers, blocks, dimensions, paper-space layouts and AutoLISP. Opens DWG and DXF, saves DXF, exports PDF.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#13171c",
+  "theme_color": "#1b2027",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["productivity", "utilities", "graphics"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "screenshots/drawing.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Drawing with the ribbon, command line and palettes" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/acad": [".dwg"],
+        "application/dxf": [".dxf"],
+        "application/json": [".json"],
+        "text/plain": [".lsp"]
+      }
+    }
+  ],
+  "launch_handler": { "client_mode": "focus-existing" }
+}

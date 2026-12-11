@@ -1,0 +1,4 @@
+dist/
+windows/lib/
+windows/Draftline.ico
+*.log
