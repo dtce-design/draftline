@@ -1254,7 +1254,7 @@ const ALIAS={L:'LINE',PL:'PLINE',C:'CIRCLE',A:'ARC',REC:'RECTANG',RECTANGLE:'REC
   COPYCLIP:'COPYCLIP',PASTECLIP:'PASTECLIP',SELECTSIMILAR:'SELECTSIMILAR',AI_SELALL:'SELECTALL',OOPS:'UNDO',
   MV:'MVIEW',VPORTS:'MVIEW',MS:'MSPACE',PS:'PSPACE',LO:'LAYOUT',PAGE:'PAGESETUP',PLOT:'PLOT',
   OP:'OPTIONS',PREFERENCES:'OPTIONS',DS:'DSETTINGS',SE:'DSETTINGS',OS:'OSNAPSET',UN:'UNITS',ST:'STYLE',MLS:'MLEADERSTYLE',DDIM:'DIMSTYLE',
-  BE:'BEDIT',BC:'BCLOSE',PU:'PURGE',PDF:'EXPORTPDF',DWG:'DWGINFO',DWGOUT:'DWGINFO',NEW:'NEWDOC',QNEW:'NEWDOC',SAVEAS:'SAVEAS',DXFIN:'OPEN',CLOSE:'CLOSE'};
+  BE:'BEDIT',BC:'BCLOSE',PU:'PURGE',PDF:'EXPORTPDF',DWG:'DWGINFO',DWGOUT:'SAVEDWG',EXPORTDWG:'SAVEDWG',NEW:'NEWDOC',QNEW:'NEWDOC',SAVEAS:'SAVEAS',DXFIN:'OPEN',CLOSE:'CLOSE'};
 function exec(txt){const parts=txt.trim().toUpperCase().split(/\s+/);let n=LCMD.has(parts[0])?parts[0]:ALIAS[parts[0]]||parts[0];if(n==='ZOOM'&&parts[1]){if(parts[1].startsWith('E'))n='EXTENTS';else if(parts[1].startsWith('P'))n='ZOOMPREV'}if(C[n])run(n);else immediate(n,txt)}
 function immediate(n,raw){
   const t={...IMM,UNDO:undo,REDO:redo,EXTENTS:()=>{zoomExt();log('Zoomed to extents')},ZOOMPREV:zoomPrev,ZOOMIN:()=>zoomAt(W/2,H/2,1.5),ZOOMOUT:()=>zoomAt(W/2,H/2,1/1.5),REGEN:()=>{hcache.clear();render();log('Regenerating model.')},
@@ -1263,7 +1263,7 @@ function immediate(n,raw){
     MSPACE:()=>{const L=curL();if(!L){log('Already in model space.');return}const vps=L.ents.filter(e=>e.t==='vport');if(!vps.length){log('No viewports. Create one with MVIEW (MV).');return}activateVP((vps.find(v=>v.id===L.lastVp)||vps[0]).id)},
     PSPACE:()=>{if(!curL()){log('PSPACE works in layouts.');return}toPaper()},MODELTAB:()=>setTab(-1),LAYOUTNEW:()=>layoutNew(),PAGESETUP:()=>pageSetup(),MVIEWFIT:()=>run('MVIEW','fit'),VPLOCK:vpLock,
     EXPORTPDF:()=>exportPdf(curL()?'cur':'model',true),PUBLISH:()=>exportPdf('all',true),DWGINFO:()=>dwgInfo(),BEDIT:beditPick,BCLOSE:()=>{if(UIS.bedit)closeBedit(true);else log('Not in the Block Editor.')},PURGE:purge,
-    CMDLINE:()=>document.body.classList.toggle('nocmd'),NEWDOC:()=>newDoc(),CLOSE:()=>closeDoc(DCUR),CLOSEALL:closeAll,SAVEAS:()=>{saveAs()},EXPDXF:()=>$('#bDxf0').click(),EXPSVG:expSvg,EXPJSON:expJson,EXPORT:expSvg,SAVE:()=>{qsave()},NEW:newDwg,OPEN:()=>{openPicker()},
+    CMDLINE:()=>document.body.classList.toggle('nocmd'),NEWDOC:()=>newDoc(),CLOSE:()=>closeDoc(DCUR),CLOSEALL:closeAll,SAVEAS:()=>{saveAs()},SAVEDWG:()=>{saveDwg()},EXPDXF:()=>$('#bDxf0').click(),EXPSVG:expSvg,EXPJSON:expJson,EXPORT:expSvg,SAVE:()=>{qsave()},NEW:newDwg,OPEN:()=>{openPicker()},
     LAYER:()=>openPal('palLayers'),PROPERTIES:()=>openPal('palProps'),PROPERTIESCLOSE:()=>openPal('palProps',false),LAYERCLOSE:()=>openPal('palLayers',false),BLOCKSPALETTE:()=>openPal('palBlocks'),
     PALPROPS:()=>togglePal('palProps'),PALLAYERS:()=>togglePal('palLayers'),PALBLOCKS:()=>togglePal('palBlocks'),PALRESET:resetPals,
     DIMSTYLE:()=>stylesDialog('dims'),STYLE:()=>stylesDialog('text'),MLEADERSTYLE:()=>stylesDialog('leader'),OPTIONS:()=>optionsDialog('display'),DSETTINGS:()=>optionsDialog('snap'),OSNAPSET:()=>optionsDialog('osnap'),POLARSET:()=>optionsDialog('polar'),UNITS:()=>optionsDialog('units'),
@@ -1797,7 +1797,7 @@ const IC={
   ZOOMPREV:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M13 10H7m2-2-2 2 2 2"/>',ZOOMIN:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M10 7v6M7 10h6"/>',ZOOMOUT:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6"/>',
   PAN:'<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6V4a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v8c0 4-2 7-6 7s-6-3-7-5l-2-4a1.5 1.5 0 0 1 2.6-1.4z"/>',
   SELECTALL:'<rect x="3" y="3" width="18" height="18" stroke-dasharray="3 2"/><path d="M8 12l3 3 5-6"/>',SELECTSIMILAR:'<rect x="3" y="3" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/><path d="M13 7h4v4"/>',
-  PLOT:'<path d="M6 9V3h12v6M6 18H4v-9h16v9h-2"/><rect x="6" y="14" width="12" height="7"/>',EXPDXF:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',EXPSVG:'<path d="M4 4h16v16H4z"/><path d="M8 15c2-6 6-6 8 0"/>',
+  PLOT:'<path d="M6 9V3h12v6M6 18H4v-9h16v9h-2"/><rect x="6" y="14" width="12" height="7"/>',SAVEDWG:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 15h6M9 18h4"/>',EXPDXF:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',EXPSVG:'<path d="M4 4h16v16H4z"/><path d="M8 15c2-6 6-6 8 0"/>',
   EXPJSON:'<path d="M8 4c-3 0-2 5-4 8 2 3 1 8 4 8M16 4c3 0 2 5 4 8-2 3-1 8-4 8"/>',UNDO:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',REDO:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
   HELP:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
   LAYOUTNEW:'<rect x="3" y="5" width="18" height="14"/><path d="M12 9v6M9 12h6"/>',PAGESETUP:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6"/>',
@@ -1853,7 +1853,7 @@ const TABS={
     ['Manage',[['DELCON','Delete constraints','DELCON'],['CONSTRAINTBAR','Show / hide','CONSTRAINTBAR']]]],
   Output:[['Plot',[['PLOT','Plot','Ctrl+P'],['PAGESETUP','Page setup','PAGESETUP']]],
     ['Export to PDF',[['EXPORTPDF','Export PDF','PDF'],['PUBLISH','Publish all','PUBLISH']]],
-    ['Export',[['EXPDXF','DXF','EXPDXF'],['EXPSVG','SVG','EXPORT'],['SAVEAS','Save As','Ctrl+Shift+S']]]],
+    ['Export',[['SAVEDWG','DWG','DWGOUT'],['EXPDXF','DXF','EXPDXF'],['EXPSVG','SVG','EXPORT'],['SAVEAS','Save As','Ctrl+Shift+S']]]],
   Layout:[['Layout',[['LAYOUTNEW','New layout','LAYOUT N'],['PAGESETUP','Page setup','PAGESETUP'],['LAYOUT','Layout options','LO']]],
     ['Viewports',[['MVIEW','Rectangular','MV'],['MVIEWFIT','Fit to sheet','MV F'],['VPLOCK','Lock / unlock','VPLOCK']]],
     ['Space',[['MSPACE','Model space','MS'],['PSPACE','Paper space','PS'],['MODELTAB','Model tab','Ctrl+PgUp']]]]
@@ -1861,7 +1861,7 @@ const TABS={
 const BIG=new Set(['LINE','PLINE','CIRCLE','ARC','MTEXT','DIMLINEAR','PALLAYERS','INSERT','MATCHPROP','GROUP','DIST','PASTECLIP','QSELECT','LEADER','TEXT','DONUT','OPEN','TABLE','EXTENTS','HIDEOBJECTS','APPLOAD','PURGE','OPTIONS','PLOT','EXPORTPDF','LAYOUTNEW','MVIEW','MENUBAR','GCCOINCIDENT','DCALIGNED','DELCON','IMAGEATTACH','ATTDEF','QDIM','UCS','LAYERSTATE','AUDIT','HATCHEDIT','UNION']);
 
 /* ---------- application menu ---------- */
-const AM=[['NEWDOC','New','Ctrl+N'],['OPEN','Open…','Ctrl+O'],['SAVE','Save','Ctrl+S'],['SAVEAS','Save As…','Ctrl+Shift+S'],['EXPORTPDF','Export PDF',''],['EXPDXF','Export DXF',''],['EXPSVG','Export SVG',''],['PLOT','Print / Plot…','Ctrl+P'],['PUBLISH','Publish all layouts',''],['UNITS','Drawing units',''],['PURGE','Purge',''],['CLOSE','Close','Ctrl+F4'],['CLOSEALL','Close all',''],['ABOUT','About Draftline 2D','']];
+const AM=[['NEWDOC','New','Ctrl+N'],['OPEN','Open…','Ctrl+O'],['SAVE','Save','Ctrl+S'],['SAVEAS','Save As…','Ctrl+Shift+S'],['EXPORTPDF','Export PDF',''],['SAVEDWG','Export DWG',''],['EXPDXF','Export DXF',''],['EXPSVG','Export SVG',''],['PLOT','Print / Plot…','Ctrl+P'],['PUBLISH','Publish all layouts',''],['UNITS','Drawing units',''],['PURGE','Purge',''],['CLOSE','Close','Ctrl+F4'],['CLOSEALL','Close all',''],['ABOUT','About Draftline 2D','']];
 function amRun(c){$('#appm').hidden=true;if(c==='START'){openStart();return}if(C[c])run(c);else{if(cmd)cancel(true);immediate(c)}}
 function openAppMenu(){const m=$('#appm');if(!m.hidden){m.hidden=true;return}
   $('#amCmds').innerHTML=AM.map(([c,l,k])=>`<button data-am="${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[c]||''}</svg><span>${l}</span><small>${k}</small></button>`).join('');
@@ -1975,7 +1975,7 @@ async function dwgToDxf(f){let lib;try{lib=await dwgLib()}catch(e){throw new Err
   if(!out||!out.length)throw new Error('this DWG could not be read. It may be damaged or a version the reader does not know. Save it as DXF in the program that made it and open that.');
   return new TextDecoder('utf-8').decode(out)}
 function dwgInfo(file){showModal({title:'DWG files',text:'Open reads .dwg files (AutoCAD R13 to 2018 and newer) with the open-source LibreDWG reader. The reader is about 8 MB and downloads the first time you open a DWG. Lines, arcs, circles, polylines, text, blocks, hatches and dimensions come in; rare objects may be skipped.',
-  html:`<div class="keys" style="grid-template-columns:1fr"><div><b>Open a DWG</b><span>Ctrl+O or Open, then pick the .dwg file.</span></div><div><b>Get a DWG out</b><span>Export DXF here (Download .zip), unzip, open the .dxf in AutoCAD and SAVEAS → DWG.</span></div><div><b>License</b><span>LibreDWG is free software under the GNU GPL version 3.</span></div></div>`})}
+  html:`<div class="keys" style="grid-template-columns:1fr"><div><b>Open a DWG</b><span>Ctrl+O or Open, then pick the .dwg file.</span></div><div><b>Save a DWG</b><span>Save As → .dwg, or Output → Export → DWG. Writes DWG 2000 (AC1015) with layers, linetypes, blocks and attributes; dimensions and patterned hatches become plain geometry.</span></div><div><b>License</b><span>LibreDWG is free software under the GNU GPL version 3.</span></div></div>`})}
 /* ---------- Plot dialog: printer, paper, plot area, scale, style, orientation, preview ---------- */
 const PSCALES=[['Fit to paper',0],['1:1',1],['1:2',2],['1:5',5],['1:10',10],['1:20',20],['1:25',25],['1:50',50],['1:100',100],['1:200',200],['1:250',250],['1:500',500],['1:1000',1000],['2:1',.5],['5:1',.2],['10:1',.1]];
 function plotSt(){const d={dev:'printer',paper:'ISO A3',land:true,area:'extents',win:null,scale:0,mono:true,dpi:200};S.plot={...d,...(S.plot||{})};return S.plot}
@@ -2073,7 +2073,7 @@ const dxfLt=n=>{n=(n||'').toUpperCase();return n.startsWith('DASH')?'dash':n.sta
 function dxfLayers(o,r){Object.entries(r.layers).forEach(([n,L])=>{if(n==='0')Object.assign(o.layers[0],{color:L.color,on:L.on,lt:L.lt});else o.layers.push({name:n,color:L.color,on:L.on,lock:false,lt:L.lt,lw:L.lw})})}
 function fromDXF(txt){
   const Ls=txt.split(/\r?\n/),recs=[];let cur=null;
-  for(let i=0;i+1<Ls.length;i+=2){const c=parseInt(Ls[i].trim(),10),v=Ls[i+1].replace(/^\s+|\s+$/g,'');if(c===0){cur={type:v.trim(),g:[]};recs.push(cur)}else if(cur)cur.g.push([c,v])}
+  for(let i=0;i+1<Ls.length;i+=2){const c=parseInt(Ls[i].trim(),10),v=Ls[i+1].replace(/^\s+|\s+$/g,'').replace(/\\U\+([0-9A-Fa-f]{4})/g,(m,h)=>String.fromCharCode(parseInt(h,16)));if(c===0){cur={type:v.trim(),g:[]};recs.push(cur)}else if(cur)cur.g.push([c,v])}
   const layers={},ents=[],blocks={},skipped={};let sec=null,poly=null,blk=null,lastIns=null;
   const addLayer=n=>{if(!(n in layers))layers[n]={color:'#ffffff',on:true,lt:'cont',lw:.25}};
   for(const r of recs){
@@ -2295,17 +2295,56 @@ function closeAll(){let k=DOCS.length;const next=()=>{if(k-->0)closeDoc(DCUR,nex
 
 /* ---------- Save, Save As (one file per drawing, like other CAD programs) ---------- */
 const canPick=()=>!DL&&!!window.showSaveFilePicker;
-const kindOf=n=>/\.dxf$/i.test(n)?'dxf':'json';
+const kindOf=n=>/\.dxf$/i.test(n)?'dxf':/\.dwg$/i.test(n)?'dwg':'json';
+/* ---------- DWG save: a script for the LibreDWG-based writer (libredwg/writer, built in CI) ---------- */
+let DWW=null;
+function dwgWriter(){if(!DWW)DWW=new Promise((res,rej)=>{log('Loading the DWG writer (about 9 MB, only the first time)…');const base=new URL('libredwg/writer/',document.baseURI).href;
+    const go=()=>{try{window.DwgWriter({locateFile:p=>base+p}).then(res,rej)}catch(e){rej(e)}};if(window.DwgWriter){go();return}
+    const s=document.createElement('script');s.src=base+'dwgwriter.js';s.onload=go;s.onerror=()=>rej(new Error('the DWG writer could not load. Check the internet connection.'));document.head.appendChild(s)}).catch(e=>{DWW=null;throw e});return DWW}
+function dwgScript(){const L=[],T=s=>String(s??'').replace(/[\t\r\n]+/g,' ').replace(/[^\x20-\x7e]/g,c=>'\\U+'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0')),N=v=>{const x=+v;return isFinite(x)?String(Math.round(x*1e8)/1e8):'0'},row=(...a)=>L.push(a.map(x=>typeof x==='number'?N(x):T(x)).join('\t'));
+  const ltn={dash:'DASHED',hidden:'HIDDEN',center:'CENTER',phantom:'PHANTOM',dot:'DOT'},bn=n=>String(n).replace(/[|<>\\/":;?*=`,]/g,'$'),lw100=v=>v==null||v<0?25:Math.round(v*100),PAL=[...Array(256).keys()].slice(1).map(i=>{const v=parseInt(aciHex(i).slice(1),16);return[i,v>>16,v>>8&255,v&255]}),near=h=>{const v=parseInt(h.slice(1,7),16),r=v>>16,g=v>>8&255,b=v&255;let bi=7,bd=1/0;for(const[i,R,G,B]of PAL){const d=(r-R)**2*.3+(g-G)**2*.59+(b-B)**2*.11;if(d<bd){bd=d;bi=i}}return bi},AC=c=>typeof c==='number'?(Math.abs(c|0)||7):(typeof c==='string'&&/^#[0-9a-f]{6}/i.test(c)?near(c):7);
+  for(const[k,pat]of Object.entries(LTP))if(ltn[k])row('LT',ltn[k],LTN[k],...pat.map((x,i)=>i%2?-x:x));
+  for(const l of S.layers)row('LA',bn(l.name),AC(l.color),l.on?1:0,l.fr?1:0,l.lock?1:0,l.np?0:1,lw100(l.lw),ltn[l.lt]||'CONTINUOUS');
+  let cur='';const prop=(e0,e)=>{const lyr=bn((e&&e.layer&&e0.t==='insert'?e.layer:e0.layer)||'0'),col=(e&&e.color)||e0.color,aci=col?AC(col):256,lw=e0.lw!=null&&e0.lw>=0?Math.round(e0.lw*100):-1,lt=e0.lt?(ltn[e0.lt]||(e0.lt==='cont'?'CONTINUOUS':'')):'';const k=[lyr,aci,lw,lt].join('\t');if(k!==cur){cur=k;row('P',lyr,aci,lw,lt)}};
+  const loops=(e0,ls)=>ls.forEach(l=>{const q=l.length>1&&dist(l[0],l[l.length-1])<1e-9?l.slice(0,-1):l;if(q.length>=3){prop(e0,null);row('SOLH',q.length,...q.flatMap(p=>[p.x,p.y]))}});
+  const emit=(e0,e,depth=0)=>{if(!e||depth>6)return;switch(e.t){
+    case'line':prop(e0,e);row('LINE',e.a.x,e.a.y,e.b.x,e.b.y);return;
+    case'circle':prop(e0,e);row('CIRC',e.c.x,e.c.y,e.r);return;
+    case'arc':prop(e0,e);row('ARC',e.c.x,e.c.y,e.r,deg(normA(e.a0)),deg(normA(e.a1)));return;
+    case'point':prop(e0,e);row('PNT',e.p.x,e.p.y);return;
+    case'pline':if(!e.pts||e.pts.length<2)return;prop(e0,e);row('PL',e.closed?1:0,e.pts.length,...e.pts.flatMap(p=>[p.x,p.y,0]));return;
+    case'spline':{if(!e.pts||e.pts.length<2)return;const ps=e.closed?[...e.pts,e.pts[0]]:e.pts;prop(e0,e);row('SPL',ps.length,...ps.flatMap(p=>[p.x,p.y]));return}
+    case'ellipse':{if(e.a0!=null&&e.a1!=null&&Math.abs(sweep(e.a0,e.a1)-TAU)>1e-6){emit(e0,{t:'pline',pts:tess(e)[0],closed:false,layer:e.layer,color:e.color},depth+1);return}
+      const big=e.rx>=e.ry,R=big?e.rx:e.ry,an=(e.rot||0)+(big?0:Math.PI/2);prop(e0,e);row('ELL',e.c.x,e.c.y,R*Math.cos(an),R*Math.sin(an),Math.min(e.rx,e.ry)/R);return}
+    case'xline':prop(e0,e);row(e.ray?'RAY':'XL',e.p.x,e.p.y,Math.cos(e.a),Math.sin(e.a));return;
+    case'text':prop(e0,e);tLines(e.s).forEach((ln,i)=>{const p=polar(e.p,i*e.h*LS,(e.rot||0)-Math.PI/2);row('TEXT',p.x,p.y,e.h,deg(e.rot||0),ln)});return;
+    case'solid':loops(e0,e.loops||[]);return;
+    case'hatch':if(e.pat==='SOLID'||e.pat==='GRADIENT'){loops(e0,e.loops)}else flatten(e).forEach(x=>emit(e0,x,depth+1));return;
+    case'insert':{const B=S.blocks[e.name];if(!B)return;prop(e0,e);row('INS',e.p.x,e.p.y,e.sx??1,e.sy??1,deg(e.rot||0),bn(e.name));const M=insM(e);
+      for(const ad of B.ents)if(ad.t==='attdef'&&!ad.con){const v=(e.att&&e.att[ad.tag])??ad.def??'',p=ap(M,ad.p);row('ATTR',p.x,p.y,ad.h*Math.abs(e.sy??1),ad.tag||'TAG',v)}return}
+    case'attdef':prop(e0,e);row('ATTD',e.p.x,e.p.y,e.h,e.tag||'TAG',e.prompt||e.tag||'',e.def||'');return;
+    case'vport':return;
+    default:{const fl=flatten(e);if(fl.length===1&&fl[0]===e)return;fl.forEach(x=>emit(e0,x,depth+1))}}};
+  const top=e=>{if(e.t==='text'||e.t==='dim'||e.t==='leader'||e.t==='mline'||e.t==='region'||e.t==='wipeout'||e.t==='image')flatten(e).forEach(x=>emit(e,x,1));else emit(e,e)};
+  const done=new Set(),order=[],visit=n=>{if(done.has(n)||!S.blocks[n])return;done.add(n);for(const x of S.blocks[n].ents)if(x.t==='insert')visit(x.name);order.push(n)};Object.keys(S.blocks).forEach(visit);
+  for(const n of order){const B=S.blocks[n],b=B.base||P(0,0);row('BLK',bn(n),b.x,b.y);cur='';B.ents.forEach(top);row('EBLK');cur=''}
+  S.model.forEach(top);return L.join('\n')+'\n'}
+async function toDWG(){const M=await dwgWriter(),sc=dwgScript();M.FS.writeFile('/in.txt',new TextEncoder().encode(sc));try{M.FS.unlink('/out.dwg')}catch(e){}
+  let r=-1;try{r=M.ccall('dl_write_dwg','number',['string','string'],['/in.txt','/out.dwg'])}catch(e){throw new Error('the DWG writer stopped: '+(e&&e.message||e))}
+  let out=null;try{out=M.FS.readFile('/out.dwg')}catch(e){}if(!out||!out.length||r<0||r>=128)throw new Error('the DWG writer reported error '+r);return out}
+async function saveDwg(){const n=fname('.dwg');let bytes;try{bytes=await toDWG()}catch(e){log('Could not write DWG: '+e.message);return false}
+  const ok=await saveFile(n,bytes);if(ok)log('Saved as DWG 2000. Layouts stay in the Draftline file; dimensions, leaders and patterned hatches are written as plain geometry.');return ok}
 const docText=k=>k==='dxf'?toDXF():JSON.stringify(S);
 function markSaved(n){DIRTY=false;stashDoc();renderFTabs();log(`Saved ${n}`+(kindOf(n)==='dxf'?' (DXF R12: blocks, dimensions and hatches are written as plain geometry)':''))}
-async function writeTo(h){const w=await h.createWritable();await w.write(new Blob([docText(kindOf(h.name))]));await w.close()}
+async function writeTo(h){const k=kindOf(h.name),data=k==='dwg'?await toDWG():docText(k),w=await h.createWritable();await w.write(new Blob([data]));await w.close()}
 async function saveAs(){
-  if(canPick()){try{const h=await window.showSaveFilePicker({suggestedName:fname('.json'),types:[{description:'Draftline drawing, full detail (*.json)',accept:{'application/json':['.json']}},{description:'DXF R12 for other CAD programs (*.dxf)',accept:{'application/dxf':['.dxf']}}]});
-      await writeTo(h);FH=h;const nm=h.name.replace(/\.(json|dxf)$/i,'');if(nm&&nm!==S.name){S.name=nm;$('#dname').value=nm}markSaved(h.name);persist();return true}
+  if(canPick()){try{const h=await window.showSaveFilePicker({suggestedName:fname('.json'),types:[{description:'Draftline drawing, full detail (*.json)',accept:{'application/json':['.json']}},{description:'DWG 2000 for other CAD programs (*.dwg)',accept:{'application/acad':['.dwg']}},{description:'DXF R12 for other CAD programs (*.dxf)',accept:{'application/dxf':['.dxf']}}]});
+      await writeTo(h);FH=h;const nm=h.name.replace(/\.(json|dxf|dwg)$/i,'');if(nm&&nm!==S.name){S.name=nm;$('#dname').value=nm}markSaved(h.name);persist();return true}
     catch(e){if(e&&e.name==='AbortError'){log('Save cancelled.');return false}log('Could not save: '+(e&&e.message||e));return false}}
-  return new Promise(res=>showModal({title:'Save drawing as',text:'A Draftline drawing (.json) keeps everything. DXF R12 opens in other CAD programs, with blocks, dimensions and hatches written as plain geometry.',
+  return new Promise(res=>showModal({title:'Save drawing as',text:'A Draftline drawing (.json) keeps everything. DWG 2000 and DXF R12 open in other CAD programs; dimensions and patterned hatches are written as plain geometry.',html:'<p><button class="fb" id="svDwg">Save as .dwg</button></p>',
     ok:{label:'Save as .json',first:true,fn:async()=>{const n=fname('.json'),ok=await saveFile(n,docText('json'));if(ok)markSaved(n);res(ok)}},
     dl:{label:'Save as .dxf',plain:true,fn:async()=>{closeModal();const n=fname('.dxf'),ok=DL?await saveFile(fname('_dxf.zip'),makeZip([{name:n,data:docText('dxf')}])):await saveFile(n,docText('dxf'));if(ok)markSaved(n);res(ok)}},cancel:()=>res(false)}))}
+document.addEventListener('click',ev=>{if(ev.target&&ev.target.id==='svDwg'){closeModal();saveDwg().then(ok=>{if(ok)markSaved(fname('.dwg'))})}});
 async function qsave(){if(!FH||!canPick())return saveAs();
   try{if(FH.queryPermission&&await FH.queryPermission({mode:'readwrite'})!=='granted'&&await FH.requestPermission({mode:'readwrite'})!=='granted')return saveAs();await writeTo(FH);markSaved(FH.name);return true}
   catch(e){log(`Could not save to ${FH.name}: ${e&&e.message||e}`);return saveAs()}}
@@ -2323,7 +2362,7 @@ async function openFiles(files,hs=[]){
   for(const f of files.filter(f=>!/\.lsp$/i.test(f.name))){try{const isDwg=/\.dwg$/i.test(f.name),txt=isDwg?await dwgToDxf(f):await f.text();
     if(isDwg||/\.dxf$/i.test(f.name)){const r=fromDXF(txt),o=blank();o.name=f.name.replace(/\.(dxf|dwg)$/i,'');dxfLayers(o,r);o.blocks=r.blocks;openAsDoc(o);r.ents.forEach(addE);const sk=Object.entries(r.skipped||{});log(`Opened ${f.name}: ${r.ents.length} objects, ${Object.keys(r.blocks).length} blocks`+(sk.length?`. Not shown: ${sk.map(([k,v])=>v+' '+k).join(', ')}`:''))}
     else{const d=JSON.parse(txt);if(!(d.ents||d.model)||!d.layers)throw new Error('Not a Draftline drawing');openAsDoc(Object.assign(blank(),d));log(`Opened ${f.name}`)}
-    {const h=hs[files.indexOf(f)];FH=h&&!isDwg?h:null;if(isDwg)log('DWG files open read-only here. Save writes a Draftline drawing (.json) or a DXF.');stashDoc()}
+    {const h=hs[files.indexOf(f)];FH=h&&!isDwg?h:null;if(isDwg)log('DWG opened. Save As or Export DWG writes a new DWG 2000 file; the original is not overwritten.');stashDoc()}
     S.mview={cx:0,cy:0,s:3};bindView();changed();zoomExt()}catch(err){log(`Could not open ${f.name}: ${err.message}`)}}}
 
 /* ---------- options and styles dialogs ---------- */
@@ -2846,7 +2885,7 @@ Object.assign(IC,{PEDIT:'<path d="M3 19 8 8l6 7 7-11"/><path d="M13 21h3l5-5-2-2
   ABOUT:IC.HELP,MENUBAR:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M6 6.5h3M11 6.5h3"/>',COPYTOLAYER:IC.COPY});
 
 /* ---------- classic menu bar (MENUBAR) ---------- */
-const MENUS={File:[['New','NEWDOC'],['Open…','OPEN'],['Close','CLOSE'],['Close all','CLOSEALL'],['-'],['Save','SAVE'],['Save As…','SAVEAS'],['Export PDF','EXPORTPDF'],['Export DXF','EXPDXF'],['Export SVG','EXPSVG'],['-'],['Page Setup…','PAGESETUP'],['Plot…','PLOT'],['Publish','PUBLISH'],['-'],['Drawing units…','UNITS'],['Purge','PURGE']],
+const MENUS={File:[['New','NEWDOC'],['Open…','OPEN'],['Close','CLOSE'],['Close all','CLOSEALL'],['-'],['Save','SAVE'],['Save As…','SAVEAS'],['Export PDF','EXPORTPDF'],['Export DWG','SAVEDWG'],['Export DXF','EXPDXF'],['Export SVG','EXPSVG'],['-'],['Page Setup…','PAGESETUP'],['Plot…','PLOT'],['Publish','PUBLISH'],['-'],['Drawing units…','UNITS'],['Purge','PURGE']],
   Edit:[['Undo','UNDO'],['Redo','REDO'],['-'],['Cut','CUTCLIP'],['Copy','COPYCLIP'],['Copy with base point','COPYBASE'],['Paste','PASTECLIP'],['-'],['Erase','ERASE'],['Restore erased (Oops)','OOPS'],['Select all','SELECTALL'],['Find and replace…','FIND']],
   View:[['Zoom extents','EXTENTS'],['Zoom window','ZOOM'],['Zoom previous','ZOOMPREV'],['Pan','PAN'],['Regen','REGEN'],['-'],['Hide objects','HIDEOBJECTS'],['Isolate objects','ISOLATEOBJECTS'],['End object isolation','UNISOLATEOBJECTS'],['-'],['Properties palette','PALPROPS'],['Layers palette','PALLAYERS'],['Blocks palette','PALBLOCKS'],['Command line','CMDLINE'],['Menu bar','MENUBAR']],
   Insert:[['Block…','INSERT'],['Table','TABLE'],['-'],['Layout from template','LAYOUTNEW'],['Viewport','MVIEW']],
@@ -3213,8 +3252,6 @@ async function initDesktop(){let d=null;try{d=window.claude&&window.claude.use?a
       else if(r==='failed'||r==='unavailable')log('The app could not be '+(isOpen?'opened':'installed')+' here. In the Claude desktop app, use Install as app in this artifact\'s menu.')},e=>log('App: '+e.message))};
   try{offer(await d.install.state())}catch(e){b.hidden=true}}
 /* ---------- boot ---------- */
-/* ?debug exposes an evaluator for automated tests */
-if(/[?&]debug\b/.test(location.search))window.DL=s=>eval(s);
 function start(data){
   let d=data&&(data.S||data.docs)?data:null;
   if(!d){try{const t=localStorage.getItem(KEY);if(t)d=JSON.parse(t)}catch(e){}}
