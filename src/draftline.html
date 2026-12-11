@@ -521,6 +521,7 @@ svg[viewBox="0 0 24 24"] [stroke-dasharray]{stroke-width:1.5}
   <button class="tgb" data-t="otrack" title="Object snap tracking (F11). Right-click for settings" aria-label="Otrack"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6"/><path d="M9 6h12M6 9v12" stroke-dasharray="2 2"/></svg></button>
   <button class="tgb" data-t="dyn" title="Dynamic input (F12)" aria-label="Dyn"><svg viewBox="0 0 24 24"><path d="M3 3l7 17 2-7 7-2z"/><rect x="13" y="15" width="9" height="6" rx="1"/></svg></button>
   <button class="tgb" data-t="lwt" title="Show lineweights" aria-label="LWT"><svg viewBox="0 0 24 24"><path d="M3 6h18" stroke-width="1"/><path d="M3 12h18" stroke-width="2"/><path d="M3 18h18" stroke-width="3.4"/></svg></button>
+  <select id="annoScale" aria-label="Annotation scale" title="Annotation scale for annotative objects (CANNOSCALE)"></select>
   <span class="sp"></span><button class="tgb" id="zout" title="Zoom out">−</button>
   <button class="tgb" id="zin" title="Zoom in">+</button>
   <button class="tgb" id="zext" title="Zoom extents (ZE)">Extents</button>
@@ -566,7 +567,13 @@ const LWS=[0.09,0.13,0.18,0.25,0.35,0.5,0.7,1,1.4,2],TRS=[0,10,20,30,40,50,60,70
 function trOf(e){const v=e.tr??lay(e.layer).tr??0;return Math.max(0,Math.min(90,+v||0))}
 const ACI=[null,'#ff0000','#ffff00','#00ff00','#00ffff','#0000ff','#ff00ff','#ffffff','#808080','#c0c0c0'];
 const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','Light grey'];
-const HP=['SOLID','ANSI31','ANSI37','NET','LINE'];
+const HP=['SOLID','GRADIENT','ANSI31','ANSI37','NET','LINE'];
+/* annotative scaling: ANVP is the viewport scale while a viewport is drawn */
+let ANVP=null;
+function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
+function annoE(e){if(!e||!e.anno)return e;const k=annoK();if(Math.abs(k-1)<1e-12)return e;const h=(e.t==='dim'||e.t==='leader')?(e.h||dsty(e).h):e.h;return{...e,h:h*k}}
+function setAnno(e,on){if(!!e.anno===on)return;const h=(e.t==='dim'||e.t==='leader')?(e.h||dsty(e).h):e.h,k=1/((S.ascale)||1);if(on){e.anno=true;e.h=h/k}else{delete e.anno;e.h=h*k}}
+const annoF=e=>['Annotative',e.anno?'Yes':'No',v=>setAnno(e,v==='Yes'),['Yes','No']];
 const FS=1.4,LS=1.6;
 const FONTS={sans:"'IBM Plex Sans',Arial,sans-serif",mono:"'IBM Plex Mono','Courier New',monospace",serif:"Georgia,'Times New Roman',serif",narrow:"'Arial Narrow','IBM Plex Sans',sans-serif"};
 const FONTN={sans:'Sans (IBM Plex Sans)',mono:'Mono (IBM Plex Mono)',serif:'Serif (Georgia)',narrow:'Narrow (Arial Narrow)'};
@@ -766,15 +773,16 @@ function insM(e){const b=S.blocks[e.name],base=b?b.base:P(0,0),co=Math.cos(e.rot
 function blockEnts(e,depth=0){const b=S.blocks[e.name];if(!b||depth>8)return[];const M=insM(e);return b.ents.flatMap(c=>{if(c.t==='attdef'){if(c.inv)return[];const v=c.con?c.def:(e.att&&e.att[c.tag]!=null?e.att[c.tag]:c.def);if(!v)return[];const y=xform(c,M);c={t:'text',p:y.p,h:y.h,rot:y.rot,st:c.st,s:String(v),layer:c.layer,color:c.color};if(!c.layer||c.layer==='0'){c.layer=e.layer;if(!c.color&&e.color)c.color=e.color}return[c]}const x=xform(c,M);if(!x.layer||x.layer==='0'){x.layer=e.layer;if(!x.color&&e.color)x.color=e.color}return x.t==='insert'?blockEnts(x,depth+1):[x]})}
 const hcache=new Map();
 function hatchLines(e){
-  if(e.pat==='SOLID')return[];const key=JSON.stringify([e.loops,e.pat,e.sc,e.ang]);if(hcache.has(key))return hcache.get(key);
+  if(e.pat==='SOLID'||e.pat==='GRADIENT')return[];const key=JSON.stringify([e.loops,e.pat,e.sc,e.ang]);if(hcache.has(key))return hcache.get(key);
   const sets=e.pat==='NET'?[0,90]:e.pat==='ANSI37'?[45,135]:e.pat==='LINE'?[0]:[45],segs=[],sp=Math.max(3.175*(e.sc||1),1e-6);
   for(const a0 of sets){const a=rad(a0)+(e.ang||0),u=P(Math.cos(a),Math.sin(a)),n=P(-u.y,u.x);let mn=1/0,mx=-1/0;for(const l of e.loops)for(const p of l){const d=dot(p,n);mn=Math.min(mn,d);mx=Math.max(mx,d)}
     let cnt=0;for(let k=Math.ceil(mn/sp);k*sp<=mx&&cnt<3000;k++,cnt++){const off=k*sp,ts=[];for(const l of e.loops)for(let i=0;i<l.length;i++){const p=l[i],q=l[(i+1)%l.length],dp=dot(p,n)-off,dq=dot(q,n)-off;if((dp>0)!==(dq>0)){const x=lerp(p,q,dp/(dp-dq));ts.push(dot(x,u))}}
       ts.sort((x,y)=>x-y);for(let i=0;i+1<ts.length;i+=2)segs.push([add(mul(n,off),mul(u,ts[i])),add(mul(n,off),mul(u,ts[i+1]))])}}
   if(hcache.size>200)hcache.clear();hcache.set(key,segs);return segs;
 }
-function tess(e){
+function tess(e){e=annoE(e);
   switch(e.t){
+    case'region':case'wipeout':return e.loops.map(l=>[...l,l[0]]);
     case'line':return[[e.a,e.b]];
     case'pline':return[e.closed?[...e.pts,e.pts[0]]:e.pts];
     case'circle':return[arcPts(e.c,e.r,0,0,true)];
@@ -804,7 +812,7 @@ function prims(e){
 }
 function segDist(p,a,b){const ab=sub(b,a),l=dot(ab,ab);let t=l<EPS?0:dot(sub(p,a),ab)/l;t=clamp(t,0,1);return dist(p,lerp(a,b,t))}
 function inPoly(p,pl){let c=false;for(let i=0,j=pl.length-1;i<pl.length;j=i++){const a=pl[i],b=pl[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
-function hitDist(e,p){
+function hitDist(e,p){e=annoE(e);
   if(e.t==='circle')return Math.abs(dist(p,e.c)-e.r);
   if(e.t==='arc')return inArc(ang(e.c,p),e.a0,e.a1)?Math.abs(dist(p,e.c)-e.r):Math.min(dist(p,polar(e.c,e.r,e.a0)),dist(p,polar(e.c,e.r,e.a1)));
   if(e.t==='point')return dist(p,e.p);
@@ -848,6 +856,7 @@ function xform(e,M){
     case'ellipse':{const c=ap(M,e.c),A=ap(M,polar(e.c,e.rx,e.rot)),B=ap(M,polar(e.c,e.ry,e.rot+Math.PI/2));n.c=c;n.rx=dist(c,A);n.ry=dist(c,B);n.rot=ang(c,A);break}
     case'point':n.p=ap(M,e.p);break;
     case'xline':{n.p=ap(M,e.p);const v=lin(M,polar(P(0,0),1,e.a));n.a=Math.atan2(v.y,v.x);break}
+    case'region':case'wipeout':n.loops=e.loops.map(l=>l.map(p=>ap(M,p)));break;
     case'hatch':{n.loops=e.loops.map(l=>l.map(p=>ap(M,p)));n.sc=(e.sc||1)*k;const v=lin(M,P(1,0));n.ang=(e.ang||0)+Math.atan2(v.y,v.x);break}
     case'text':case'attdef':{n.p=ap(M,e.p);n.h=e.h*k;const v=lin(M,P(Math.cos(e.rot),Math.sin(e.rot)));n.rot=Math.atan2(v.y,v.x);break}
     case'insert':{n.p=ap(M,e.p);const v=lin(M,P(Math.cos(e.rot||0),Math.sin(e.rot||0)));n.rot=Math.atan2(v.y,v.x);n.sx=(e.sx??1)*k;n.sy=(e.sy??1)*k*(det<0?-1:1);break}
@@ -863,6 +872,7 @@ function grips(e){
   switch(e.t){
     case'line':return[e.a,e.b,lerp(e.a,e.b,.5)];
     case'pline':case'spline':case'leader':return e.pts;
+    case'region':case'wipeout':return e.loops[0];
     case'circle':return[e.c,...[0,1,2,3].map(i=>polar(e.c,e.r,i*Math.PI/2))];
     case'arc':return[e.c,polar(e.c,e.r,e.a0),polar(e.c,e.r,e.a1),polar(e.c,e.r,e.a0+sweep(e.a0,e.a1)/2)];
     case'ellipse':return[e.c,polar(e.c,e.rx,e.rot),polar(e.c,e.ry,e.rot+Math.PI/2),polar(e.c,e.rx,e.rot+Math.PI),polar(e.c,e.ry,e.rot-Math.PI/2)];
@@ -876,6 +886,7 @@ function setGrip(e,i,p){
   switch(e.t){
     case'line':if(i===0)e.a=p;else if(i===1)e.b=p;else{const d=sub(p,lerp(e.a,e.b,.5));e.a=add(e.a,d);e.b=add(e.b,d)}break;
     case'pline':case'spline':case'leader':e.pts[i]=p;break;
+    case'region':case'wipeout':e.loops[0][i]=p;break;
     case'circle':if(i===0)e.c=p;else e.r=Math.max(1e-6,dist(e.c,p));break;
     case'arc':if(i===0)e.c=p;else if(i===1)e.a0=ang(e.c,p);else if(i===2)e.a1=ang(e.c,p);else e.r=Math.max(1e-6,dist(e.c,p));break;
     case'ellipse':if(i===0)e.c=p;else if(i===1||i===3){e.rx=Math.max(1e-6,dist(e.c,p));e.rot=ang(e.c,p)+(i===3?Math.PI:0)}else e.ry=Math.max(1e-6,dist(e.c,p));break;
@@ -1023,7 +1034,7 @@ function stretchEnt(e,R,d){
     case'line':n.a=mv(e.a);n.b=mv(e.b);return n;
     case'pline':case'spline':case'leader':n.pts=e.pts.map(mv);return n;
     case'dim':n.a=mv(e.a);n.b=mv(e.b);n.p=mv(e.p);if(e.q)n.q=mv(e.q);return n;
-    case'hatch':n.loops=e.loops.map(l=>l.map(mv));return n;
+    case'hatch':case'region':case'wipeout':n.loops=e.loops.map(l=>l.map(mv));return n;
     default:{const key=e.c||e.p;if(tess(e).every(l=>l.every(inR))||(key&&inR(key)))return xform(e,trM(d));return n}
   }
 }
@@ -1062,16 +1073,18 @@ function entArea(e){
   if(e.t==='circle')return{area:Math.PI*e.r*e.r,per:TAU*e.r};
   if(e.t==='ellipse'){const a=e.rx,b=e.ry,h=((a-b)/(a+b))**2;return{area:Math.PI*a*b,per:Math.PI*(a+b)*(1+3*h/(10+Math.sqrt(4-3*h)))}}
   if(e.t==='spline'&&e.closed){const q=splinePts(e);return{area:polyArea(q),per:polyLen(q)}}
+  if(e.t==='region'||e.t==='wipeout')return{area:regionArea(e.loops),per:e.loops.reduce((s,l)=>s+polyLen(l,true),0)};
   if(e.t==='hatch'){const a=e.loops.map(polyArea);return{area:a[0]-a.slice(1).reduce((s,x)=>s+x,0),per:e.loops.reduce((s,l)=>s+polyLen(l,true),0)}}
   return null;
 }
 function explodeDim(e){const g=dimGeom(e),o=g.lines.map(([a,b])=>({t:'line',a,b}));g.arcs.forEach(([c,r,a0,a1])=>o.push({t:'arc',c,r,a0,a1}));o.push(...dimArrows(e,g).flatMap(agEnts));
   const w=textW(g.text.s,g.text.h,dsty(e).ts),u=P(Math.cos(g.text.rot),Math.sin(g.text.rot)),v=P(-u.y,u.x);o.push({t:'text',p:add(add(g.text.p,mul(u,-w/2)),mul(v,-g.text.h*.5)),h:g.text.h,s:g.text.s,rot:g.text.rot,st:dsty(e).ts});return o}
 function explodeLeader(e){const t=leaderTxt(e),o=[{t:'pline',pts:[...e.pts,t.land],closed:false},...agEnts(leaderArrowGeom(e,t))];if(e.s)o.push({t:'text',p:t.p,h:t.h,s:e.s,rot:0,st:t.ts});return o}
-function flatten(e){switch(e.t){
+function flatten(e){e=annoE(e);switch(e.t){
+  case'region':return e.loops.map(l=>({t:'pline',pts:l,closed:true}));case'wipeout':return S.wipeFrame===false?[]:e.loops.map(l=>({t:'pline',pts:l,closed:true}));
   case'dim':case'leader':return(e.t==='dim'?explodeDim(e):explodeLeader(e)).flatMap(x=>x.t==='hatch'?flatten(x):[x]);case'insert':return blockEnts(e).flatMap(flatten);
   case'ellipse':return[{t:'pline',pts:ellPts(e).slice(0,-1),closed:true}];case'spline':return[{t:'pline',pts:splinePts(e),closed:false}];
-  case'hatch':return e.pat==='SOLID'?[{t:'solid',loops:e.loops}]:hatchLines(e).map(([a,b])=>({t:'line',a,b}));case'vport':return[];case'xline':return[{t:'line',a:e.ray?e.p:polar(e.p,-1e4,e.a),b:polar(e.p,1e4,e.a)}];case'text':return[{...e,s:dispS(e.s)}];case'attdef':return[{t:'text',p:e.p,h:e.h,s:e.tag||'TAG',rot:e.rot||0,st:e.st,layer:e.layer,color:e.color}];default:return[e]}}
+  case'hatch':return(e.pat==='SOLID'||e.pat==='GRADIENT')?[{t:'solid',loops:e.loops}]:hatchLines(e).map(([a,b])=>({t:'line',a,b}));case'vport':return[];case'xline':return[{t:'line',a:e.ray?e.p:polar(e.p,-1e4,e.a),b:polar(e.p,1e4,e.a)}];case'text':return[{...e,s:dispS(e.s)}];case'attdef':return[{t:'text',p:e.p,h:e.h,s:e.tag||'TAG',rot:e.rot||0,st:e.st,layer:e.layer,color:e.color}];default:return[e]}}
 
 /* ---------- rendering ---------- */
 const mvS=p=>{const q=W2S(p);ctx.moveTo(q.x,q.y)},lnS=p=>{const q=W2S(p);ctx.lineTo(q.x,q.y)};
@@ -1092,7 +1105,7 @@ function lwPx(e){return T.lwt?Math.max(1,lwOf(e)*3.8):1.25}
 function dashPx(e){const lt=e.lt||lay(e.layer).lt,pat=LTP[lt]||[];if(!pat.length)return[];const k=(S.lts||1)*(PAPER&&PVS?PVS:V.s),tot=pat.reduce((a,b)=>a+b,0)*k;if(tot<4)return[];return pat.map(x=>Math.max(1,x*k))}
 const isLight=c=>{const v=parseInt((c||'#ffffff').slice(1),16);return((v>>16)*.299+(v>>8&255)*.587+(v&255)*.114)>200};
 const colOf=e=>{if(MONO)return'#000000';const c=e.color||lay(e.layer).color;return PAPER&&isLight(c)?'#000000':c};
-function drawEnt(e,col,lw,dash,force){
+function drawEnt(e,col,lw,dash,force){e=annoE(e);
   ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash);
   switch(e.t){
     case'text':drawTxt(dispS(e.s),e.p,e.h,e.rot,false,e.st);return;
@@ -1103,7 +1116,9 @@ function drawEnt(e,col,lw,dash,force){
       if(e.s)drawTxt(e.s,t.p,t.h,0,false,t.ts);return}
     case'xline':{const u=polar(P(0,0),1,e.a),t=dot(sub(P(V.cx,V.cy),e.p),u),R=(W+H)/V.s,a=e.ray?Math.max(0,t-R):t-R;if(t+R<a)return;ctx.beginPath();mvS(add(e.p,mul(u,a)));lnS(add(e.p,mul(u,t+R)));ctx.stroke();return}
     case'point':{const q=W2S(e.p);ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(q.x-4,q.y-4);ctx.lineTo(q.x+4,q.y+4);ctx.moveTo(q.x+4,q.y-4);ctx.lineTo(q.x-4,q.y+4);ctx.stroke();ctx.beginPath();ctx.arc(q.x,q.y,1.6,0,TAU);ctx.fill();return}
-    case'hatch':{ctx.setLineDash([]);if(e.pat==='SOLID'){ctx.beginPath();e.loops.forEach(l=>polyPath(l,true));const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(MONO?1:.55);ctx.fill('evenodd');ctx.globalAlpha=ga;return}ctx.beginPath();for(const[a,b]of hatchLines(e)){mvS(a);lnS(b)}ctx.lineWidth=Math.min(lw,1.2);ctx.stroke();return}
+    case'region':ctx.beginPath();e.loops.forEach(l=>polyPath(l,true));ctx.stroke();return;
+    case'wipeout':{ctx.setLineDash([]);ctx.beginPath();e.loops.forEach(l=>polyPath(l,true));if(!force){const fs=ctx.fillStyle,ga=ctx.globalAlpha;ctx.globalAlpha=1;ctx.fillStyle=(PLOTTING||curL())?'#ffffff':UIS.bedit?'#232a36':OPT.bgModel;ctx.fill('evenodd');ctx.fillStyle=fs;ctx.globalAlpha=ga}if(S.wipeFrame!==false&&!PLOTTING||force)ctx.stroke();return}
+    case'hatch':{ctx.setLineDash([]);if(e.pat==='GRADIENT'){const b=extents([{t:'region',loops:e.loops}]);if(!b)return;const a=e.ang||0,c=P((b.x0+b.x1)/2,(b.y0+b.y1)/2),R=Math.max(Math.hypot(b.x1-b.x0,b.y1-b.y0)/2,EPS),p0=W2S(polar(c,-R,a)),p1=W2S(polar(c,R,a));let g;try{g=ctx.createLinearGradient(p0.x,p0.y,p1.x,p1.y);g.addColorStop(0,col);g.addColorStop(1,force?col:(e.c2||'#ffffff'))}catch(err){g=col}ctx.beginPath();e.loops.forEach(l=>polyPath(l,true));const ga=ctx.globalAlpha;if(force)ctx.globalAlpha=ga*.5;ctx.fillStyle=g;ctx.fill('evenodd');ctx.globalAlpha=ga;return}if(e.pat==='SOLID'){ctx.beginPath();e.loops.forEach(l=>polyPath(l,true));const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(MONO?1:.55);ctx.fill('evenodd');ctx.globalAlpha=ga;return}ctx.beginPath();for(const[a,b]of hatchLines(e)){mvS(a);lnS(b)}ctx.lineWidth=Math.min(lw,1.2);ctx.stroke();return}
     case'insert':for(const c of blockEnts(e))drawEnt(c,force?col:colOf(c),force?lw:lwPx(c),dashPx(c),force);return;
     default:path(e);ctx.stroke();
   }
@@ -1132,7 +1147,7 @@ function drawLayout(L,PV,plot){
   ctx.fillStyle='#ffffff';ctx.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);
   if(!plot){const m=W2S(P(5,ph-5)),n=W2S(P(pw-5,5));ctx.setLineDash([4,3]);ctx.strokeStyle='#a7b0ba';ctx.lineWidth=1;ctx.strokeRect(m.x,m.y,n.x-m.x,n.y-m.y);ctx.setLineDash([])}
   PAPER=true;
-  for(const vp of L.ents){if(vp.t!=='vport')continue;const R=vpRect(vp),p=W2S(P(R.x0,R.y1)),q=W2S(P(R.x1,R.y0));ctx.save();ctx.beginPath();ctx.rect(p.x,p.y,q.x-p.x,q.y-p.y);ctx.clip();V=vpView(vp,PV);drawList(S.model,vp.frz||[]);V=PV;ctx.restore()}
+  for(const vp of L.ents){if(vp.t!=='vport')continue;const R=vpRect(vp),p=W2S(P(R.x0,R.y1)),q=W2S(P(R.x1,R.y0));ctx.save();ctx.beginPath();ctx.rect(p.x,p.y,q.x-p.x,q.y-p.y);ctx.clip();V=vpView(vp,PV);ANVP=vp.vs||1;drawList(S.model,vp.frz||[]);ANVP=null;V=PV;ctx.restore()}
   drawList(L.ents);PAPER=false;CURDRAWL=null;PVS=null;
 }
 function drawPaperIcon(){const x=22,y=H-22-ucsUp();ctx.setLineDash([]);ctx.strokeStyle='#e9eef4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y-34);ctx.lineTo(x,y);ctx.lineTo(x+34,y);ctx.closePath();ctx.stroke();ctx.font="13px 'IBM Plex Mono',monospace";ctx.fillStyle='#e9eef4';ctx.fillText('X',x+38,y+4);ctx.fillText('Y',x-4,y-40)}
@@ -1385,7 +1400,7 @@ C.LENGTHEN=function*(){sel.clear();let mode='Delta';for(;;){const pk=yield Q('pi
 C.ERASE=function*(){const ids=yield*getSel();if(!ids)return;save();lastErased=ids.map(byId).filter(Boolean).map(clone);ids.forEach(remove);log(`${ids.length} erased`);changed()};
 C.EXPLODE=function*(){const ids=yield*getSel();if(!ids)return;save();let n=0;
   for(const id of ids){const e=byId(id);if(!e)continue;let r=null;
-    if(e.t==='pline')r=prims(e).map(s=>({t:'line',a:s.a,b:s.b}));else if(e.t==='dim')r=explodeDim(e);else if(e.t==='leader')r=explodeLeader(e);else if(e.t==='insert')r=blockEnts(e);else if(e.t==='hatch')r=flatten(e).filter(x=>x.t!=='solid');
+    if(e.t==='pline')r=prims(e).map(s=>({t:'line',a:s.a,b:s.b}));else if(e.t==='dim')r=explodeDim(e);else if(e.t==='leader')r=explodeLeader(e);else if(e.t==='insert')r=blockEnts(e);else if(e.t==='hatch')r=flatten(e).filter(x=>x.t!=='solid');else if(e.t==='region'||e.t==='wipeout')r=e.loops.map(l=>({t:'pline',pts:l,closed:true}));
     if(r){replaceE(e,r);n++}}
   log(n?`${n} exploded`:'Nothing to explode (polylines, blocks, dimensions, leaders, hatches)');sel.clear();changed()};
 C.MATCHPROP=function*(){const src=yield Q('pick','Select source object',{filter:visible});if(src==null)return;const s=byId(src.id);if(!s)return;sel.clear();
@@ -1658,13 +1673,15 @@ function fields(e){
     case'spline':return[ro('Fit points',e.pts.length),n('Closed',e.closed?'Yes':'No',v=>e.closed=v==='Yes',['Yes','No']),ro('Length',fmt(polyLen(splinePts(e)),4))];
     case'xline':return[n('Through X',e.p.x,v=>e.p.x=v),n('Through Y',e.p.y,v=>e.p.y=v),n('Angle °',deg(e.a),v=>e.a=rad(v))];
     case'point':return[n('X',e.p.x,v=>e.p.x=v),n('Y',e.p.y,v=>e.p.y=v)];
-    case'hatch':return[n('Pattern',e.pat,v=>e.pat=v,HP),n('Scale',e.sc,v=>{if(v>0)e.sc=v}),n('Angle °',deg(e.ang||0),v=>e.ang=rad(v)),ro('Area',fmt(entArea(e).area,4)),ro('Loops',e.loops.length)];
-    case'text':return[n('Contents',e.s,v=>e.s=v,'ta'),n('Text style',e.st||'Standard',v=>e.st=v,Object.keys(S.tstyles)),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot),v=>e.rot=rad(v)),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v)];
-    case'leader':return[n('Contents',e.s,v=>e.s=v,'ta'),n('Leader style',e.ls||'Standard',v=>e.ls=v,Object.keys(S.lstyles)),n('Text height',e.h||dsty(e).h,v=>{if(v>0)e.h=v}),ro('Vertices',e.pts.length)];
+    case'region':{const a=entArea(e);return[ro('Area',fmt(a.area,4)),ro('Perimeter',fmt(a.per,4)),ro('Loops',e.loops.length)]}
+    case'wipeout':return[ro('Area',fmt(entArea(e).area,4)),n('Show frames (all wipeouts)',S.wipeFrame===false?'No':'Yes',v=>S.wipeFrame=v==='Yes',['Yes','No'])];
+    case'hatch':return[n('Pattern',e.pat,v=>e.pat=v,HP),...(e.pat==='GRADIENT'?[n('Color 2',e.c2||'#ffffff',v=>e.c2=v,'s')]:[]),n('Scale',e.sc,v=>{if(v>0)e.sc=v}),n('Angle °',deg(e.ang||0),v=>e.ang=rad(v)),ro('Area',fmt(entArea(e).area,4)),ro('Loops',e.loops.length)];
+    case'text':return[n('Contents',e.s,v=>e.s=v,'ta'),annoF(e),n('Text style',e.st||'Standard',v=>e.st=v,Object.keys(S.tstyles)),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot),v=>e.rot=rad(v)),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v)];
+    case'leader':return[n('Contents',e.s,v=>e.s=v,'ta'),annoF(e),n('Leader style',e.ls||'Standard',v=>e.ls=v,Object.keys(S.lstyles)),n('Text height',e.h||dsty(e).h,v=>{if(v>0)e.h=v}),ro('Vertices',e.pts.length)];
     case'attdef':return[n('Tag',e.tag,v=>{const s=v.trim().toUpperCase().replace(/\s+/g,'_');if(s)e.tag=s},'s'),n('Prompt',e.prompt||'',v=>e.prompt=v,'s'),n('Default',e.def||'',v=>e.def=v,'s'),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot||0),v=>e.rot=rad(v)),n('Invisible',e.inv?'Yes':'No',v=>{if(v==='Yes')e.inv=true;else delete e.inv},['Yes','No']),n('Constant',e.con?'Yes':'No',v=>{if(v==='Yes')e.con=true;else delete e.con},['Yes','No'])];
     case'insert':return[...attDefs(e.name).filter(a=>!a.con).map(a=>n(a.prompt||a.tag,(e.att&&e.att[a.tag]!=null?e.att[a.tag]:a.def)||'',v=>{e.att=e.att||{};e.att[a.tag]=v},'s')),ro('Block',e.name),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v),n('Scale',e.sx??1,v=>{if(v>0){const s=Math.sign(e.sy??1)||1;e.sx=v;e.sy=v*s}}),n('Rotation °',deg(e.rot||0),v=>e.rot=rad(v)),ro('Objects',(S.blocks[e.name]||{ents:[]}).ents.length)];
     case'vport':{const R=vpRect(e);vpInit(e);const names=SCALES.map(s=>s[0]),cur=fmtScale(e.vs);return[n('Standard scale',cur,v=>{const s=SCALES.find(x=>x[0]===v);if(s)e.vs=s[1]},names.includes(cur)?names:[cur,...names]),n('Custom scale',e.vs,v=>{if(v>0)e.vs=v}),n('Display locked',e.lock?'Yes':'No',v=>e.lock=v==='Yes',['Yes','No']),n('View center X',e.cm.x,v=>e.cm.x=v),n('View center Y',e.cm.y,v=>e.cm.y=v),n('Width',R.x1-R.x0,v=>{if(v>0)e.p1=P(R.x0+v,R.y1)}),n('Height',R.y1-R.y0,v=>{if(v>0)e.p1=P(R.x1,R.y0+v)}),ro('Frozen layers',(e.frz||[]).join(', ')||'none')]}
-    case'dim':return[ro('Type',{h:'Linear horizontal',v:'Linear vertical',al:'Aligned',r:'Radius',d:'Diameter',ang:'Angular',ord:e.ax==='y'?'Ordinate (Y datum)':'Ordinate (X datum)',arc:'Arc length',jog:'Jogged radius'}[e.mode]),n('Dimension break',e.brk?'Yes':'No',v=>{if(v==='Yes')e.brk=true;else delete e.brk},['Yes','No']),n('Dim style',e.ds||'Standard',v=>{e.ds=v;delete e.h},Object.keys(S.dstyles)),ro('Measurement',dimGeom(e).text.s),n('Text override',e.txt||'',v=>{if(v.trim())e.txt=v;else delete e.txt},'s'),n('Text height',e.h||dsty(e).h,v=>{if(v>0)e.h=v})];
+    case'dim':return[ro('Type',{h:'Linear horizontal',v:'Linear vertical',al:'Aligned',r:'Radius',d:'Diameter',ang:'Angular',ord:e.ax==='y'?'Ordinate (Y datum)':'Ordinate (X datum)',arc:'Arc length',jog:'Jogged radius'}[e.mode]),annoF(e),n('Dimension break',e.brk?'Yes':'No',v=>{if(v==='Yes')e.brk=true;else delete e.brk},['Yes','No']),n('Dim style',e.ds||'Standard',v=>{e.ds=v;delete e.h},Object.keys(S.dstyles)),ro('Measurement',dimGeom(e).text.s),n('Text override',e.txt||'',v=>{if(v.trim())e.txt=v;else delete e.txt},'s'),n('Text height',e.h||dsty(e).h,v=>{if(v>0)e.h=v})];
   }
   return[];
 }
@@ -1706,12 +1723,13 @@ function renderProps(){
   $('#pCol').onchange=e=>setAll('color',e.target.value);$('#pLt').onchange=e=>setAll('lt',e.target.value);$('#pLw').onchange=e=>setAll('lw',e.target.value,true);$('#pTr').onchange=e=>setAll('tr',e.target.value,true);
   el.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{const f=F[+inp.dataset.f];if(!f[2])return;const str=f[3]==='s'||f[3]==='ta'||Array.isArray(f[3]),v=str?inp.value:parseFloat(inp.value);if(!str&&!isFinite(v))return renderProps();save();f[2](v);changed()});
 }
-function renderStatus(){document.querySelectorAll('.tgb[data-t]').forEach(b=>b.classList.toggle('on',T[b.dataset.t]));$('#pinc').value=String(S.pinc);
+function renderStatus(){{const a=$('#annoScale');if(a&&S){if(!a.options.length)a.innerHTML=SCALES.map(s=>'<option>'+s[0]+'</option>').join('');const c=SCALES.find(s=>Math.abs(s[1]-(S.ascale||1))<1e-12);a.value=c?c[0]:'1:1'}}document.querySelectorAll('.tgb[data-t]').forEach(b=>b.classList.toggle('on',T[b.dataset.t]));$('#pinc').value=String(S.pinc);
   const L=curL(),sb=$('#spaceBtn');sb.textContent=!L||UIS.ms?'MODEL':'PAPER';sb.classList.toggle('on',!!L);
   const vp=activeVP()||(L&&!UIS.ms?[...sel].map(id=>vpOf(L,id)).find(Boolean):null),vs=$('#vpScale');vs.hidden=!vp;
   if(vp){vpInit(vp);const cur=fmtScale(vp.vs);vs.innerHTML=(SCALES.some(s=>s[0]===cur)?'':`<option>${esc(cur)}</option>`)+SCALES.map(s=>`<option ${s[0]===cur?'selected':''}>${s[0]}</option>`).join('');vs.dataset.id=vp.id;vs.title=vp.lock?'Viewport scale (locked)':'Viewport scale'}
   $('#sinfo').textContent=`${UIS.bedit?'Block editor: '+UIS.bedit:L?L.name+(UIS.ms?' (model)':' (paper)'):'Model'}   ·   ${S.unitName||'mm'}   ·   Layer: ${S.cur}${S.cur==='Defpoints'?' (does not print!)':''}   ·   ${S.ents.length} objects`}
 $('#spaceBtn').onclick=()=>{if(cmd)cancel(true);if(!curL()){if(S.layouts.length)setTab(0);return}if(UIS.ms)toPaper();else immediate('MSPACE')};
+$('#annoScale').onchange=e=>{const s=SCALES.find(x=>x[0]===e.target.value);if(!s)return;S.ascale=s[1];log('Annotation scale '+s[0]);changed()};
 $('#vpScale').onchange=e=>{const L=curL();if(!L)return;const vp=vpOf(L,+e.target.dataset.id),s=SCALES.find(x=>x[0]===e.target.value);if(!vp||!s)return;if(vp.lock){log('Viewport display is locked. Unlock it first (VPLOCK).');renderStatus();return}save();vp.vs=s[1];if(UIS.ms)bindView();log(`Viewport scale ${s[0]}`);changed()};
 document.querySelectorAll('.tgb[data-t]').forEach(b=>b.onclick=()=>tog(b.dataset.t));
 $('#pinc').onchange=e=>{S.pinc=+e.target.value;T.polar=true;T.ortho=false;renderStatus();persist()};
@@ -1766,7 +1784,7 @@ const IC={
   DWGINFO:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h4"/><circle cx="18" cy="18" r="4" fill="currentColor" stroke="none"/><path d="M18 16.5v2M18 20h.01" stroke="#1f252d"/>',MODELTAB:'<path d="M3 8h18v12H3z"/><path d="M3 8l3-4h6l2 4"/>',LAYOUT:'<rect x="3" y="5" width="18" height="14"/><path d="M3 9h18"/>'
 };
 const TABS={
-  Home:[['Draw',[['LINE','Line','L'],['PLINE','Polyline','PL'],['CIRCLE','Circle','C'],['ARC','Arc','A'],['RECTANG','Rectangle','REC'],['POLYGON','Polygon','POL'],['ELLIPSE','Ellipse','EL'],['SPLINE','Spline','SPL'],['HATCH','Hatch','H'],['XLINE','Constr. line','XL'],['REVCLOUD','Rev cloud','REVCLOUD'],['POINT','Point','PO']]],
+  Home:[['Draw',[['LINE','Line','L'],['PLINE','Polyline','PL'],['CIRCLE','Circle','C'],['ARC','Arc','A'],['RECTANG','Rectangle','REC'],['POLYGON','Polygon','POL'],['ELLIPSE','Ellipse','EL'],['SPLINE','Spline','SPL'],['HATCH','Hatch','H'],['GRADIENT','Gradient','GD'],['REGION','Region','REG'],['WIPEOUT','Wipeout','WIPEOUT'],['XLINE','Constr. line','XL'],['REVCLOUD','Rev cloud','REVCLOUD'],['POINT','Point','PO']]],
     ['Modify',[['MOVE','Move','M'],['ROTATE','Rotate','RO'],['TRIM','Trim','TR'],['ERASE','Erase','E'],['COPY','Copy','CO'],['MIRROR','Mirror','MI'],['FILLET','Fillet','F'],['EXPLODE','Explode','X'],['STRETCH','Stretch','S'],['SCALE','Scale','SC'],['ARRAY','Array','AR'],['OFFSET','Offset','O'],['EXTEND','Extend','EX'],['CHAMFER','Chamfer','CHA'],['BREAK','Break','BR'],['JOIN','Join','J'],['LENGTHEN','Lengthen','LEN'],['PEDIT','Edit polyline','PE'],['ALIGN','Align','AL'],['DRAWORDER','Draw order','DR']]],
     ['Annotation',[['MTEXT','Text','T'],['DIMLINEAR','Dimension','DLI']]],
     ['Layers',[['PALLAYERS','Layer Properties','LA'],['LAYISO','Isolate','LAYISO'],['LAYUNISO','Unisolate','LAYUNISO'],['LAYOFF','Off','LAYOFF'],['LAYON','All on','LAYON'],['LAYFRZ','Freeze','LAYFRZ'],['LAYTHW','Thaw all','LAYTHW'],['LAYLCK','Lock','LAYLCK'],['LAYMCUR','Make current','LAYMCUR']]],
@@ -1774,10 +1792,12 @@ const TABS={
   Insert:[['Block',[['INSERT','Insert','I'],['BLOCK','Create','B'],['BEDIT','Edit block','BE'],['PALBLOCKS','Blocks palette','BLOCKSPALETTE']]],
     ['Block Definition',[['ATTDEF','Define Attributes','ATT'],['ATTEDIT','Edit Attributes','ATE'],['BATTMAN','Manage Attributes','BATTMAN'],['ATTSYNC','Synchronize','ATTSYNC']]],
     ['Import',[['OPEN','Open DWG/DXF','Ctrl+O'],['DWGINFO','DWG files','DWG']]],
+    ['Region',[['REGION','Region','REG'],['UNION','Union','UNI'],['SUBTRACT','Subtract','SU'],['INTERSECT','Intersect','IN'],['MASSPROP','Region properties','MASSPROP']]],
     ['Draw extras',[['DONUT','Donut','DO'],['RAY','Ray','RAY'],['BOUNDARY','Boundary','BO'],['DIVIDE','Divide','DIV'],['MEASURE','Measure','ME'],['BREAKATPOINT','Break at point','BREAKATPOINT']]],
     ['Data',[['TABLE','Table','TB'],['FIND','Find, replace','FIND']]]],
   Annotate:[['Text',[['MTEXT','Multiline Text','T'],['TEXT','Single line','DT'],['TEXTEDIT','Edit text','ED'],['FIND','Find text','FIND'],['STYLE','Text style','ST']]],
     ['Dimensions',[['DIMLINEAR','Linear','DLI'],['QDIM','Quick','QDIM'],['DIMALIGNED','Aligned','DAL'],['DIMANGULAR','Angular','DAN'],['DIMRADIUS','Radius','DRA'],['DIMDIAMETER','Diameter','DDI'],['DIMARC','Arc length','DAR'],['DIMJOGGED','Jogged','DJO'],['DIMORDINATE','Ordinate','DOR'],['DIMCONTINUE','Continue','DCO'],['DIMBASELINE','Baseline','DBA'],['DIMSPACE','Adjust space','DIMSPACE'],['DIMBREAK','Break','DIMBREAK'],['DIMCENTER','Center mark','DCE'],['DIMSTYLE','Dimension style','D']]],
+    ['Scale',[['CANNOSCALE','Annotation scale','CANNOSCALE'],['ANNOTATIVE','Make annotative','ANNOTATIVE']]],
     ['Leaders',[['LEADER','Leader','LE'],['MLEADERSTYLE','Leader style','MLS']]],
     ['Tables',[['TABLE','Table','TB']]],
     ['Markup',[['REVCLOUD','Revision cloud','REVCLOUD']]]],
@@ -2476,11 +2496,68 @@ C.BATTMAN=function*(){const names=Object.keys(S.blocks).filter(n=>attDefs(n).len
     html:`<table class="attt"><tr><th>Tag</th><th>Prompt</th><th>Default</th><th>Invisible</th><th>Constant</th></tr>${ad.map((a,i)=>`<tr data-i="${i}"><td><input data-k="tag" value="${esc(a.tag)}"></td><td><input data-k="prompt" value="${esc(a.prompt||'')}"></td><td><input data-k="def" value="${esc(a.def||'')}"></td><td>${yn('inv',a.inv)}</td><td>${yn('con',a.con)}</td></tr>`).join('')}</table>`,
     ok:{label:'OK',fn:()=>{save();const map={};document.querySelectorAll('#mhtml tr[data-i]').forEach(tr=>{const a=ad[+tr.dataset.i],g=k=>tr.querySelector(`[data-k="${k}"]`);const tag=g('tag').value.trim().toUpperCase().replace(/\s+/g,'_')||a.tag;map[tag]=a.tag;a.tag=tag;a.prompt=g('prompt').value;a.def=g('def').value;if(g('inv').checked)a.inv=true;else delete a.inv;if(g('con').checked)a.con=true;else delete a.con});
       const n=attSync(name,map);log(`Attributes of "${name}" updated; ${n} reference(s) synchronized.`);changed()}}})};
+/* ---------- regions, booleans, wipeout, gradient, annotative ---------- */
+Object.assign(TN,{region:'Region',wipeout:'Wipeout'});
+function regionArea(loops){let s=0;loops.forEach((l,i)=>{let d=0;loops.forEach((m,j)=>{if(j!==i&&inPoly(l[0],m))d++});s+=(d%2?-1:1)*Math.abs(polyArea(l))});return Math.abs(s)}
+function loopOf(e){const pl=tess(e)[0];if(!pl||pl.length<3)return null;const o=pl.slice();if(dist(o[0],o[o.length-1])<1e-9)o.pop();const c=[];for(const p of o)if(!c.length||dist(c[c.length-1],p)>1e-9)c.push(P(p.x,p.y));return c.length>=3?c:null}
+function isClosedEnt(e){return e.t==='circle'||(e.t==='ellipse'&&!(e.a1!=null&&e.a0!=null&&Math.abs(sweep(e.a0||0,e.a1||TAU)-TAU)>1e-6))||((e.t==='pline'||e.t==='spline')&&(e.closed||(e.pts.length>2&&dist(e.pts[0],e.pts[e.pts.length-1])<1e-9)))}
+/* Greiner-Hormann clipping of two simple polygons; op is u (union), i (intersection) or d (A minus B). */
+function ghClip(A,B,op,tries=0){
+  const ia=A.map(()=>[]),ib=B.map(()=>[]);let n=0,deg=false;const E=1e-9;
+  for(let i=0;i<A.length;i++){const a=A[i],a2=A[(i+1)%A.length],r=sub(a2,a);for(let j=0;j<B.length;j++){const b=B[j],b2=B[(j+1)%B.length],s=sub(b2,b),d=r.x*s.y-r.y*s.x;
+    const q=sub(b,a);if(Math.abs(d)<1e-14){if(Math.abs(q.x*r.y-q.y*r.x)<1e-9*(1+dot(r,r)))deg=true;continue}const t=(q.x*s.y-q.y*s.x)/d,u=(q.x*r.y-q.y*r.x)/d;
+    if(t>-E&&t<1+E&&u>-E&&u<1+E){if(t<E||t>1-E||u<E||u>1-E){deg=true;continue}const x={x:a.x+r.x*t,y:a.y+r.y*t,int:true,al:t},y={x:x.x,y:x.y,int:true,al:u};x.o=y;y.o=x;ia[i].push(x);ib[j].push(y);n++}}}
+  if(deg&&tries<4){const b=extents([{t:'region',loops:[A,B]}]),sz=b?Math.max(b.x1-b.x0,b.y1-b.y0):1,k=sz*1e-7*(tries+1);return ghClip(A,B.map(p=>P(p.x+k*1.37,p.y+k*.91)),op,tries+1)}
+  if(!n){const ab=inPoly(A[0],B),ba=inPoly(B[0],A);if(op==='u')return ab?[B]:ba?[A]:[A,B];if(op==='i')return ab?[A]:ba?[B]:[];return ab?[]:ba?[A,B]:[A]}
+  const build=(Pp,I)=>{const L=[];Pp.forEach((p,i)=>{L.push({x:p.x,y:p.y,int:false});I[i].sort((u,v)=>u.al-v.al).forEach(v=>L.push(v))});L.forEach((v,i)=>{v.next=L[(i+1)%L.length];v.prev=L[(i-1+L.length)%L.length]});return L};
+  const LA=build(A,ia),LB=build(B,ib);let fa=op==='i',fb=op!=='u';fa=fa!==inPoly(A[0],B);fb=fb!==inPoly(B[0],A);
+  for(const v of LA)if(v.int){v.en=fa;fa=!fa}for(const v of LB)if(v.int){v.en=fb;fb=!fb}
+  const out=[];let guard=0;
+  for(;;){const st=LA.find(v=>v.int&&!v.vis);if(!st)break;const poly=[];let c=st;
+    do{c.vis=c.o.vis=true;poly.push(P(c.x,c.y));if(c.en){do{c=c.next;if(!c.int)poly.push(P(c.x,c.y))}while(!c.int&&++guard<1e6)}else{do{c=c.prev;if(!c.int)poly.push(P(c.x,c.y))}while(!c.int&&++guard<1e6)}c=c.o}while(!c.vis&&++guard<1e6);
+    if(poly.length>=3&&Math.abs(polyArea(poly))>1e-12)out.push(poly)}
+  return out}
+function regionBool(RA,RB,op){
+  if(op==='i')return RA.flatMap(a=>RB.flatMap(b=>ghClip(a,b,'i')));
+  if(op==='d'){let cur=RA.slice();for(const b of RB)cur=cur.flatMap(a=>ghClip(a,b,'d'));return cur}
+  let cur=RA.slice();for(const b of RB){let m=b;const keep=[];for(const a of cur){const r=ghClip(a,m,'u');if(r.length===2&&r[0]===a&&r[1]===m){keep.push(a);continue}
+      if(r.length===1){m=r[0];continue}const big=r.reduce((x,y)=>Math.abs(polyArea(y))>Math.abs(polyArea(x))?y:x);keep.push(...r.filter(x=>x!==big));m=big}cur=[...keep,m]}
+  return cur}
+C.REGION=function*(){const ids=yield*getSel();if(!ids)return;let n=0,skip=0;save();
+  for(const id of ids){const e=byId(id);if(!e)continue;if(e.t==='hatch'){addE({t:'region',loops:e.loops.map(l=>l.map(p=>P(p.x,p.y))),layer:e.layer,color:e.color});n++;continue}
+    const l=isClosedEnt(e)?loopOf(e):null;if(!l){skip++;continue}addE({t:'region',loops:[l],layer:e.layer,color:e.color,lt:e.lt,lw:e.lw});remove(id);n++}
+  sel.clear();log(`${n} region(s) created.`+(skip?` ${skip} object(s) skipped: only closed polylines, circles, ellipses, closed splines and hatches make regions.`:''));changed()};
+function* pickRegions(msg,pre){if(!pre)sel.clear();if(!sel.size)for(;;){const v=yield Q('sel',msg);if(v==null)break}const ids=[...sel];sel.clear();const rs=ids.map(byId).filter(e=>e&&e.t==='region');if(!rs.length){log('No regions selected. Use REGION first.');return null}return rs}
+function* boolCmd(op){
+  if(op==='d'){const A=yield*pickRegions('Select regions to subtract from',true);if(!A)return;sel.clear();const B=yield*pickRegions('Select regions to subtract');if(!B)return;const Bs=B.filter(b=>!A.includes(b));if(!Bs.length)return;
+    save();const base=A[0];base.loops=regionBool(A.flatMap(e=>e.loops),Bs.flatMap(e=>e.loops),'d');A.slice(1).concat(Bs).forEach(e=>remove(e.id));if(!base.loops.length)remove(base.id);sel.clear();log(base.loops.length?'Region subtracted.':'Nothing left: the region was removed.');changed();return}
+  const R=yield*pickRegions('Select regions',true);if(!R)return;if(R.length<2){log('Select at least two regions.');return}
+  save();let loops=R[0].loops;for(const e of R.slice(1))loops=regionBool(loops,e.loops,op);const base=R[0];base.loops=loops;R.slice(1).forEach(e=>remove(e.id));if(!loops.length){remove(base.id);log('The regions do not overlap: nothing left.')}else log(op==='u'?'Regions joined.':'Regions intersected.');sel.clear();changed()}
+C.UNION=function*(){yield*boolCmd('u')};
+C.SUBTRACT=function*(){yield*boolCmd('d')};
+C.INTERSECT=function*(){yield*boolCmd('i')};
+C.MASSPROP=function*(){const R=yield*pickRegions('Select regions',true);if(!R)return;sel.clear();
+  for(const e of R){const a=entArea(e),b=extents([e]);let cx=0,cy=0,A=0;e.loops.forEach((l,i)=>{let d=0;e.loops.forEach((m,j)=>{if(j!==i&&inPoly(l[0],m))d++});const sg=d%2?-1:1,sa=polyArea(l);let x=0,y=0;for(let k=0;k<l.length;k++){const p=l[k],q=l[(k+1)%l.length],c=p.x*q.y-q.x*p.y;x+=(p.x+q.x)*c;y+=(p.y+q.y)*c}if(Math.abs(sa)>EPS){const w=sg*Math.abs(sa);cx+=x/(6*sa)*w;cy+=y/(6*sa)*w;A+=w}});
+    log(`REGION  Area: ${fmt(a.area,4)}  Perimeter: ${fmt(a.per,4)}\n  Bounding box: X ${fmt(b.x0,4)} to ${fmt(b.x1,4)},  Y ${fmt(b.y0,4)} to ${fmt(b.y1,4)}\n  Centroid: X ${fmt(A?cx/A:0,4)}  Y ${fmt(A?cy/A:0,4)}`)}};
+C.WIPEOUT=function*(){
+  for(;;){const v=yield Q('pt','Specify first point',{kw:['Frames','Polyline']});if(v==null)return;
+    if(v.kw==='Frames'){const k=yield Q('kw',`Enter mode [ON/OFF] <${S.wipeFrame===false?'OFF':'ON'}>`,{kw:['ON','OFF']});if(k&&k.kw){S.wipeFrame=k.kw==='ON';changed()}continue}
+    if(v.kw==='Polyline'){const pk=yield Q('pick','Select a closed polyline',{filter:e=>isClosedEnt(e)});if(pk==null)return;const src=byId(pk.id),l=loopOf(src);if(!l)return;
+      const k=yield Q('kw','Erase polyline? [Yes/No] <No>',{kw:['Yes','No']});save();addE({t:'wipeout',loops:[l]});if(k&&k.kw==='Yes')remove(src.id);changed();return}
+    if(!isPt(v))return;const pts=[v];
+    for(;;){const q=yield Q('pt','Specify next point or Enter to finish',{base:pts[pts.length-1],prev:p=>[{t:'pline',pts:[...pts,p],closed:true}]});if(!isPt(q))break;pts.push(q)}
+    if(pts.length<3){log('A wipeout needs at least three points.');return}save();addE({t:'wipeout',loops:[pts]});changed();return}};
+C.GRADIENT=function*(){S.hpat='GRADIENT';yield*C.HATCH()};
+C.CANNOSCALE=function*(){const cur=(SCALES.find(s=>Math.abs(s[1]-(S.ascale||1))<1e-12)||['1:1'])[0];const v=yield Q('str',`Enter annotation scale (${SCALES.slice(0,8).map(s=>s[0]).join(', ')}…) <${cur}>`);if(!v)return;
+  const s=SCALES.find(x=>x[0]===v.trim().replace(/\s/g,''));if(!s){log('Unknown scale. Use a value like 1:50.');return}S.ascale=s[1];log('Annotation scale '+s[0]);changed()};
+C.ANNOTATIVE=function*(){const ids=yield*getSel();if(!ids)return;const k=yield Q('kw','Make annotative? [Yes/No] <Yes>',{kw:['Yes','No']});const on=!(k&&k.kw==='No');let n=0;save();
+  for(const id of ids){const e=byId(id);if(e&&['text','dim','leader'].includes(e.t)){setAnno(e,on);n++}}sel.clear();log(`${n} object(s) ${on?'now annotative':'no longer annotative'}.`);changed()};
+Object.assign(ALIAS,{REG:'REGION',UNI:'UNION',SU:'SUBTRACT',IN:'INTERSECT',GD:'GRADIENT'});
 Object.assign(ALIAS,{DOR:'DIMORDINATE',DIMORD:'DIMORDINATE',DAR:'DIMARC',DJO:'DIMJOGGED',JOG:'DIMJOGGED',DIMJOG:'DIMJOGGED'});
 Object.assign(ALIAS,{ATT:'ATTDEF',DDATTDEF:'ATTDEF',ATE:'ATTEDIT',EATTEDIT:'ATTEDIT',DDATTE:'ATTEDIT'});
 Object.assign(ALIAS,{XL:'XLINE',DO:'DONUT',BO:'BOUNDARY',DIV:'DIVIDE',ME:'MEASURE',AL:'ALIGN',G:'GROUP',DR:'DRAWORDER',TB:'TABLE',DCE:'DIMCENTER'});
 Object.assign(IC,{XLINE:'<path d="M2 20 22 4"/><circle cx="12" cy="12" r="2"/>',RAY:'<path d="M5 18 21 5"/><circle cx="5" cy="18" r="2"/>',REVCLOUD:'<path d="M6 17a4 4 0 0 1 0-8 4 4 0 0 1 7-3 4 4 0 0 1 6 4 4 4 0 0 1-1 7 4 4 0 0 1-6 1 4 4 0 0 1-6-1z"/>',DONUT:'<circle cx="12" cy="12" r="6" stroke-width="5"/>',BOUNDARY:'<path d="M4 8 12 4l8 5-3 11H6z"/><path d="M10 12h4M12 10v4"/>',DIVIDE:'<path d="M3 12h18M9 9v6M15 9v6"/>',MEASURE:'<path d="M3 12h18M8 9v6M13 9v6M18 9v6"/>',DIMCENTER:'<circle cx="12" cy="12" r="6"/><path d="M12 2v20M2 12h20"/>',ALIGN:'<path d="M4 20V4M8 8h12v5H8zM8 16h7"/>',GROUP:'<path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4"/><rect x="7" y="7" width="6" height="6"/><circle cx="15" cy="15" r="3"/>',DRAWORDER:'<rect x="4" y="4" width="11" height="11" fill="currentColor"/><path d="M18 9h2v11H9v-2"/>',TABLE:'<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M9 5v14M15 5v14"/>',OVERKILL:'<path d="M4 8h16M4 12h16M15 15l5 5M20 15l-5 5"/>',FIND:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',QSELECT:'<path d="M5 3l6 15 2-6 6-2z"/>',ARRAY:IC.ARRAYRECT,
-  LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>',QDIM:'<path d="M3 9h18M3 6v6M9 6v6M15 6v6M21 6v6"/><path d="M5 18l3-3 3 3 3-3 3 3"/>',DIMARC:'<path d="M5 17a9 9 0 0 1 14 0"/><path d="M3 10a12 12 0 0 1 18 0"/>',DIMJOGGED:'<circle cx="12" cy="12" r="8"/><path d="M6 18l4-4 1 2 4-4 3-3"/>',DIMORDINATE:'<path d="M4 20V4M8 20V8M14 20v-6M8 8h4M14 14h4"/>',DIMSPACE:'<path d="M4 6h16M4 12h16M4 18h16"/><path d="M20 4v16"/>',DIMBREAK:'<path d="M3 12h6M15 12h6M12 4v16"/><path d="M8 9l-2 6M18 9l-2 6"/>',ATTDEF:'<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/>',ATTEDIT:'<path d="M4 6h12v5M4 6v12h7"/><path d="M8 10h5M14 20l6-6-2-2-6 6v2z"/>',BATTMAN:'<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>',ATTSYNC:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2"/><path d="M19 5v4h-4M5 19v-4h4"/>',LAYFRZ:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/>',LAYTHW:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'});
+  LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>',CANNOSCALE:'<path d="M5 18L18 5M14 5h4v4"/><path d="M5 9h5M5 13h3"/>',MASSPROP:'<path d="M5 19l7-14 7 14z"/><circle cx="12" cy="14" r="1.6"/>',REGION:'<path d="M4 8l6-4 10 5-2 11H6z"/>',SUBTRACT:'<circle cx="9" cy="12" r="6"/><path d="M15 6a6 6 0 0 1 0 12" stroke-dasharray="2 2"/>',ANNOTATIVE:'<path d="M6 18L11 6h2l5 12M8 14h8"/><path d="M18 3l2 2-2 2"/>',UNION:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',WIPEOUT:'<rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2"/><path d="M8 15l8-6"/>',GRADIENT:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M12 4v16" opacity=".35"/><path d="M16 4v16" opacity=".7"/>',INTERSECT:'<path d="M12 7a6 6 0 0 1 0 10a6 6 0 0 1 0-10z"/><circle cx="9" cy="12" r="6" opacity=".4"/><circle cx="15" cy="12" r="6" opacity=".4"/>',QDIM:'<path d="M3 9h18M3 6v6M9 6v6M15 6v6M21 6v6"/><path d="M5 18l3-3 3 3 3-3 3 3"/>',DIMARC:'<path d="M5 17a9 9 0 0 1 14 0"/><path d="M3 10a12 12 0 0 1 18 0"/>',DIMJOGGED:'<circle cx="12" cy="12" r="8"/><path d="M6 18l4-4 1 2 4-4 3-3"/>',DIMORDINATE:'<path d="M4 20V4M8 20V8M14 20v-6M8 8h4M14 14h4"/>',DIMSPACE:'<path d="M4 6h16M4 12h16M4 18h16"/><path d="M20 4v16"/>',DIMBREAK:'<path d="M3 12h6M15 12h6M12 4v16"/><path d="M8 9l-2 6M18 9l-2 6"/>',ATTDEF:'<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/>',ATTEDIT:'<path d="M4 6h12v5M4 6v12h7"/><path d="M8 10h5M14 20l6-6-2-2-6 6v2z"/>',BATTMAN:'<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>',ATTSYNC:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2"/><path d="M19 5v4h-4M5 19v-4h4"/>',LAYFRZ:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/>',LAYTHW:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'});
 
 /* ---------- more everyday commands ---------- */
 const allEnts=()=>[...S.model,...S.layouts.flatMap(l=>l.ents||[]),...Object.values(S.blocks).flatMap(b=>b.ents||[])];
