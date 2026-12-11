@@ -1,5 +1,6 @@
 # Sends a new package of Draftline to Microsoft Partner Center.
-# Runs when you push a tag like v1.0.1, or from the Actions tab (Run workflow).
+# Runs when you push a tag like store-v1.0.1, or from the Actions tab (Run workflow).
+# (Plain v1.0.1 tags are for GitHub Releases of the Windows zip and do not start it.)
 # Works only after the app's FIRST submission was made by hand in Partner Center.
 #
 # Needed in Settings > Secrets and variables > Actions:
@@ -11,7 +12,7 @@ name: Publish to Microsoft Store
 
 on:
   push:
-    tags: ['v*.*.*']
+    tags: ['store-v*.*.*']
   workflow_dispatch:
     inputs:
       version:
@@ -33,7 +34,7 @@ jobs:
         shell: pwsh
         run: |
           $v = '${{ github.event.inputs.version }}'
-          if (-not $v) { $v = '${{ github.ref_name }}'.TrimStart('v') }
+          if (-not $v) { $v = '${{ github.ref_name }}' -replace '^store-v', '' }
           if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Version '$v' must look like 1.2.3" }
           "version=$v.0" >> $env:GITHUB_OUTPUT
 

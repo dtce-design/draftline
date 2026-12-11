@@ -111,11 +111,11 @@ Pumili ng isa sa dalawa:
 - **Gamit ang git:** gumawa at mag-push ng tag:
 
   ```powershell
-  git tag v1.0.1
+  git tag store-v1.0.1
   ```
 
   ```powershell
-  git push origin v1.0.1
+  git push origin store-v1.0.1
   ```
 
 Gagawa ang GitHub ng package mula sa live na site, ia-upload ito sa Partner Center, at isusumite para marepaso. Kapag inalis mo ang tsek sa *Submit for certification right away*, mananatili itong draft para masilip mo muna sa Partner Center.
