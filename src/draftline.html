@@ -40,6 +40,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ribbon{display:flex;gap:0;overflow-x:auto;background:var(--pan);border:1px solid var(--line);border-radius:0 6px 6px 6px;padding:6px 4px 2px;margin-bottom:8px;scrollbar-width:thin}
 .grp{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:0 8px;flex:none}
 .grp:last-child{border-right:0}
+.grp h3{white-space:nowrap;padding:0 4px}
 .grp .bt{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,28px);gap:1px 2px}
 .grp h3{margin:2px 0 0;font:500 13px/1.5 'IBM Plex Sans',sans-serif;color:var(--mute);text-align:center}
 .tb{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px 0 5px;border:0;background:transparent;border-radius:4px;cursor:pointer;white-space:nowrap;font-size:13px}
@@ -571,7 +572,12 @@ const HP=['SOLID','GRADIENT','ANSI31','ANSI37','NET','LINE'];
 /* annotative scaling: ANVP is the viewport scale while a viewport is drawn */
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
-function annoE(e){if(!e||!e.anno)return e;const k=annoK();if(Math.abs(k-1)<1e-12)return e;const h=(e.t==='dim'||e.t==='leader')?(e.h||dsty(e).h):e.h;return{...e,h:h*k}}
+function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
+/* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
+function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',fx=j==='C'||j==='M'?.5:j==='R'?1:0;return add(mul(u,-w*fx),mul(v,j==='M'?-e.h/2:0))}
+function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
+function setJst(e,j){const s=annoS(e),base=add(e.p,s.jst&&s.jst!=='L'?jstOff(s):P(0,0));e.jst=j;const s2=annoS(e);e.p=sub(base,j==='L'?P(0,0):jstOff(s2));if(j==='L')delete e.jst}
+function annoS(e){if(!e||!e.anno)return e;const k=annoK();if(Math.abs(k-1)<1e-12)return e;const h=(e.t==='dim'||e.t==='leader')?(e.h||dsty(e).h):e.h;return{...e,h:h*k}}
 function setAnno(e,on){if(!!e.anno===on)return;const h=(e.t==='dim'||e.t==='leader')?(e.h||dsty(e).h):e.h,k=1/((S.ascale)||1);if(on){e.anno=true;e.h=h/k}else{delete e.anno;e.h=h*k}}
 const annoF=e=>['Annotative',e.anno?'Yes':'No',v=>setAnno(e,v==='Yes'),['Yes','No']];
 const FS=1.4,LS=1.6;
@@ -685,7 +691,7 @@ function reassoc(){let M=null;const get=id=>(M=M||new Map(S.ents.map(e=>[e.id,e]
     if(e.t==='dim'){if(e.rc){const c=get(e.rc);if(c&&c.c&&c.r){e.a=c.c;e.b=polar(c.c,c.r,ang(c.c,e.p))}else delete e.rc}
       for(const k of['a','b']){const r=e['r'+k];if(!r)continue;const o=get(r[0]),s=o&&snapPts(o);if(s&&s.length===r[2])e[k]=s[r[1]][0];else delete e['r'+k]}}
     else if(e.t==='hatch'&&e.src){const l=e.src.map(id=>{const o=get(id);return o&&loopOf(o)});if(l.every(Boolean))e.loops=l;else delete e.src}}}
-function changed(){reassoc();if(UIS.ms){const vp=activeVP();if(vp)V=vpView(vp,curL().view);else bindView()}$('#dname').value=S.name;renderProps();renderLayers();renderBlocks();renderStatus();renderTabs();renderFTabs();req();persist()}
+function changed(){solveCons();reassoc();if(UIS.ms){const vp=activeVP();if(vp)V=vpView(vp,curL().view);else bindView()}$('#dname').value=S.name;renderProps();renderLayers();renderBlocks();renderStatus();renderTabs();renderFTabs();req();persist()}
 function fitPaperView(L){const[pw,ph]=paperWH(L),pad=cmdPad(),s=Math.min(W/(pw*1.08),(H-pad)/(ph*1.08));return{cx:pw/2,cy:ph/2-pad/2/s,s}}
 function bindView(){fixUI();if(UIS.bedit){V=UIS.bview||(UIS.bview={cx:0,cy:0,s:3});return}const L=curL();if(!L){if(!S.mview)S.mview={cx:0,cy:0,s:3};V=S.mview;return}if(!L.view){if(!W){V={cx:0,cy:0,s:1};return}L.view=fitPaperView(L)}const vp=activeVP();V=vp?vpView(vp,L.view):L.view}
 function setTab(i){if(UIS.bedit)closeBedit(true);if(cmd)cancel(true);sel.clear();box=null;hover=null;zoomHist=[];UIS.tab=i;UIS.ms=null;bindView();changed();log(i<0?'Model space':`Layout: ${curL().name}  (double-click inside a viewport to work in model space)`)}
@@ -1170,7 +1176,7 @@ function render(){
   if(!S||!W)return;if(IPE)IPE._place();
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineCap='round';ctx.lineJoin='round';
   const LY=curL();
-  if(!LY){ctx.fillStyle=UIS.bedit?'#232a36':OPT.bgModel;ctx.fillRect(0,0,W,H);drawGrid();if(OPT.ucs)drawUcs();PAPER=!UIS.bedit&&isLight(OPT.bgModel);drawList(UIS.bedit?S.ents:S.model);PAPER=false;if(UIS.bedit&&S.blocks[UIS.bedit]){const q=W2S(S.blocks[UIS.bedit].base);ctx.setLineDash([]);ctx.strokeStyle='#ffd34d';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q.x,q.y,7,0,TAU);ctx.moveTo(q.x-12,q.y);ctx.lineTo(q.x+12,q.y);ctx.moveTo(q.x,q.y-12);ctx.lineTo(q.x,q.y+12);ctx.stroke();ctx.fillStyle='#ffd34d';ctx.font="13px 'IBM Plex Mono',monospace";ctx.fillText('Base',q.x+10,q.y-10)}}
+  if(!LY){ctx.fillStyle=UIS.bedit?'#232a36':OPT.bgModel;ctx.fillRect(0,0,W,H);drawGrid();if(OPT.ucs)drawUcs();PAPER=!UIS.bedit&&isLight(OPT.bgModel);drawList(UIS.bedit?S.ents:S.model);PAPER=false;if(!UIS.bedit){drawCons();drawUcsMark()}if(UIS.bedit&&S.blocks[UIS.bedit]){const q=W2S(S.blocks[UIS.bedit].base);ctx.setLineDash([]);ctx.strokeStyle='#ffd34d';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q.x,q.y,7,0,TAU);ctx.moveTo(q.x-12,q.y);ctx.lineTo(q.x+12,q.y);ctx.moveTo(q.x,q.y-12);ctx.lineTo(q.x,q.y+12);ctx.stroke();ctx.fillStyle='#ffd34d';ctx.font="13px 'IBM Plex Mono',monospace";ctx.fillText('Base',q.x+10,q.y-10)}}
   else{const sv=V;drawLayout(LY,LY.view||{cx:0,cy:0,s:1},false);V=sv;const vp=activeVP();
     if(vp){const R=vpRect(vp),PV=LY.view,a={x:W/2+(R.x0-PV.cx)*PV.s,y:H/2-(R.y1-PV.cy)*PV.s},b={x:W/2+(R.x1-PV.cx)*PV.s,y:H/2-(R.y0-PV.cy)*PV.s};ctx.setLineDash([]);ctx.strokeStyle='#3d9bff';ctx.lineWidth=3;ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y)}else if(OPT.ucs)drawPaperIcon()}
   const r=cmd&&cmd.req;
@@ -1264,8 +1270,8 @@ function showSide(){openPal('palProps')}
 function parsePt(s,base){
   const n='(-?\\d*\\.?\\d+(?:e-?\\d+)?)';let m;s=s.replace(/\s+/g,'');
   const rel=c=>c==='@'||(!c&&!!base&&T.dyn);
-  if((m=s.match(new RegExp(`^([@#]?)${n},${n}$`,'i')))){const p=P(+m[2],+m[3]);return rel(m[1])?add(base||lastPt,p):p}
-  if((m=s.match(new RegExp(`^([@#]?)${n}<${n}$`,'i')))){const o=rel(m[1])?(base||lastPt):P(0,0);return polar(o,+m[2],rad(+m[3]))}
+  if((m=s.match(new RegExp(`^([@#*]?)${n},${n}$`,'i')))){const p=P(+m[2],+m[3]);return rel(m[1])?add(base||lastPt,ucsV(p)):m[1]==='*'?p:ucsP(p)}
+  if((m=s.match(new RegExp(`^([@#*]?)${n}<${n}$`,'i')))){const o=rel(m[1])?(base||lastPt):m[1]==='*'?P(0,0):ucsOrigin();return polar(o,+m[2],rad(+m[3])+(m[1]==='*'?0:((S.ucs&&S.ucs.a)||0)))}
   if((m=s.match(new RegExp(`^${n}$`)))&&base){const d=unit(sub(cp,base));return add(base,mul(d,+m[1]))}
   if(s==='@')return base||lastPt;
   return null;
@@ -1541,7 +1547,7 @@ view.addEventListener('pointermove',ev=>{
   if(!r||r.k==='sel'||r.k==='pick'){const e=pick(mouse,OPT.pickbox,r&&r.filter?(x=>editable(x)&&r.filter(x)):editable);hover=e&&OPT.hover?e.id:null}else hover=null;
   if(box)box.end=s;
   if(down&&!box&&Math.hypot(s.x-down.x,s.y-down.y)>6&&(!cmd||r.k==='sel')&&!down.grip&&down.t==='mouse'&&!down.onEnt){box={s:{x:down.x,y:down.y},end:s,drag:true}}
-  $('#xy').textContent=`${fmt(cp.x,S.prec)}, ${fmt(cp.y,S.prec)}`;renderDyn();req();
+  $('#xy').textContent=(q=>`${fmt(q.x,S.prec)}, ${fmt(q.y,S.prec)}`)(toUcs(cp));renderDyn();req();
 });
 function endPtr(ev){
   ptrs.delete(ev.pointerId);if(pinch){if(ptrs.size<2)pinch=null;return}
@@ -1693,7 +1699,7 @@ function fields(e){
     case'region':{const a=entArea(e);return[ro('Area',fmt(a.area,4)),ro('Perimeter',fmt(a.per,4)),ro('Loops',e.loops.length)]}
     case'wipeout':return[ro('Area',fmt(entArea(e).area,4)),n('Show frames (all wipeouts)',S.wipeFrame===false?'No':'Yes',v=>S.wipeFrame=v==='Yes',['Yes','No'])];
     case'hatch':return[n('Pattern',e.pat,v=>e.pat=v,HP),...(e.pat==='GRADIENT'?[n('Color 2',e.c2||'#ffffff',v=>e.c2=v,'s')]:[]),n('Scale',e.sc,v=>{if(v>0)e.sc=v}),n('Angle °',deg(e.ang||0),v=>e.ang=rad(v)),ro('Area',fmt(entArea(e).area,4)),ro('Loops',e.loops.length)];
-    case'text':return[n('Contents',e.s,v=>e.s=v,'ta'),annoF(e),n('Text style',e.st||'Standard',v=>e.st=v,Object.keys(S.tstyles)),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot),v=>e.rot=rad(v)),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v)];
+    case'text':return[n('Contents',e.s,v=>e.s=v,'ta'),annoF(e),n('Justify',{L:'Left',C:'Center',R:'Right',M:'Middle'}[e.jst||'L'],v=>setJst(e,{Left:'L',Center:'C',Right:'R',Middle:'M'}[v]||'L'),['Left','Center','Right','Middle']),n('Text style',e.st||'Standard',v=>e.st=v,Object.keys(S.tstyles)),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot),v=>e.rot=rad(v)),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v)];
     case'leader':return[n('Contents',e.s,v=>e.s=v,'ta'),annoF(e),n('Leader style',e.ls||'Standard',v=>e.ls=v,Object.keys(S.lstyles)),n('Text height',e.h||dsty(e).h,v=>{if(v>0)e.h=v}),ro('Vertices',e.pts.length)];
     case'attdef':return[n('Tag',e.tag,v=>{const s=v.trim().toUpperCase().replace(/\s+/g,'_');if(s)e.tag=s},'s'),n('Prompt',e.prompt||'',v=>e.prompt=v,'s'),n('Default',e.def||'',v=>e.def=v,'s'),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot||0),v=>e.rot=rad(v)),n('Invisible',e.inv?'Yes':'No',v=>{if(v==='Yes')e.inv=true;else delete e.inv},['Yes','No']),n('Constant',e.con?'Yes':'No',v=>{if(v==='Yes')e.con=true;else delete e.con},['Yes','No'])];
     case'insert':return[...attDefs(e.name).filter(a=>!a.con).map(a=>n(a.prompt||a.tag,(e.att&&e.att[a.tag]!=null?e.att[a.tag]:a.def)||'',v=>{e.att=e.att||{};e.att[a.tag]=v},'s')),ro('Block',e.name),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v),n('Scale',e.sx??1,v=>{if(v>0){const s=Math.sign(e.sy??1)||1;e.sx=v;e.sy=v*s}}),n('Rotation °',deg(e.rot||0),v=>e.rot=rad(v)),ro('Objects',(S.blocks[e.name]||{ents:[]}).ents.length)];
@@ -1807,14 +1813,14 @@ const TABS={
     ['Layers',[['PALLAYERS','Layer Properties','LA'],['LAYISO','Isolate','LAYISO'],['LAYUNISO','Unisolate','LAYUNISO'],['LAYOFF','Off','LAYOFF'],['LAYON','All on','LAYON'],['LAYFRZ','Freeze','LAYFRZ'],['LAYTHW','Thaw all','LAYTHW'],['LAYLCK','Lock','LAYLCK'],['LAYMCUR','Make current','LAYMCUR']]],
     ['Properties',[['MATCHPROP','Match Properties','MA'],['PALPROPS','Properties','Ctrl+1']]]],
   Insert:[['Block',[['INSERT','Insert','I'],['BLOCK','Create','B'],['BEDIT','Edit block','BE'],['PALBLOCKS','Blocks palette','BLOCKSPALETTE']]],
-    ['Block Definition',[['ATTDEF','Define Attributes','ATT'],['ATTEDIT','Edit Attributes','ATE'],['BATTMAN','Manage Attributes','BATTMAN'],['ATTSYNC','Synchronize','ATTSYNC']]],
+    ['Block Definition',[['WBLOCK','Write Block','W'],['ATTDEF','Define Attributes','ATT'],['ATTEDIT','Edit Attributes','ATE'],['BATTMAN','Manage Attributes','BATTMAN'],['ATTSYNC','Synchronize','ATTSYNC']]],
     ['Reference',[['IMAGEATTACH','Attach Image','IMAGEATTACH'],['PDFATTACH','Attach PDF','PDFATTACH'],['XATTACH','Attach Drawing','XA'],['XREF','External References','XR']]],
     ['Import',[['OPEN','Open DWG/DXF','Ctrl+O'],['DWGINFO','DWG files','DWG']]],
     ['Region',[['REGION','Region','REG'],['UNION','Union','UNI'],['SUBTRACT','Subtract','SU'],['INTERSECT','Intersect','IN'],['MASSPROP','Region properties','MASSPROP']]],
     ['Draw extras',[['DONUT','Donut','DO'],['RAY','Ray','RAY'],['BOUNDARY','Boundary','BO'],['DIVIDE','Divide','DIV'],['MEASURE','Measure','ME'],['BREAKATPOINT','Break at point','BREAKATPOINT']]],
     ['Edit Objects',[['HATCHEDIT','Edit Hatch','HE'],['SPLINEDIT','Edit Spline','SPE'],['BLEND','Blend Curves','BLEND'],['MLINE','Multiline','ML']]],
-    ['Data',[['TABLE','Table','TB'],['FIND','Find, replace','FIND']]]],
-  Annotate:[['Text',[['MTEXT','Multiline Text','T'],['TEXT','Single line','DT'],['TEXTEDIT','Edit text','ED'],['FIND','Find text','FIND'],['STYLE','Text style','ST']]],
+    ['Data',[['TABLE','Table','TB'],['DATAEXTRACTION','Extract Data','DX'],['FIND','Find, replace','FIND']]]],
+  Annotate:[['Text',[['MTEXT','Multiline Text','T'],['TEXT','Single line','DT'],['TEXTEDIT','Edit text','ED'],['SCALETEXT','Scale text','SCALETEXT'],['JUSTIFYTEXT','Justify text','JUSTIFYTEXT'],['FIND','Find text','FIND'],['STYLE','Text style','ST']]],
     ['Dimensions',[['DIMLINEAR','Linear','DLI'],['QDIM','Quick','QDIM'],['DIMALIGNED','Aligned','DAL'],['DIMANGULAR','Angular','DAN'],['DIMRADIUS','Radius','DRA'],['DIMDIAMETER','Diameter','DDI'],['DIMARC','Arc length','DAR'],['DIMJOGGED','Jogged','DJO'],['DIMORDINATE','Ordinate','DOR'],['DIMCONTINUE','Continue','DCO'],['DIMBASELINE','Baseline','DBA'],['DIMSPACE','Adjust space','DIMSPACE'],['DIMBREAK','Break','DIMBREAK'],['DIMCENTER','Center mark','DCE'],['DIMSTYLE','Dimension style','D']]],
     ['Scale',[['CANNOSCALE','Annotation scale','CANNOSCALE'],['ANNOTATIVE','Make annotative','ANNOTATIVE']]],
     ['Leaders',[['LEADER','Leader','LE'],['MLEADERSTYLE','Leader style','MLS']]],
@@ -1823,14 +1829,20 @@ const TABS={
   View:[['Navigate',[['EXTENTS','Extents','ZE'],['ZOOM','Window','Z'],['ZOOMPREV','Previous','Z P'],['ZOOMIN','Zoom in','wheel'],['ZOOMOUT','Zoom out','wheel'],['PAN','Pan','P']]],
     ['Visibility',[['HIDEOBJECTS','Hide objects','HIDE'],['ISOLATEOBJECTS','Isolate objects','ISOLATE'],['UNISOLATEOBJECTS','End isolation','UNISOLATE']]],
     ['Palettes',[['PALPROPS','Properties','Ctrl+1'],['PALLAYERS','Layers','LA'],['PALBLOCKS','Blocks','BLOCKSPALETTE'],['CMDLINE','Command line','Ctrl+9'],['PALRESET','Reset palettes','drag title bar to move']]],
+    ['Coordinates',[['UCS','UCS','UCS'],['UCSWORLD','World UCS','UCS W']]],
     ['Interface',[['MENUBAR','Menu bar','MENUBAR'],['RIBBONMIN','Minimize ribbon','double-click a tab'],['CLEANSCREEN','Clean screen','Ctrl+0']]]],
-  Manage:[['Clipboard',[['PASTECLIP','Paste','Ctrl+V'],['COPYCLIP','Copy','Ctrl+C'],['CUTCLIP','Cut','Ctrl+X']]],
+  Manage:[['Clipboard',[['PASTECLIP','Paste','Ctrl+V'],['COPYCLIP','Copy','Ctrl+C'],['CUTCLIP','Cut','Ctrl+X'],['PASTEBLOCK','Paste as block','Ctrl+Shift+V']]],
+    ['Layer Tools',[['LAYERSTATE','Layer States','LAS'],['LAYWALK','Layer Walk','LAYWALK'],['LAYMRG','Merge','LAYMRG'],['LAYDEL','Delete','LAYDEL']]],
     ['Groups',[['GROUP','Group','G'],['UNGROUP','Ungroup','UNGROUP']]],
     ['Inquiry',[['DIST','Measure','DI'],['AREA','Area','AA'],['ID','ID point','ID'],['LIST','List','LI']]],
     ['Selection',[['QSELECT','Quick select','QSELECT'],['SELECTSIMILAR','Select similar','SELECTSIMILAR'],['SELECTALL','Select all','Ctrl+A']]],
+    ['Repair',[['AUDIT','Audit','AUDIT'],['RECOVER','Recover','RECOVER']]],
     ['Cleanup',[['PURGE','Purge','PU'],['OVERKILL','Delete duplicates','OVERKILL'],['RENAME','Rename','REN'],['OOPS','Oops','OOPS'],['REVERSE','Reverse','REV']]],
     ['Applications',[['APPLOAD','Load LISP','AP'],['VLISP','LISP console','VLISP']]],
     ['Settings',[['OPTIONS','Options','OP'],['DSETTINGS','Drafting settings','DS'],['UNITS','Units','UN']]]],
+  Parametric:[['Geometric',[['GCHORIZONTAL','Horizontal','GCHORIZONTAL'],['GCVERTICAL','Vertical','GCVERTICAL'],['GCPARALLEL','Parallel','GCPARALLEL'],['GCPERPENDICULAR','Perpendicular','GCPERPENDICULAR'],['GCEQUAL','Equal','GCEQUAL'],['GCCOINCIDENT','Coincident','GCCOINCIDENT'],['GCFIX','Fix','GCFIX']]],
+    ['Dimensional',[['DCALIGNED','Length','DCALIGNED'],['DCRADIUS','Radius','DCRADIUS']]],
+    ['Manage',[['DELCON','Delete constraints','DELCON'],['CONSTRAINTBAR','Show / hide','CONSTRAINTBAR']]]],
   Output:[['Plot',[['PLOT','Plot','Ctrl+P'],['PAGESETUP','Page setup','PAGESETUP']]],
     ['Export to PDF',[['EXPORTPDF','Export PDF','PDF'],['PUBLISH','Publish all','PUBLISH']]],
     ['Export',[['EXPDXF','DXF','EXPDXF'],['EXPSVG','SVG','EXPORT'],['SAVEAS','Save As','Ctrl+Shift+S']]]],
@@ -1838,7 +1850,7 @@ const TABS={
     ['Viewports',[['MVIEW','Rectangular','MV'],['MVIEWFIT','Fit to sheet','MV F'],['VPLOCK','Lock / unlock','VPLOCK']]],
     ['Space',[['MSPACE','Model space','MS'],['PSPACE','Paper space','PS'],['MODELTAB','Model tab','Ctrl+PgUp']]]]
 };let curTab='Home';
-const BIG=new Set(['LINE','PLINE','CIRCLE','ARC','MTEXT','DIMLINEAR','PALLAYERS','INSERT','MATCHPROP','GROUP','DIST','PASTECLIP','QSELECT','LEADER','TEXT','DONUT','OPEN','TABLE','EXTENTS','HIDEOBJECTS','APPLOAD','PURGE','OPTIONS','PLOT','EXPORTPDF','LAYOUTNEW','MVIEW','MENUBAR']);
+const BIG=new Set(['LINE','PLINE','CIRCLE','ARC','MTEXT','DIMLINEAR','PALLAYERS','INSERT','MATCHPROP','GROUP','DIST','PASTECLIP','QSELECT','LEADER','TEXT','DONUT','OPEN','TABLE','EXTENTS','HIDEOBJECTS','APPLOAD','PURGE','OPTIONS','PLOT','EXPORTPDF','LAYOUTNEW','MVIEW','MENUBAR','GCCOINCIDENT','DCALIGNED','DELCON','IMAGEATTACH','ATTDEF','QDIM','UCS','LAYERSTATE','AUDIT','HATCHEDIT','UNION']);
 
 /* ---------- application menu ---------- */
 const AM=[['NEWDOC','New','Ctrl+N'],['OPEN','Open…','Ctrl+O'],['SAVE','Save','Ctrl+S'],['SAVEAS','Save As…','Ctrl+Shift+S'],['EXPORTPDF','Export PDF',''],['EXPDXF','Export DXF',''],['EXPSVG','Export SVG',''],['PLOT','Print / Plot…','Ctrl+P'],['PUBLISH','Publish all layouts',''],['UNITS','Drawing units',''],['PURGE','Purge',''],['CLOSE','Close','Ctrl+F4'],['CLOSEALL','Close all',''],['ABOUT','About Draftline 2D','']];
@@ -2658,12 +2670,142 @@ C.BLEND=function*(){const k1=yield Q('pick','Select first object',{filter:isOpen
   const A=endInfo(byId(k1.id),k1.p),B=endInfo(byId(k2.id),k2.p);if(!A||!B)return;const L=dist(A.p,B.p);if(L<EPS){log('The ends already meet.');return}
   const c1=add(A.p,mul(A.t,L/3)),c2=add(B.p,mul(B.t,L/3)),bz=t=>{const u=1-t;return P(u*u*u*A.p.x+3*u*u*t*c1.x+3*u*t*t*c2.x+t*t*t*B.p.x,u*u*u*A.p.y+3*u*u*t*c1.y+3*u*t*t*c2.y+t*t*t*B.p.y)};
   save();addE({t:'spline',pts:[0,.1,.25,.4,.5,.6,.75,.9,1].map(bz),closed:false});log('Blend curve created (tangent).');changed()};
+/* ---------- UCS ---------- */
+function ucsOn(){return!!S.ucs&&(Math.abs(S.ucs.a||0)>1e-12||Math.hypot(S.ucs.o.x,S.ucs.o.y)>1e-12)}
+function ucsOrigin(){return S.ucs?S.ucs.o:P(0,0)}
+function ucsV(v){if(!S.ucs)return v;const a=S.ucs.a||0,c=Math.cos(a),s=Math.sin(a);return P(v.x*c-v.y*s,v.x*s+v.y*c)}
+function ucsP(p){return S.ucs?add(S.ucs.o,ucsV(p)):p}
+function toUcs(p){if(!S||!S.ucs)return p;const a=-(S.ucs.a||0),c=Math.cos(a),s=Math.sin(a),d=sub(p,S.ucs.o);return P(d.x*c-d.y*s,d.x*s+d.y*c)}
+function drawUcsMark(){if(!ucsOn()||!OPT.ucs)return;const o=W2S(S.ucs.o),a=S.ucs.a||0,L=40;ctx.save();ctx.setLineDash([]);ctx.lineWidth=1.5;ctx.font="12px 'IBM Plex Mono',monospace";
+  const ax=(an,col,t)=>{const q={x:o.x+Math.cos(an)*L,y:o.y-Math.sin(an)*L};ctx.strokeStyle=ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.fillText(t,q.x+4,q.y+4)};ax(a,'#ff6b6b','X');ax(a+Math.PI/2,'#8cff7a','Y');ctx.strokeStyle='#e9eef4';ctx.strokeRect(o.x-3,o.y-3,6,6);ctx.restore()}
+function setUcs(u){S.ucsPrev=S.ucs?{o:S.ucs.o,a:S.ucs.a}:null;if(u)S.ucs=u;else delete S.ucs}
+C.UCS=function*(){const v=yield Q('pt',`Specify origin of UCS or [World/Object/Z/3point/Previous] <World>`,{kw:['World','Object','Z','3point','Previous']});
+  if(v==null||v.kw==='World'){save();setUcs(null);log('UCS set to World.');changed();return}
+  if(v.kw==='Previous'){save();const p=S.ucsPrev;setUcs(p);log(p?'Previous UCS restored.':'UCS set to World.');changed();return}
+  if(v.kw==='Z'){const a=yield Q('num','Specify rotation angle about Z axis <90>',{angle:true,base:ucsOrigin()});const d=a==null||a===''?90:+a;save();setUcs({o:ucsOrigin(),a:((S.ucs&&S.ucs.a)||0)+rad(d)});changed();return}
+  if(v.kw==='Object'){const pk=yield Q('pick','Select object to align UCS');if(pk==null)return;const e=byId(pk.id);if(!e)return;let u=null;
+    if(e.t==='line'){const s=dist(pk.p,e.a)<=dist(pk.p,e.b);u={o:s?e.a:e.b,a:ang(s?e.a:e.b,s?e.b:e.a)}}else if(e.t==='circle'||e.t==='arc'||e.t==='ellipse')u={o:e.c,a:e.t==='arc'?e.a0:(e.rot||0)};else if(e.p)u={o:e.p,a:e.rot||0};else if(e.pts)u={o:e.pts[0],a:ang(e.pts[0],e.pts[1])};if(!u)return;save();setUcs(u);changed();return}
+  let o=v;if(v.kw==='3point'){o=yield Q('pt','Specify new origin point');if(!isPt(o))return}if(!isPt(o))return;
+  const q=yield Q('pt','Specify point on X-axis or <Accept>',{base:o});save();setUcs({o,a:isPt(q)&&dist(o,q)>EPS?ang(o,q):((S.ucs&&S.ucs.a)||0)});log('UCS origin set.');changed()};
+C.UCSWORLD=function*(){save();setUcs(null);log('UCS set to World.');changed()};
+/* ---------- parametric constraints (lines, circles, arcs) ---------- */
+const conIds=c=>c.t==='coin'?[c.a.id,c.b.id]:[c.a,c.b].filter(x=>x!=null);
+function solveCons(){if(!S||!S.cons||!S.cons.length)return;
+  S.cons=S.cons.filter(c=>conIds(c).every(i=>{const e=byId(i);return e&&(e.t==='line'||(c.t==='rad'&&(e.t==='circle'||e.t==='arc'))||(c.t==='fix'))}));
+  const fx=new Set(S.cons.filter(c=>c.t==='fix').map(c=>c.a)),pin=new Set();S.cons.forEach(c=>{if(c.t==='coin'){pin.add(c.a.id+c.a.k);pin.add(c.b.id+c.b.k)}});
+  const an=e=>Math.atan2(e.b.y-e.a.y,e.b.x-e.a.x),len=e=>dist(e.a,e.b),nPi=x=>x-TAU*Math.round(x/TAU);
+  const piv=e=>pin.has(e.id+'b')&&!pin.has(e.id+'a')?'b':'a';
+  const rotTo=(e,t)=>{const cur=an(e);if(Math.abs(nPi(t-cur))>Math.PI/2)t+=Math.PI;const d=Math.abs(nPi(t-cur));if(d<1e-12)return 0;const L=len(e);if(piv(e)==='a')e.b=polar(e.a,L,t);else e.a=polar(e.b,L,t+Math.PI);return d};
+  const setLen=(e,L)=>{const d=Math.abs(len(e)-L);if(d<1e-12)return 0;if(piv(e)==='a')e.b=polar(e.a,L,an(e));else e.a=polar(e.b,L,an(e)+Math.PI);return d};
+  for(let it=0;it<60;it++){let err=0;
+    for(const c of S.cons){const A=byId(c.t==='coin'?c.a.id:c.a),B=c.t==='coin'?byId(c.b.id):c.b!=null?byId(c.b):null;
+      switch(c.t){
+        case'hor':if(!fx.has(A.id))err+=rotTo(A,0);break;
+        case'ver':if(!fx.has(A.id))err+=rotTo(A,Math.PI/2);break;
+        case'par':case'per':{const k=c.t==='per'?Math.PI/2:0;if(fx.has(B.id)&&!fx.has(A.id))err+=rotTo(A,an(B)+k);else if(!fx.has(B.id))err+=rotTo(B,an(A)+k);break}
+        case'eq':if(fx.has(B.id)&&!fx.has(A.id))err+=setLen(A,len(B));else if(!fx.has(B.id))err+=setLen(B,len(A));break;
+        case'len':if(!fx.has(A.id)&&c.v>0)err+=setLen(A,c.v);break;
+        case'rad':if(!fx.has(A.id)&&c.v>0){err+=Math.abs(A.r-c.v);A.r=c.v}break;
+        case'coin':{const pa=A[c.a.k],pb=B[c.b.k],d=dist(pa,pb);if(d<1e-12)break;err+=d;if(fx.has(B.id)&&!fx.has(A.id))A[c.a.k]=P(pb.x,pb.y);else if(!fx.has(B.id))B[c.b.k]=P(pa.x,pa.y);break}}}
+    if(err<1e-10)break}}
+function drawCons(){if(!S.cons||!S.cons.length||S.conHide||curL())return;ctx.save();ctx.setLineDash([]);ctx.font="11px 'IBM Plex Mono',monospace";ctx.textAlign='center';ctx.textBaseline='middle';
+  const lab={hor:'═',ver:'‖',par:'//',per:'⊥',eq:'=',fix:'⚲'},cnt=new Map();
+  const put=(id,txt,col)=>{const e=byId(id);if(!e||!visible(e))return;const k=cnt.get(id)||0;cnt.set(id,k+1);const m=e.t==='line'?lerp(e.a,e.b,.5):e.c,s=W2S(m),x=s.x+14+k*22,y=s.y-14,w=ctx.measureText(txt).width+8;ctx.fillStyle='rgba(16,24,36,.88)';ctx.fillRect(x-w/2,y-8,w,16);ctx.strokeStyle=col;ctx.lineWidth=1;ctx.strokeRect(x-w/2+.5,y-7.5,w-1,15);ctx.fillStyle=col;ctx.fillText(txt,x,y)};
+  for(const c of S.cons){if(c.t==='coin'){const e=byId(c.a.id);if(e){const s=W2S(e[c.a.k]);ctx.fillStyle='#5fd7ff';ctx.fillRect(s.x-3.5,s.y-3.5,7,7)}continue}
+    if(c.t==='len'||c.t==='rad'){put(c.a,(c.t==='rad'?'R':'L')+'='+fmt(c.v,S.prec),'#ffb35c');continue}put(c.a,lab[c.t],'#5fd7ff');if(c.b!=null)put(c.b,lab[c.t],'#5fd7ff')}
+  ctx.restore()}
+function addCon(c,msg){if(!S.cons)S.cons=[];save();S.cons.push(c);S.conHide=false;sel.clear();log(msg);changed()}
+const isLine=e=>e.t==='line';
+function* conPick(msg,hl){const k=yield Q('pick',msg,{filter:isLine,hl});return k||null}
+C.GCHORIZONTAL=function*(){const k=yield*conPick('Select a line');if(k)addCon({t:'hor',a:k.id},'Horizontal constraint applied.')};
+C.GCVERTICAL=function*(){const k=yield*conPick('Select a line');if(k)addCon({t:'ver',a:k.id},'Vertical constraint applied.')};
+C.GCFIX=function*(){const k=yield Q('pick','Select object to fix in place',{filter:e=>e.t==='line'||e.t==='circle'||e.t==='arc'});if(k)addCon({t:'fix',a:k.id},'Fix constraint applied.')};
+function* conPair(t,name){const a=yield*conPick('Select first line');if(!a)return;const b=yield*conPick('Select second line',a.id);if(!b||b.id===a.id)return;addCon({t,a:a.id,b:b.id},name+' constraint applied.')}
+C.GCPARALLEL=function*(){yield*conPair('par','Parallel')};
+C.GCPERPENDICULAR=function*(){yield*conPair('per','Perpendicular')};
+C.GCEQUAL=function*(){yield*conPair('eq','Equal')};
+C.GCCOINCIDENT=function*(){const a=yield*conPick('Select first line near the end to join');if(!a)return;const b=yield*conPick('Select second line near the end to join',a.id);if(!b||b.id===a.id)return;
+  const end=(k)=>{const e=byId(k.id);return dist(k.p,e.a)<=dist(k.p,e.b)?'a':'b'};addCon({t:'coin',a:{id:a.id,k:end(a)},b:{id:b.id,k:end(b)}},'Coincident constraint applied.')};
+C.DCALIGNED=function*(){const k=yield*conPick('Select a line');if(!k)return;const e=byId(k.id),v=yield Q('num',`Enter length <${fmt(dist(e.a,e.b),S.prec)}>`);const L=v==null||v===''?dist(e.a,e.b):+v;if(!(L>0))return;
+  const ex=(S.cons||[]).find(c=>c.t==='len'&&c.a===k.id);if(ex){save();ex.v=L;changed();return}addCon({t:'len',a:k.id,v:L},'Length constraint applied. Change it again with DCALIGNED.')};
+C.DCRADIUS=function*(){const k=yield Q('pick','Select arc or circle',{filter:e=>e.t==='circle'||e.t==='arc'});if(!k)return;const e=byId(k.id),v=yield Q('num',`Enter radius <${fmt(e.r,S.prec)}>`);const R=v==null||v===''?e.r:+v;if(!(R>0))return;
+  const ex=(S.cons||[]).find(c=>c.t==='rad'&&c.a===k.id);if(ex){save();ex.v=R;changed();return}addCon({t:'rad',a:k.id,v:R},'Radius constraint applied.')};
+C.DELCON=function*(){const ids=yield*getSel();if(!ids)return;const s=new Set(ids),n=(S.cons||[]).length;save();S.cons=(S.cons||[]).filter(c=>!conIds(c).some(i=>s.has(i)));sel.clear();log(`${n-S.cons.length} constraint(s) deleted.`);changed()};
+/* ---------- layer tools ---------- */
+function layerStateDialog(){const st=S.lstates||(S.lstates={}),names=Object.keys(st);
+  showModal({title:'Layer States',html:`<p>Save the on, freeze, lock, plot, color, linetype, lineweight and transparency settings of every layer, then bring them back later.</p>${names.length?`<table class="attt"><tr><th>Name</th><th>Layers</th><th></th></tr>${names.map(n=>`<tr><td>${esc(n)}</td><td>${Object.keys(st[n]).length}</td><td><button class="fb" data-ls="restore" data-n="${esc(n)}">Restore</button> <button class="fb" data-ls="del" data-n="${esc(n)}">Delete</button></td></tr>`).join('')}</table>`:'<p><b>No saved layer states yet.</b></p>'}<div class="attg"><label>New state name<small>Saves the current settings</small><input id="lsName" value="State ${names.length+1}"></label></div><p><button class="fb pri" data-ls="new">Save new state</button></p>`});
+  $('#mhtml').onclick=ev=>{const b=ev.target.closest('[data-ls]');if(!b)return;const a=b.dataset.ls,n=b.dataset.n;
+    if(a==='new'){const nm=($('#lsName').value||'').trim();if(!nm)return;st[nm]=Object.fromEntries(S.layers.map(l=>[l.name,{on:l.on,fr:!!l.fr,lock:!!l.lock,np:!!l.np,color:l.color,lt:l.lt,lw:l.lw,tr:l.tr||0}]));persist();log(`Layer state "${nm}" saved.`);layerStateDialog();return}
+    if(a==='del'){delete st[n];persist();layerStateDialog();return}
+    save();let k=0;for(const l of S.layers){const v=st[n]&&st[n][l.name];if(v){Object.assign(l,v);if(!v.fr)delete l.fr;if(!v.np)delete l.np;k++}}if(lay(S.cur).fr)S.cur='0';closeModal();log(`Layer state "${n}" restored (${k} layers).`);changed()}}
+function layWalk(){const orig=S.layers.map(l=>[l.name,l.on]);let keep=false;
+  showModal({title:'Layer Walk',html:`<p>Pick one or more layers to see only those. Ctrl+click or Shift+click to pick several.</p><select id="lwSel" multiple size="14" style="width:100%">${S.layers.map(l=>`<option ${l.on?'selected':''}>${esc(l.name)}</option>`).join('')}</select><p><label><input type="checkbox" id="lwKeep"> Keep this display after closing</label></p>`,ok:{label:'Close',fn:()=>fin()},cancel:()=>fin()});
+  const fin=()=>{keep=!!($('#lwKeep')&&$('#lwKeep').checked);if(keep){const now=S.layers.map(l=>l.on);orig.forEach(([n,on])=>{const l=S.layers.find(x=>x.name===n);if(l)l.on=on});save();S.layers.forEach((l,i)=>l.on=now[i]);log('Layer display kept.')}else orig.forEach(([n,on])=>{const l=S.layers.find(x=>x.name===n);if(l)l.on=on});changed()};
+  $('#mhtml').onchange=ev=>{if(ev.target.id!=='lwSel')return;const on=new Set([...ev.target.selectedOptions].map(o=>o.value));S.layers.forEach(l=>l.on=on.has(l.name));renderLayers();req()}}
+function* layTarget(msg){for(;;){const v=yield Q('pick',msg,{kw:['Name']});if(v==null)return null;if(v.kw){const s=yield Q('str','Enter layer name');if(!s)continue;const L=S.layers.find(l=>l.name.toLowerCase()===s.trim().toLowerCase());if(!L){log('No such layer.');continue}return L.name}const e=byId(v.id);if(e)return e.layer}}
+C.LAYMRG=function*(){log('Select objects on the layers to merge.');const ids=yield*getSel();if(!ids)return;const src=new Set(ids.map(byId).filter(Boolean).map(e=>e.layer));sel.clear();
+  const tgt=yield*layTarget('Select object on the target layer');if(!tgt)return;src.delete(tgt);src.delete('0');if(!src.size){log('Nothing to merge.');return}
+  const k=yield Q('kw',`Merge ${[...src].join(', ')} into "${tgt}"? [Yes/No] <Yes>`,{kw:['Yes','No']});if(k&&k.kw==='No')return;
+  save();let n=0;for(const L of allLists())for(const e of L)if(src.has(e.layer)){e.layer=tgt;n++}S.layers=S.layers.filter(l=>!src.has(l.name));if(src.has(S.cur))S.cur=tgt;log(`${src.size} layer(s) merged into "${tgt}"; ${n} object(s) moved.`);changed()};
+C.LAYDEL=function*(){const nm=yield*layTarget('Select object on the layer to delete');if(!nm)return;if(nm==='0'||nm==='Defpoints'){log(`Layer "${nm}" cannot be deleted.`);return}if(nm===S.cur){log('The current layer cannot be deleted. Make another layer current first.');return}
+  let n=0;for(const L of allLists())for(const e of L)if(e.layer===nm)n++;const k=yield Q('kw',`Delete layer "${nm}" and its ${n} object(s)? [Yes/No] <No>`,{kw:['Yes','No']});if(!k||k.kw!=='Yes')return;
+  save();for(const L of allLists())for(let i=L.length-1;i>=0;i--)if(L[i].layer===nm)L.splice(i,1);S.layers=S.layers.filter(l=>l.name!==nm);sel.clear();log(`Layer "${nm}" deleted with ${n} object(s).`);changed()};
+/* ---------- text tools ---------- */
+C.SCALETEXT=function*(){const ids=yield*getSel();if(!ids)return;const ts=ids.map(byId).filter(e=>e&&['text','attdef','leader','dim'].includes(e.t));sel.clear();if(!ts.length){log('No text selected.');return}
+  const v=yield Q('num','Specify new model height or [Scale]',{kw:['Scale']});if(v==null)return;let f=null,h=null;if(v.kw){const k=yield Q('num','Specify scale factor');if(!(k>0))return;f=+k}else if(+v>0)h=+v;else return;
+  save();for(const e of ts){const cur=e.h||((e.t==='dim'||e.t==='leader')?dsty(e).h:2.5);e.h=h!=null?h:cur*f}log(`${ts.length} text object(s) changed.`);changed()};
+C.JUSTIFYTEXT=function*(){const ids=yield*getSel();if(!ids)return;const ts=ids.map(byId).filter(e=>e&&e.t==='text');sel.clear();if(!ts.length){log('No single-line or multiline text selected.');return}
+  const k=yield Q('kw','Enter a justification option [Left/Center/Right/Middle] <Left>',{kw:['Left','Center','Right','Middle']});const j={Left:'L',Center:'C',Right:'R',Middle:'M'}[(k&&k.kw)||'Left'];
+  save();ts.forEach(e=>setJst(e,j));log(`${ts.length} text object(s) justified ${(k&&k.kw)||'Left'}; they stay where they were.`);changed()};
+/* ---------- write block, paste as block ---------- */
+function usedBlocks(ents,set=new Set()){for(const e of ents)if(e.t==='insert'&&S.blocks[e.name]&&!set.has(e.name)){set.add(e.name);usedBlocks(S.blocks[e.name].ents,set)}return set}
+C.WBLOCK=function*(){const k=yield Q('kw','Write [Objects/Block/Entire] <Objects>',{kw:['Objects','Block','Entire']});const m=(k&&k.kw)||'Objects';let ents,base=P(0,0),nm=S.name;
+  if(m==='Block'){const b=yield Q('str','Enter block name');const bn=(b||'').trim();if(!S.blocks[bn]){log('No such block.');return}nm=bn;ents=S.blocks[bn].ents.map(clone);base=S.blocks[bn].base||P(0,0)}
+  else if(m==='Entire')ents=S.model.map(clone);
+  else{const p=yield Q('pt','Specify base point <0,0>');if(p==null)return;if(isPt(p))base=p;const ids=yield*getSel();if(!ids)return;ents=ids.map(byId).filter(Boolean).map(clone);sel.clear();nm=S.name+'-block'}
+  const f=yield Q('kw','Format [Json/Dxf] <Json>',{kw:['Json','Dxf']});const dxf=!!(f&&f.kw==='Dxf');
+  const o=JSON.parse(JSON.stringify(S));delete o.ents;let id=1;o.model=ents.map(e=>{const n=strip(xform(e,trM(P(-base.x,-base.y))));n.id=id++;return n});o.nid=id;o.layouts=[];o.name=nm;
+  const ub=usedBlocks(o.model);o.blocks=Object.fromEntries(Object.entries(o.blocks||{}).filter(([b])=>ub.has(b)));const ul=new Set(['0',...o.model.map(e=>e.layer),...[...ub].flatMap(b=>S.blocks[b].ents.map(e=>e.layer))]);o.layers=o.layers.filter(l=>ul.has(l.name));o.cur='0';delete o.cons;
+  let txt;if(dxf){const keep=S;try{setS(o);txt=toDXF()}finally{setS(keep)}}else txt=JSON.stringify(o);saveFile(nm+(dxf?'.dxf':'.json'),txt);log(`Writing ${o.model.length} object(s) to ${nm}${dxf?'.dxf':'.json'}.`)};
+C.PASTEBLOCK=function*(){if(!clip){log('Clipboard is empty. Select objects and press Ctrl+C.');return}let i=1;while(S.blocks['A$C'+i])i++;const nm='A$C'+i;
+  S.blocks[nm]={base:P(0,0),ents:clip.ents.map(e=>strip(xform(e,trM(P(-clip.base.x,-clip.base.y)))))};const mk=p=>({t:'insert',name:nm,p,sx:1,sy:1,rot:0});
+  const p=yield Q('pt','Specify insertion point',{prev:p=>[mk(p)]});if(!isPt(p)){delete S.blocks[nm];return}save();addE(mk(p));log(`Pasted as block ${nm}.`);changed()};
+/* ---------- audit, recover ---------- */
+function auditDoc(fix){const out=[],isP=p=>p&&isFinite(p.x)&&isFinite(p.y),names=new Set(S.layers.map(l=>l.name));
+  for(const L of allLists()){for(let i=L.length-1;i>=0;i--){const e=L[i];let bad=null;
+    if(!e||!e.t)bad='object with no type';else{const pts=[e.a,e.b,e.c,e.p,...(e.pts||[]),...((e.loops||[]).flat())].filter(x=>x!==undefined);
+      if(pts.some(p=>!isP(p)))bad='invalid coordinates';else if(e.t==='line'&&dist(e.a,e.b)<1e-12)bad='zero-length line';
+      else if((e.t==='pline'||e.t==='spline'||e.t==='mline'||e.t==='leader')&&(e.pts||[]).length<2)bad='polyline with fewer than 2 vertices';
+      else if((e.t==='circle'||e.t==='arc')&&!(e.r>0))bad='circle or arc with no radius';else if(e.t==='insert'&&!S.blocks[e.name])bad='reference to a missing block';
+      else if((e.t==='hatch'||e.t==='region'||e.t==='wipeout')&&!(e.loops||[]).some(l=>l.length>=3))bad='empty boundary';else if((e.t==='text'||e.t==='attdef')&&!(e.h>0))bad='text with no height'}
+    if(bad){out.push(bad);if(fix)L.splice(i,1);continue}
+    if(e.layer&&!names.has(e.layer)){out.push('missing layer');if(fix){S.layers.push({...S.layers[0],name:e.layer,on:true,lock:false,fr:false});names.add(e.layer)}}}}
+  const live=[...S.model,...S.layouts.flatMap(l=>l.ents)],seen=new Set();for(const e of live){if(seen.has(e.id)){out.push('duplicate handle');if(fix)e.id=S.nid++}seen.add(e.id)}
+  const mx=Math.max(0,...live.map(e=>e.id||0));if(!(S.nid>mx)){out.push('next handle too low');if(fix)S.nid=mx+1}
+  if(!names.has(S.cur)){out.push('current layer missing');if(fix)S.cur='0'}
+  if(S.cons){const n=S.cons.length;S.cons=S.cons.filter(c=>conIds(c).every(i=>live.some(e=>e.id===i)));if(S.cons.length<n)out.push('constraint on a deleted object')}
+  return out}
+C.AUDIT=function*(arg){let fix=arg==='Y';if(!arg){const k=yield Q('kw','Fix any errors detected? [Yes/No] <Yes>',{kw:['Yes','No']});fix=!(k&&k.kw==='No')}
+  if(fix)save();const r=auditDoc(fix),g={};r.forEach(x=>g[x]=(g[x]||0)+1);
+  log(r.length?`Audit found ${r.length} error(s): ${Object.entries(g).map(([k,v])=>v+' × '+k).join(', ')}. ${fix?'All fixed.':'Run AUDIT and answer Yes to fix them.'}`:'Audit found no errors.');if(fix)changed()};
+async function recoverFile(){const f=await pickFileOf('.dwg,.dxf,.json');if(!f)return;await openFiles([f]);if(S)run('AUDIT','Y')}
+/* ---------- data extraction ---------- */
+function entLen(e){if(e.t==='line')return dist(e.a,e.b);if(e.t==='pline')return polyLen(e.pts,e.closed);if(e.t==='circle')return TAU*e.r;if(e.t==='arc')return e.r*sweep(e.a0,e.a1);if(e.t==='spline'||e.t==='ellipse')return polyLen(tess(e)[0]||[]);return null}
+function dataExtraction(){const rows=S.model.map(e=>{let a=null;try{const r=entArea(e);a=r&&isFinite(r.area)?r.area:null}catch(err){}const L=entLen(e),k=e.p||e.c||e.a||(e.pts&&e.pts[0])||(e.loops&&e.loops[0]&&e.loops[0][0]);
+    return{type:TN[e.t]||e.t,layer:e.layer,name:e.t==='insert'?e.name:'',len:L,area:a,x:k?k.x:null,y:k?k.y:null,att:e.t==='insert'&&e.att?Object.entries(e.att).map(([t,v])=>t+'='+v).join('; '):'',text:e.t==='text'?dispS(e.s):''}});
+  const byT={},byB={};rows.forEach(r=>{byT[r.type]=(byT[r.type]||0)+1;if(r.name)byB[r.name]=(byB[r.name]||0)+1});
+  const q=v=>v==null?'':typeof v==='number'?fmt(v,4):'"'+String(v).replace(/"/g,'""')+'"';
+  const csv='Type,Layer,Block,Length,Area,X,Y,Attributes,Text\r\n'+rows.map(r=>[r.type,r.layer,r.name,r.len,r.area,r.x,r.y,r.att,r.text].map((v,i)=>i<3||i>6?q(v||''):q(v)).join(',')).join('\r\n');
+  const tb=(h,o)=>`<table class="attt"><tr><th>${h}</th><th>Count</th></tr>${Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('')}</table>`;
+  showModal({title:'Data Extraction',html:`<p>${rows.length} objects in model space. Save the full list as a CSV file to open in a spreadsheet.</p>${tb('Object type',byT)}${Object.keys(byB).length?'<p></p>'+tb('Block',byB):''}`,dl:{label:'Save CSV',fn:()=>saveFile((S.name||'drawing')+'-data.csv',csv)}})}
+Object.assign(IMM,{LAYERSTATE:layerStateDialog,LAYWALK:layWalk,RECOVER:recoverFile,DATAEXTRACTION:dataExtraction,CONSTRAINTBAR:()=>{S.conHide=!S.conHide;log(S.conHide?'Constraint markers hidden.':'Constraint markers shown.');req();persist()}});
+Object.assign(ALIAS,{LAS:'LAYERSTATE',W:'WBLOCK',DX:'DATAEXTRACTION',EATTEXT:'DATAEXTRACTION',DCLINEAR:'DCALIGNED',DCDIAMETER:'DCRADIUS'});
 Object.assign(ALIAS,{REG:'REGION',UNI:'UNION',SU:'SUBTRACT',IN:'INTERSECT',GD:'GRADIENT'});
 Object.assign(ALIAS,{DOR:'DIMORDINATE',DIMORD:'DIMORDINATE',DAR:'DIMARC',DJO:'DIMJOGGED',JOG:'DIMJOGGED',DIMJOG:'DIMJOGGED'});
 Object.assign(ALIAS,{ATT:'ATTDEF',DDATTDEF:'ATTDEF',ATE:'ATTEDIT',EATTEDIT:'ATTEDIT',DDATTE:'ATTEDIT'});
 Object.assign(ALIAS,{XL:'XLINE',DO:'DONUT',BO:'BOUNDARY',DIV:'DIVIDE',ME:'MEASURE',AL:'ALIGN',G:'GROUP',DR:'DRAWORDER',TB:'TABLE',DCE:'DIMCENTER'});
 Object.assign(IC,{XLINE:'<path d="M2 20 22 4"/><circle cx="12" cy="12" r="2"/>',RAY:'<path d="M5 18 21 5"/><circle cx="5" cy="18" r="2"/>',REVCLOUD:'<path d="M6 17a4 4 0 0 1 0-8 4 4 0 0 1 7-3 4 4 0 0 1 6 4 4 4 0 0 1-1 7 4 4 0 0 1-6 1 4 4 0 0 1-6-1z"/>',DONUT:'<circle cx="12" cy="12" r="6" stroke-width="5"/>',BOUNDARY:'<path d="M4 8 12 4l8 5-3 11H6z"/><path d="M10 12h4M12 10v4"/>',DIVIDE:'<path d="M3 12h18M9 9v6M15 9v6"/>',MEASURE:'<path d="M3 12h18M8 9v6M13 9v6M18 9v6"/>',DIMCENTER:'<circle cx="12" cy="12" r="6"/><path d="M12 2v20M2 12h20"/>',ALIGN:'<path d="M4 20V4M8 8h12v5H8zM8 16h7"/>',GROUP:'<path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4"/><rect x="7" y="7" width="6" height="6"/><circle cx="15" cy="15" r="3"/>',DRAWORDER:'<rect x="4" y="4" width="11" height="11" fill="currentColor"/><path d="M18 9h2v11H9v-2"/>',TABLE:'<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M9 5v14M15 5v14"/>',OVERKILL:'<path d="M4 8h16M4 12h16M15 15l5 5M20 15l-5 5"/>',FIND:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',QSELECT:'<path d="M5 3l6 15 2-6 6-2z"/>',ARRAY:IC.ARRAYRECT,
-  LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>',CANNOSCALE:'<path d="M5 18L18 5M14 5h4v4"/><path d="M5 9h5M5 13h3"/>',MASSPROP:'<path d="M5 19l7-14 7 14z"/><circle cx="12" cy="14" r="1.6"/>',REGION:'<path d="M4 8l6-4 10 5-2 11H6z"/>',SUBTRACT:'<circle cx="9" cy="12" r="6"/><path d="M15 6a6 6 0 0 1 0 12" stroke-dasharray="2 2"/>',ANNOTATIVE:'<path d="M6 18L11 6h2l5 12M8 14h8"/><path d="M18 3l2 2-2 2"/>',UNION:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',WIPEOUT:'<rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2"/><path d="M8 15l8-6"/>',GRADIENT:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M12 4v16" opacity=".35"/><path d="M16 4v16" opacity=".7"/>',INTERSECT:'<path d="M12 7a6 6 0 0 1 0 10a6 6 0 0 1 0-10z"/><circle cx="9" cy="12" r="6" opacity=".4"/><circle cx="15" cy="12" r="6" opacity=".4"/>',IMAGEATTACH:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l6-5 4 3 3-2 4 3"/>',PDFATTACH:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 13h6M9 17h4"/>',XATTACH:'<path d="M10 14a4 4 0 0 1 0-6l3-3a4 4 0 0 1 6 6l-2 2"/><path d="M14 10a4 4 0 0 1 0 6l-3 3a4 4 0 0 1-6-6l2-2"/>',XREF:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/>',HATCHEDIT:'<path d="M4 20l7-7M4 15l7-7M9 20l3-3"/><path d="M14 13l6-6-3-3-6 6v3z"/>',SPLINEDIT:'<path d="M3 17c4-10 8 4 12-6 2-4 4-4 6-4"/><rect x="10" y="10" width="3" height="3"/>',BLEND:'<path d="M3 6h6M15 18h6"/><path d="M9 6c5 0 1 12 6 12" stroke-dasharray="2 2"/>',MLINE:'<path d="M3 9h12l4 6M3 13h10l3 4"/>',QDIM:'<path d="M3 9h18M3 6v6M9 6v6M15 6v6M21 6v6"/><path d="M5 18l3-3 3 3 3-3 3 3"/>',DIMARC:'<path d="M5 17a9 9 0 0 1 14 0"/><path d="M3 10a12 12 0 0 1 18 0"/>',DIMJOGGED:'<circle cx="12" cy="12" r="8"/><path d="M6 18l4-4 1 2 4-4 3-3"/>',DIMORDINATE:'<path d="M4 20V4M8 20V8M14 20v-6M8 8h4M14 14h4"/>',DIMSPACE:'<path d="M4 6h16M4 12h16M4 18h16"/><path d="M20 4v16"/>',DIMBREAK:'<path d="M3 12h6M15 12h6M12 4v16"/><path d="M8 9l-2 6M18 9l-2 6"/>',ATTDEF:'<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/>',ATTEDIT:'<path d="M4 6h12v5M4 6v12h7"/><path d="M8 10h5M14 20l6-6-2-2-6 6v2z"/>',BATTMAN:'<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>',ATTSYNC:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2"/><path d="M19 5v4h-4M5 19v-4h4"/>',LAYFRZ:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/>',LAYTHW:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'});
+  LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>',CANNOSCALE:'<path d="M5 18L18 5M14 5h4v4"/><path d="M5 9h5M5 13h3"/>',MASSPROP:'<path d="M5 19l7-14 7 14z"/><circle cx="12" cy="14" r="1.6"/>',REGION:'<path d="M4 8l6-4 10 5-2 11H6z"/>',SUBTRACT:'<circle cx="9" cy="12" r="6"/><path d="M15 6a6 6 0 0 1 0 12" stroke-dasharray="2 2"/>',ANNOTATIVE:'<path d="M6 18L11 6h2l5 12M8 14h8"/><path d="M18 3l2 2-2 2"/>',UNION:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',WIPEOUT:'<rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2"/><path d="M8 15l8-6"/>',GRADIENT:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M12 4v16" opacity=".35"/><path d="M16 4v16" opacity=".7"/>',INTERSECT:'<path d="M12 7a6 6 0 0 1 0 10a6 6 0 0 1 0-10z"/><circle cx="9" cy="12" r="6" opacity=".4"/><circle cx="15" cy="12" r="6" opacity=".4"/>',IMAGEATTACH:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l6-5 4 3 3-2 4 3"/>',PDFATTACH:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 13h6M9 17h4"/>',XATTACH:'<path d="M10 14a4 4 0 0 1 0-6l3-3a4 4 0 0 1 6 6l-2 2"/><path d="M14 10a4 4 0 0 1 0 6l-3 3a4 4 0 0 1-6-6l2-2"/>',XREF:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/>',HATCHEDIT:'<path d="M4 20l7-7M4 15l7-7M9 20l3-3"/><path d="M14 13l6-6-3-3-6 6v3z"/>',SPLINEDIT:'<path d="M3 17c4-10 8 4 12-6 2-4 4-4 6-4"/><rect x="10" y="10" width="3" height="3"/>',BLEND:'<path d="M3 6h6M15 18h6"/><path d="M9 6c5 0 1 12 6 12" stroke-dasharray="2 2"/>',MLINE:'<path d="M3 9h12l4 6M3 13h10l3 4"/>',LAYERSTATE:'<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4"/>',LAYWALK:'<path d="M12 4l8 4-8 4-8-4z"/><path d="M8 16l2 4 2-4 2 4 2-4"/>',LAYMRG:'<path d="M4 6l6 3M4 12h6M4 18l6-3M10 12h10M16 8l4 4-4 4"/>',LAYDEL:'<path d="M12 4l8 4-8 4-8-4z"/><path d="M8 15l8 6M16 15l-8 6"/>',GCHORIZONTAL:'<path d="M3 12h18"/><circle cx="5" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',GCVERTICAL:'<path d="M12 3v18"/><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',GCPARALLEL:'<path d="M5 18L15 4M10 20L20 6"/>',GCPERPENDICULAR:'<path d="M4 20h16M12 20V5"/><path d="M12 16h4v4"/>',GCEQUAL:'<path d="M5 9h14M5 15h14"/>',GCCOINCIDENT:'<path d="M3 18l9-6M21 18l-9-6"/><rect x="10" y="10" width="4" height="4"/>',GCFIX:'<path d="M12 3v9M6 12h12l-2 8H8z"/>',DCALIGNED:'<path d="M4 16L16 4M7 19L19 7"/><path d="M5 18l2 2M17 6l2 2"/><text x="3" y="9" font-size="6" stroke="none" fill="currentColor">a</text>',DCRADIUS:'<circle cx="12" cy="12" r="8"/><path d="M12 12l6-5"/><path d="M4 4l3 3" />',DELCON:'<path d="M4 12h10"/><rect x="2" y="10" width="4" height="4"/><path d="M15 9l6 6M21 9l-6 6"/>',CONSTRAINTBAR:'<rect x="3" y="8" width="8" height="8" rx="1"/><rect x="13" y="8" width="8" height="8" rx="1"/>',UCS:'<path d="M5 19V5M5 19h14"/><path d="M5 5l-2 3M5 5l2 3M19 19l-3-2M19 19l-3 2"/>',UCSWORLD:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>',WBLOCK:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',PASTEBLOCK:'<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4h6v3H9zM9 12h6v5H9z"/>',SCALETEXT:'<path d="M4 18l4-11 4 11M5.5 14h5"/><path d="M15 18l2.5-6 2.5 6M16 16h3"/>',JUSTIFYTEXT:'<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>',AUDIT:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M8 12l3 3 5-6"/>',RECOVER:'<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>',DATAEXTRACTION:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>',QDIM:'<path d="M3 9h18M3 6v6M9 6v6M15 6v6M21 6v6"/><path d="M5 18l3-3 3 3 3-3 3 3"/>',DIMARC:'<path d="M5 17a9 9 0 0 1 14 0"/><path d="M3 10a12 12 0 0 1 18 0"/>',DIMJOGGED:'<circle cx="12" cy="12" r="8"/><path d="M6 18l4-4 1 2 4-4 3-3"/>',DIMORDINATE:'<path d="M4 20V4M8 20V8M14 20v-6M8 8h4M14 14h4"/>',DIMSPACE:'<path d="M4 6h16M4 12h16M4 18h16"/><path d="M20 4v16"/>',DIMBREAK:'<path d="M3 12h6M15 12h6M12 4v16"/><path d="M8 9l-2 6M18 9l-2 6"/>',ATTDEF:'<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/>',ATTEDIT:'<path d="M4 6h12v5M4 6v12h7"/><path d="M8 10h5M14 20l6-6-2-2-6 6v2z"/>',BATTMAN:'<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>',ATTSYNC:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2"/><path d="M19 5v4h-4M5 19v-4h4"/>',LAYFRZ:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/>',LAYTHW:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'});
 
 /* ---------- more everyday commands ---------- */
 const allEnts=()=>[...S.model,...S.layouts.flatMap(l=>l.ents||[]),...Object.values(S.blocks).flatMap(b=>b.ents||[])];
