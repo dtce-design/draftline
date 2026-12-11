@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -21,9 +22,23 @@ static class Program
 {
     const string Host = "app.draftline";
 
+    // Sharp text and drawings at any display scaling (125%, 150%, 4K screens):
+    // tell Windows the app draws at the real resolution itself (per-monitor DPI aware),
+    // instead of letting Windows stretch a 100% image, which looks blurry.
+    [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+    [DllImport("shcore.dll")] static extern int SetProcessDpiAwareness(int value);
+    [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    static void UseRealResolution()
+    {
+        try { if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return; } catch { }   // per monitor v2 (Windows 10 1703+)
+        try { if (SetProcessDpiAwareness(2) == 0) return; } catch { }                 // per monitor (Windows 8.1+)
+        try { SetProcessDPIAware(); } catch { }                                         // system DPI (older)
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
+        UseRealResolution();
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new MainForm(args));
@@ -40,8 +55,10 @@ static class Program
             files = args;
             Text = "Draftline 2D";
             BackColor = Color.FromArgb(0x13, 0x17, 0x1c);
-            ClientSize = new Size(1440, 900);
-            MinimumSize = new Size(900, 600);
+            float k = 1f;
+            try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) k = Math.Max(1f, g.DpiX / 96f); } catch { }
+            ClientSize = new Size((int)(1440 * k), (int)(900 * k));
+            MinimumSize = new Size((int)(900 * k), (int)(600 * k));
             StartPosition = FormStartPosition.CenterScreen;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             var wa = Screen.PrimaryScreen.WorkingArea;
