@@ -346,6 +346,12 @@ body.hasleft:not(.clean) main{grid-template-columns:260px minmax(0,1fr) 260px}
 body{display:flex;flex-direction:column}main{flex:1 1 auto;min-height:0}
 .scredit{display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);line-height:1.4}.scredit img{width:46px;height:46px;background:#eef1f5;border-radius:4px;padding:3px}.scredit b{color:var(--ink)}
 .about{display:flex;gap:18px;align-items:center}.about img{width:120px;height:120px;flex:none;background:#eef1f5;border-radius:6px;padding:6px}.about h4{margin:0;font-size:18px}.about p{margin:6px 0;color:var(--mute)}.about b{color:var(--ink)}.about a{color:#8fc7ff}
+/* docked palettes share the dock height; only the palette body scrolls */
+#side,#sideL{overflow:hidden}
+#side>.pal,#sideL>.pal{flex:1 1 0;min-height:64px;display:flex;flex-direction:column;overflow:hidden}
+#side>.pal.collapsed,#sideL>.pal.collapsed{flex:none;min-height:0}
+#side>.pal>.pbody,#sideL>.pal>.pbody{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+#side>#palLayers{flex-grow:1.2}
 @media(max-width:1180px){.tb.big span{display:block}}
 @media(max-width:760px){.ttl b,.tsep{display:none}.vbox{display:none}.navbar{top:10px}.plotd{grid-template-columns:minmax(0,1fr)}#appm{grid-template-columns:minmax(0,1fr);left:0!important;right:0}.amr{display:none}}
 </style>
