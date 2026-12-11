@@ -530,7 +530,7 @@ svg[viewBox="0 0 24 24"] [stroke-dasharray]{stroke-width:1.5}
   <span id="sinfo"></span>
 </footer>
 <div id="startup" hidden>
-  <section class="sl"><div class="sbrand"><svg class="slogo" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><div><h1>Draftline 2D</h1><p>2D CAD drafting</p></div></div>
+  <section class="sl"><div class="sbrand"><svg class="slogo" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><div><h1>Draftline 2D</h1><p>2D CAD drafting · <span id="sver"></span></p></div></div>
     <button id="stNew" class="sbig">＋ New drawing</button><button id="stOpen" class="sbig">Open…</button>
     <nav class="snav"><button id="stKeys">Keyboard shortcuts</button><button id="stClose">Close Start page</button></nav>
     <label><input type="checkbox" id="stShow"> Show at startup</label>
@@ -574,6 +574,7 @@ const HP=['SOLID','GRADIENT','ANSI31','ANSI37','NET','LINE'];
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
+const APPVER='1.2.1';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',fx=j==='C'||j==='M'?.5:j==='R'?1:0;return add(mul(u,-w*fx),mul(v,j==='M'?-e.h/2:0))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -763,6 +764,9 @@ function dimBreakLines0(e,lines){const gap=(e.h||dsty(e).h)*.5,ps=[];
   return out}
 function dimGeom0(e){
   const h=e.h||dsty(e).h,a=e.a,b=e.b,p=e.p;
+  /* ordinate dimension made in a rotated UCS: measure and draw along that UCS's axes */
+  if(e.mode==='ord'&&e.ua){const o=e.org||P(0,0),c=Math.cos(e.ua),s=Math.sin(e.ua),Lc=q=>{const d=sub(q,o);return add(o,P(d.x*c+d.y*s,-d.x*s+d.y*c))},Wd=q=>{const d=sub(q,o);return add(o,P(d.x*c-d.y*s,d.x*s+d.y*c))};
+    const g=dimGeom0({...e,ua:0,a:Lc(a),b:Lc(b),p:Lc(p)});return{lines:g.lines.map(l=>l.map(Wd)),arcs:[],arrows:[],text:{...g.text,p:Wd(g.text.p),rot:readable(g.text.rot+e.ua)}}}
   if(e.mode==='ord'){const D=dsty(e),o=e.org||P(0,0),isX=e.ax!=='y',val=isX?a.x-o.x:a.y-o.y,s=dimText(e,val),w=textW(s,h,D.ts);
     if(isX){const sg=Math.sign(p.y-a.y)||1,st=P(a.x,a.y+sg*h*D.exo),far=Math.abs(p.y-a.y)>h*3&&Math.abs(p.x-a.x)>EPS,y1=p.y-sg*h*2,y2=p.y-sg*h;
       const lines=far?[[st,P(a.x,y1)],[P(a.x,y1),P(p.x,y2)],[P(p.x,y2),p]]:[[st,P(a.x,p.y)]],end=far?p:P(a.x,p.y);
@@ -837,6 +841,7 @@ function prims(e){
   if(e.t==='xline')return[{k:'s',a:e.ray?e.p:polar(e.p,-1e6,e.a),b:polar(e.p,1e6,e.a)}];
   if(e.t==='mline'){const o=[];for(const pl of tess(e))for(let i=0;i+1<pl.length;i++)o.push({k:'s',a:pl[i],b:pl[i+1]});return o}
   if(e.t==='ellipse'||e.t==='spline'){const pl=tess(e)[0],o=[];for(let i=0;i+1<pl.length;i++)o.push({k:'s',a:pl[i],b:pl[i+1]});return o}
+  if(e.t==='region'||e.t==='wipeout'||e.t==='image'){const o=[];for(const pl of tess(e))for(let i=0;i+1<pl.length;i++)o.push({k:'s',a:pl[i],b:pl[i+1]});return o}
   if(e.t==='insert')return blockEnts(e).flatMap(prims);
   return[];
 }
@@ -952,6 +957,7 @@ function snapPts(e){
     case'insert':return[[e.p,'ins'],...blockEnts(e).flatMap(snapPts)];
     case'dim':return[[e.a,'end'],[e.b,'end']];
     case'vport':return grips(e).map(p=>[p,'end']);
+    case'mline':case'region':case'wipeout':case'image':{const o=[];for(const pl of tess(e)){if(pl.length>400)continue;for(let i=0;i<pl.length;i++){o.push([pl[i],'end']);if(i+1<pl.length)o.push([lerp(pl[i],pl[i+1],.5),'mid'])}}if(e.t==='image')o.push([e.p,'ins']);return o}
   }
   return[];
 }
@@ -1379,7 +1385,7 @@ C.LEADER=function*(){const pts=[];let v=yield Q('pt','Specify leader arrowhead l
   if(pts.length<2)return;const tmp={t:'leader',pts,s:'',ds:S.dstyle,ls:S.lstyle},tt=leaderTxt(tmp),s=yield Q('str','Type the leader text. Enter = new line, click outside or Ctrl+Enter = done',{inplace:{p:tt.p,h:tt.h,rot:0,st:tt.ts,multi:true},prev:()=>[tmp]});save();addE({...tmp,s:s||''});changed()};
 C.TEXTEDIT=function*(id){let e=id&&byId(id);if(!e){const pk=yield Q('pick','Select an annotation object',{filter:x=>['text','leader','dim'].includes(x.t)});if(pk==null)return;e=byId(pk.id)}
   if(!e)return;const isDim=e.t==='dim';let ip,s;
-  if(e.t==='text')ip={p:e.p,h:e.h,rot:e.rot,st:e.st,multi:true};
+  if(e.t==='text'){const t=jstE(annoS(e));ip={p:t.p,h:t.h,rot:t.rot,st:t.st,multi:true}}
   else if(e.t==='leader'){const t=leaderTxt(e);ip={p:t.p,h:t.h,rot:0,st:t.ts,multi:true}}
   else{const g=dimGeom(e).text,w=textW(g.s,g.h,dsty(e).ts),u=P(Math.cos(g.rot),Math.sin(g.rot)),v=P(-u.y,u.x);ip={p:add(add(g.p,mul(u,-w/2)),mul(v,-g.h*.5)),h:g.h,rot:g.rot,st:dsty(e).ts,multi:false}}
   editingId=e.id;try{s=yield Q('str',isDim?'Edit on the drawing (<> is the measured value), Enter = done':'Edit on the drawing. Click outside or Ctrl+Enter = done, Esc = cancel',{inplace:ip,init:isDim?(e.txt||'<>'):e.s})}finally{editingId=null}
@@ -1477,7 +1483,7 @@ function* dimChain(base){let d=byId(S.lastDim);if(!d||d.t!=='dim'||!['h','v','al
   for(;;){const x=yield Q('pt','Specify next extension line origin or Enter to finish',{base:base?d.a:prev.b,prev:x=>[mk(x)]});if(!isPt(x))return;save();prev=bindDim(addE(mk(x)));S.lastDim=prev.id;k++;changed()}}
 C.DIMCONTINUE=function*(){yield*dimChain(false)};
 C.DIMORDINATE=function*(){const a=yield Q('pt','Specify feature location');if(!isPt(a))return;let ax=null;const org=(typeof ucsOrigin==='function')?ucsOrigin():P(0,0);
-  const mk=p=>({t:'dim',mode:'ord',ax:ax||(Math.abs(p.x-a.x)>Math.abs(p.y-a.y)?'y':'x'),a,b:a,p,org,ds:S.dstyle});
+  const ua=(S.ucs&&S.ucs.a)||0,mk=p=>{const d=sub(toUcs(p),toUcs(a));return{t:'dim',mode:'ord',ax:ax||(Math.abs(d.x)>Math.abs(d.y)?'y':'x'),a,b:a,p,org,ds:S.dstyle,...(ua?{ua}:{})}};
   for(;;){const p=yield Q('pt','Specify leader endpoint location',{kw:['Xdatum','Ydatum'],base:a,prev:p=>[mk(p)],noRubber:true});if(p==null)return;if(p.kw){ax=p.kw==='Xdatum'?'x':'y';continue}if(!isPt(p))return;save();const e=addE(mk(p));log('Dimension text = '+dimGeom(e).text.s);changed();return}};
 C.DIMARC=function*(){const pk=yield Q('pick','Select arc',{filter:e=>e.t==='arc'});if(pk==null)return;const e=byId(pk.id);if(!e)return;
   const mk=p=>({t:'dim',mode:'arc',a:e.c,b:polar(e.c,e.r,e.a0),q:polar(e.c,e.r,e.a1),p,ds:S.dstyle});const p=yield Q('pt','Specify arc length dimension location',{prev:p=>[mk(p)],hl:e.id,noRubber:true});if(!isPt(p))return;save();const d=addE(mk(p));log('Dimension text = '+dimGeom(d).text.s);changed()};
@@ -1488,7 +1494,7 @@ C.QDIM=function*(){const ids=yield*getSel();if(!ids)return;const pts=[];for(cons
   sel.clear();if(pts.length<2){log('QDIM needs at least two endpoints or centers.');return}
   let ty='Continuous';const kw=['Continuous','Baseline','Ordinate'];
   const plan=loc=>{const b=extents(pts.map(p=>({t:'point',p})))||{x0:0,y0:0,x1:0,y1:0},hz=loc.y>b.y1||loc.y<b.y0||!(loc.x>b.x1||loc.x<b.x0),k=hz?'x':'y',srt=[...pts].sort((u,v)=>u[k]-v[k]).filter((p,i,a)=>!i||Math.abs(p[k]-a[i-1][k])>1e-6),o=[];
-    if(ty==='Ordinate'){srt.forEach(p=>o.push({t:'dim',mode:'ord',ax:hz?'x':'y',a:p,b:p,p:hz?P(p.x,loc.y):P(loc.x,p.y),org:(typeof ucsOrigin==='function')?ucsOrigin():P(0,0),ds:S.dstyle}));return o}
+    if(ty==='Ordinate'){srt.forEach(p=>o.push({t:'dim',mode:'ord',ax:hz?'x':'y',a:p,b:p,p:hz?P(p.x,loc.y):P(loc.x,p.y),org:(typeof ucsOrigin==='function')?ucsOrigin():P(0,0),ds:S.dstyle,...(S.ucs&&S.ucs.a?{ua:S.ucs.a}:{})}));return o}
     const md=hz?'h':'v',gap=(dsty({}).h||2.5)*2.4,sg=hz?(loc.y>=b.y1?1:-1):(loc.x>=b.x1?1:-1);
     for(let i=1;i<srt.length;i++){const a=ty==='Baseline'?srt[0]:srt[i-1],q=srt[i],off=ty==='Baseline'?(i-1)*gap*sg:0;o.push({t:'dim',mode:md,a,b:q,p:hz?P(q.x,loc.y+off):P(loc.x+off,q.y),ds:S.dstyle})}return o};
   for(;;){const loc=yield Q('pt',`Specify dimension line position [Continuous/Baseline/Ordinate] <${ty}>`,{kw,prev:plan,noRubber:true});if(loc==null)return;if(loc.kw){ty=loc.kw;continue}if(!isPt(loc))return;
@@ -2346,8 +2352,8 @@ function dwgScript(){const L=[],T=s=>String(s??'').replace(/[\t\r\n]+/g,' ').rep
     case'solid':loops(e0,e.loops||[]);return;
     case'hatch':if(e.pat==='SOLID'||e.pat==='GRADIENT'){loops(e0,e.loops)}else flatten(e).forEach(x=>emit(e0,x,depth+1));return;
     case'insert':{const B=S.blocks[e.name];if(!B)return;prop(e0,e);row('INS',e.p.x,e.p.y,e.sx??1,e.sy??1,deg(e.rot||0),bn(e.name));const M=insM(e);
-      for(const ad of B.ents)if(ad.t==='attdef'&&!ad.con){const v=(e.att&&e.att[ad.tag])??ad.def??'',p=ap(M,ad.p);row('ATTR',p.x,p.y,ad.h*Math.abs(e.sy??1),ad.tag||'TAG',v)}return}
-    case'attdef':prop(e0,e);row('ATTD',e.p.x,e.p.y,e.h,e.tag||'TAG',e.prompt||e.tag||'',e.def||'');return;
+      for(const ad of B.ents)if(ad.t==='attdef'&&!ad.con){const v=(e.att&&e.att[ad.tag])??ad.def??'',p=ap(M,ad.p);row('ATTR',p.x,p.y,ad.h*Math.abs(e.sy??1),ad.tag||'TAG',v,ad.inv?1:0)}return}
+    case'attdef':prop(e0,e);row('ATTD',e.p.x,e.p.y,e.h,e.tag||'TAG',e.prompt||e.tag||'',e.def||'',(e.inv?1:0)|(e.con?2:0));return;
     case'vport':return;
     default:{const fl=flatten(e);if(fl.length===1&&fl[0]===e)return;fl.forEach(x=>emit(e0,x,depth+1))}}};
   const top=e=>{if(e.t==='text'||e.t==='dim'||e.t==='leader'||e.t==='mline'||e.t==='region'||e.t==='wipeout'||e.t==='image')flatten(e).forEach(x=>emit(e,x,1));else emit(e,e)};
@@ -2950,7 +2956,7 @@ Object.assign(IMM,{
         else{const L=S.layouts.find(l=>l.name===a);if(!L)return;save();L.name=b}
         log(`Renamed ${k} "${a}" to "${b}"`);changed()}}});
     $('#mhtml').onchange=ev=>{if(ev.target.id!=='rnT')return;const k=ev.target.value;$('#rnA').innerHTML=opt(k==='layer'?S.layers.map(l=>l.name):k==='block'?Object.keys(S.blocks):S.layouts.map(l=>l.name))}},
-  MENUBAR:()=>{OPT.menubar=!OPT.menubar;saveOpt();renderMenubar();log(`Menu bar ${OPT.menubar?'on':'off'}`)},ABOUT:()=>showModal({title:'About Draftline 2D',html:'<div class="about"><img src="icons/dtce-logo.png" alt="DTCE logo"><div><h4>Draftline 2D</h4><p>2D CAD drafting</p><p>Developed by <b>DTCE</b><br>Engr. Daryl Obra Tomaneng</p><p>Free software under the GNU GPL version 3. DWG reading uses LibreDWG (GPL-3.0).<br>Source: <a href="https://github.com/dtce-design/draftline" target="_blank" rel="noopener">github.com/dtce-design/draftline</a></p></div></div>'}),RIBBONMIN:()=>{document.body.classList.toggle('ribmin')},CLEANSCREEN:()=>document.body.classList.toggle('clean')});
+  MENUBAR:()=>{OPT.menubar=!OPT.menubar;saveOpt();renderMenubar();log(`Menu bar ${OPT.menubar?'on':'off'}`)},ABOUT:()=>showModal({title:'About Draftline 2D',html:'<div class="about"><img src="icons/dtce-logo.png" alt="DTCE logo"><div><h4>Draftline 2D</h4><p>Version '+APPVER+' · 2D CAD drafting</p><p>Developed by <b>DTCE</b><br>Engr. Daryl Obra Tomaneng</p><p>Free software under the GNU GPL version 3. DWG reading uses LibreDWG (GPL-3.0).<br>Source: <a href="https://github.com/dtce-design/draftline" target="_blank" rel="noopener">github.com/dtce-design/draftline</a></p></div></div>'}),RIBBONMIN:()=>{document.body.classList.toggle('ribmin')},CLEANSCREEN:()=>document.body.classList.toggle('clean')});
 Object.assign(ALIAS,{PE:'PEDIT',REV:'REVERSE',REN:'RENAME',HIDE:'HIDEOBJECTS',ISOLATE:'ISOLATEOBJECTS',UNISOLATE:'UNISOLATEOBJECTS',UNHIDE:'UNISOLATEOBJECTS',U:'UNDO'});
 Object.assign(IC,{PEDIT:'<path d="M3 19 8 8l6 7 7-11"/><path d="M13 21h3l5-5-2-2-5 5z"/>',REVERSE:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',OOPS:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/><path d="M14 15l4 4"/>',RENAME:'<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 10v4M15 4v16M13 4h4M13 20h4"/>',
   HIDEOBJECTS:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 20 20 4"/>',ISOLATEOBJECTS:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',UNISOLATEOBJECTS:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -3336,7 +3342,8 @@ function start(data){
   let fit=!d;view.addEventListener('pointerdown',()=>fit=false,{once:true});view.addEventListener('wheel',()=>fit=false,{once:true});
   const ro=new ResizeObserver(()=>{resize();if(fit&&!curL()){const b=extents(S.model.filter(visible));if(b)zoomBox(b)}});ro.observe(view);
   changed();setPrompt();
-  log('Draftline 2D. Familiar CAD command aliases and F-keys work here. Press F1 for the full list.');lispStartup();initDesktop();renderMenubar();
+  {const sv=document.getElementById('sver');if(sv)sv.textContent='Version '+APPVER}
+  log('Draftline 2D '+APPVER+'. Familiar CAD command aliases and F-keys work here. Press F1 for the full list.');lispStartup();initDesktop();renderMenubar();
   if(document.fonts)document.fonts.ready.then(()=>req());
   if(OPT.startup&&!(data&&data.docs))openStart();
   window.claude?.hot?.snapshot?.(()=>docsState());

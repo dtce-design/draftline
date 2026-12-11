@@ -22,8 +22,8 @@
  *   XL   x y dx dy        RAY x y dx dy
  *   SOLH n x y ...                                solid hatch from one loop
  *   INS  x y sx sy rot name
- *   ATTR x y h tag value                          attribute on the last INS
- *   ATTD x y h tag prompt default                 attribute definition (in a block)
+ *   ATTR x y h tag value [flags]                  attribute on the last INS (flags: 1 invisible)
+ *   ATTD x y h tag prompt default [flags]         attribute definition (1 invisible, 2 constant)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -306,11 +306,15 @@ static void line_cmd (char *ln)
     {
       a.x = D (f, 1); a.y = D (f, 2);
       e = dwg_add_ATTRIB (last_ins, D (f, 3), 0, &a, f[4], f[5]);
+      if (e && n >= 7)
+        ((Dwg_Entity_ATTRIB *)e)->flags = (BITCODE_RC)atoi (f[6]);
     }
   else if (!strcmp (c, "ATTD") && n >= 7)
     {
       a.x = D (f, 1); a.y = D (f, 2);
       e = dwg_add_ATTDEF (hdr, D (f, 3), 0, f[5], &a, f[4], f[6]);
+      if (e && n >= 8)
+        ((Dwg_Entity_ATTDEF *)e)->flags = (BITCODE_RC)atoi (f[7]);
     }
   (void)z;
   if (e)

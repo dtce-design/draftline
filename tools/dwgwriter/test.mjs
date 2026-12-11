@@ -18,6 +18,7 @@ const script = [
   T('P', '0', 0, -1, ''),
   T('CIRC', 0, 0, 5),
   T('ATTD', -2, -1, 2.5, 'NO', 'Number', '1'),
+  T('ATTD', -2, -4, 2.5, 'HID', 'Hidden', 'x', 1),
   T('EBLK'),
   T('P', 'Outline', 256, -1, ''),
   T('LINE', 0, 0, 100, 0),
@@ -35,6 +36,7 @@ const script = [
   T('SOLH', 4, 70, 0, 90, 0, 90, 20, 70, 20),
   T('INS', 120, 10, 1, 1, 0, 'TAG'),
   T('ATTR', 118, 9, 2.5, 'NO', '7'),
+  T('ATTR', 118, 6, 2.5, 'HID', 'secret', 1),
 ].join('\n');
 M.FS.writeFile('/in.txt', script);
 const err = M.ccall('dl_write_dwg', 'number', ['string', 'string'], ['/in.txt', '/out.dwg']);
