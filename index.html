@@ -55,11 +55,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tb:hover{background:var(--pan2)}
 .tb.on{background:#203b5c;box-shadow:inset 0 0 0 1px var(--acc)}
 .tb svg{width:18px;height:18px;flex:none}
-main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:8px;min-height:0}
+:root{--wR:290px;--wL:290px}
+main{display:grid;grid-template-columns:minmax(0,1fr) var(--wR);gap:8px;min-height:0}
 #view{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--sheet);touch-action:none;cursor:none;min-height:200px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #dyn{position:absolute;pointer-events:none;background:rgba(15,18,22,.92);border:1px solid #3a4654;color:#e9eef4;font:13px 'IBM Plex Mono',monospace;padding:2px 7px;border-radius:3px;white-space:nowrap}
-#side{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+#side{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0;position:relative}
+.dsplit{position:absolute;top:0;bottom:0;width:6px;cursor:ew-resize;z-index:3;touch-action:none}#side>.dsplit{left:0}#sideL>.dsplit{right:0}
+.dsplit:hover,.dsplit.on{background:#3d9bff;opacity:.55}
+@media(max-width:760px){.dsplit{display:none}}
 .pan{background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
 .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px}
 .pan h2{margin:0;font-size:14px;font-weight:600}
@@ -205,10 +209,10 @@ body.clean .pal.float{display:none}
 #dyn em{font-style:normal;color:#b5ff3b;margin-right:8px}
 .dz{position:fixed;z-index:14;border:2px dashed var(--acc);background:rgba(61,155,255,.08);border-radius:8px;pointer-events:none;display:grid;place-items:center;color:var(--acc);font-weight:600}
 .dz.over{background:rgba(61,155,255,.22)}
-#sideL{order:-1;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+#sideL{order:-1;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0;position:relative}
 body:not(.hasleft) #sideL,body.clean #sideL{display:none}
-body.hasleft:not(.clean) main{grid-template-columns:310px minmax(0,1fr) 310px}
-body.hasleft.noside:not(.clean) main{grid-template-columns:310px minmax(0,1fr)}
+body.hasleft:not(.clean) main{grid-template-columns:var(--wL) minmax(0,1fr) var(--wR)}
+body.hasleft.noside:not(.clean) main{grid-template-columns:var(--wL) minmax(0,1fr)}
 #ipe{position:absolute;z-index:5;margin:0;padding:0;border:0;outline:1px dashed #3d9bff;outline-offset:3px;background:rgba(61,155,255,.1);resize:none;overflow:hidden;white-space:pre;cursor:text}
 #mt{cursor:move;touch-action:none;user-select:none}
 .otabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:12px}
@@ -296,8 +300,8 @@ body.ribpop .ribbon{position:relative;z-index:12;box-shadow:0 8px 18px rgba(0,0,
 .ftabs{margin:0;padding:2px 4px 0;gap:1px;background:#22262d}
 .ft{height:24px;border-radius:2px 2px 0 0;border-bottom:0;padding:0 2px 0 10px;font-size:12px}.ft.on{box-shadow:inset 0 2px 0 var(--acc);background:var(--sheet)}
 .ft.start{padding:0 12px;font-weight:600}
-main{gap:2px;grid-template-columns:minmax(0,1fr) 290px}
-body.hasleft:not(.clean) main{grid-template-columns:290px minmax(0,1fr) 290px}
+main{gap:2px;grid-template-columns:minmax(0,1fr) var(--wR)}
+body.hasleft:not(.clean) main{grid-template-columns:var(--wL) minmax(0,1fr) var(--wR)}
 #view{border:0;border-radius:0}
 #side{gap:2px}.pan{border-radius:0;padding:5px 8px;border-color:#2a2f37}.ph{margin-bottom:4px}.pan h2{font-size:12px}
 .kv{grid-template-columns:96px minmax(0,1fr);padding:1px 0;gap:6px}.kv input,.kv select,.kv textarea,.kv b{font-size:12px;padding:2px 5px}
@@ -2226,7 +2230,7 @@ function applyPals(){
 }
 function openPal(id,show=true){const st=palSt(id);st.open=show;if(show)st.col=false;applyPals();if(show){if(st.dock&&matchMedia('(max-width:760px)').matches)document.body.classList.add('side');document.body.classList.remove('clean');$('#'+id).scrollIntoView({block:'nearest'})}}
 function togglePal(id){const st=palSt(id);openPal(id,!st.open);log(`${PALN[id]} palette ${st.open?'opened':'closed'}`)}
-function resetPals(){PALS.forEach(id=>PST[id]={open:true,dock:true,col:false,x:120,y:120,w:300,h:0});PST._order=[...PALS];applyPals();log('Palettes reset to the side.')}
+function resetPals(){PALS.forEach(id=>PST[id]={open:true,dock:true,col:false,x:120,y:120,w:300,h:0});PST._order=[...PALS];delete PST._wR;delete PST._wL;applyDockW();applyPals();log('Palettes reset to the side.')}
 document.addEventListener('click',ev=>{const b=ev.target.closest('.pbtns [data-p]');if(!b)return;const id=b.closest('.pal').id,st=palSt(id),a=b.dataset.p;
   if(a==='col')st.col=!st.col;else if(a==='side')st.side=st.side==='L'?'R':'L';else if(a==='close'){st.open=false;log(`${PALN[id]} palette closed. Reopen it from the View tab (Palettes), Ctrl+1, PR or LA.`)}
   else if(a==='dock'){if(st.dock){const r=$('#'+id).getBoundingClientRect();st.dock=false;st.x=Math.max(10,r.left-320);st.y=r.top;st.w=r.width}else st.dock=true}
@@ -2236,7 +2240,7 @@ function dockRect(){const s=$('#side');if(!document.body.classList.contains('nos
 document.addEventListener('pointerdown',ev=>{const ph=ev.target.closest('.pal .ph');if(!ph||ev.button!==0||ev.target.closest('button,input,select,textarea'))return;const el=ph.parentElement,r=el.getBoundingClientRect();pdrag={id:el.id,dx:ev.clientX-r.left,dy:ev.clientY-r.top,sx:ev.clientX,sy:ev.clientY,on:false,w:r.width,over:false};ev.preventDefault()});
 document.addEventListener('pointermove',ev=>{if(!pdrag)return;const st=palSt(pdrag.id),el=$('#'+pdrag.id);
   if(!pdrag.on){if(Math.hypot(ev.clientX-pdrag.sx,ev.clientY-pdrag.sy)<6)return;pdrag.on=true;pdrag.wasDock=st.dock;const dr=dockRect();const z=$('#dockzone');z.hidden=false;Object.assign(z.style,{left:dr.l+'px',top:dr.t+'px',width:dr.w+'px',height:dr.h+'px'});pdrag.dr=dr;
-    const m=document.querySelector('main').getBoundingClientRect(),dl={l:m.left,t:m.top,w:300,h:m.height},zl=$('#dockzoneL');zl.hidden=matchMedia('(max-width:760px)').matches;Object.assign(zl.style,{left:dl.l+'px',top:dl.t+'px',width:dl.w+'px',height:dl.h+'px'});pdrag.dl=zl.hidden?null:dl;
+    const m=document.querySelector('main').getBoundingClientRect(),dl={l:m.left,t:m.top,w:PST._wL||290,h:m.height},zl=$('#dockzoneL');zl.hidden=matchMedia('(max-width:760px)').matches;Object.assign(zl.style,{left:dl.l+'px',top:dl.t+'px',width:dl.w+'px',height:dl.h+'px'});pdrag.dl=zl.hidden?null:dl;
     if(st.dock){st.dock=false;st.w=pdrag.w;st.h=0;applyPals()}el.classList.add('dragging')}
   st.x=ev.clientX-pdrag.dx;st.y=ev.clientY-pdrag.dy;el.style.left=clamp(st.x,0,innerWidth-140)+'px';el.style.top=clamp(st.y,0,innerHeight-44)+'px';
   const hit=d=>!!d&&ev.clientX>=d.l&&ev.clientX<=d.l+d.w&&ev.clientY>=d.t&&ev.clientY<=d.t+d.h,oR=hit(pdrag.dr),oL=!oR&&hit(pdrag.dl);pdrag.over=oR?'R':oL?'L':'';$('#dockzone').classList.toggle('over',oR);$('#dockzoneL').classList.toggle('over',oL)});
@@ -2245,6 +2249,15 @@ document.addEventListener('pointerup',ev=>{if(!pdrag)return;const p=pdrag;pdrag=
   applyPals()});
 const palRO=new ResizeObserver(es=>{for(const en of es){const el=en.target,st=palSt(el.id);if(!st.dock&&!st.col&&!pdrag&&el.style.width){const r=el.getBoundingClientRect();st.w=Math.round(r.width);st.h=Math.round(r.height)}}clearTimeout(palRO.t);palRO.t=setTimeout(savePal,300)});
 PALS.forEach(id=>palRO.observe($('#'+id)));
+/* docked palette width: drag the inner edge of a dock; double-click resets it */
+function applyDockW(){const r=document.documentElement.style;r.setProperty('--wR',(PST._wR||290)+'px');r.setProperty('--wL',(PST._wL||290)+'px')}
+['side','sideL'].forEach(id=>{const a=$('#'+id),h=document.createElement('div'),k=id==='side'?'_wR':'_wL';h.className='dsplit';h.title='Drag to change the width. Double-click to reset.';a.prepend(h);
+  h.addEventListener('pointerdown',ev=>{if(ev.button!==0)return;ev.preventDefault();h.setPointerCapture(ev.pointerId);h.classList.add('on');const x0=ev.clientX,w0=a.getBoundingClientRect().width;
+    const mv=e=>{const d=e.clientX-x0;PST[k]=Math.round(clamp(id==='side'?w0-d:w0+d,220,Math.max(220,Math.min(640,innerWidth*.45))));applyDockW()};
+    const up=()=>{h.classList.remove('on');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);savePal()};
+    h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
+  h.addEventListener('dblclick',()=>{delete PST[k];applyDockW();savePal()})});
+applyDockW();
 addEventListener('resize',()=>applyPals());
 
 /* ---------- command line: movable, resizable ---------- */
