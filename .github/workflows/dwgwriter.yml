@@ -1,0 +1,51 @@
+name: Build DWG writer (WebAssembly)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/dwgwriter/**', '.github/workflows/dwgwriter.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      LIBREDWG: '0.15'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.74
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Get LibreDWG source
+        run: |
+          curl -fsSL -o libredwg.tar.xz "https://github.com/LibreDWG/libredwg/releases/download/${LIBREDWG}/libredwg-${LIBREDWG}.tar.xz"
+          tar xf libredwg.tar.xz
+          mv "libredwg-${LIBREDWG}" libredwg-src
+      - name: Configure
+        working-directory: libredwg-src
+        run: |
+          emconfigure ./configure --host=wasm32-unknown-emscripten --disable-shared --enable-static \
+            --disable-bindings --disable-python --disable-docs --disable-werror --disable-trace \
+            --without-libiconv-prefix --disable-dxf --enable-write CFLAGS="-O2" || (cat config.log | tail -80; exit 1)
+      - name: Build library
+        working-directory: libredwg-src
+        run: emmake make -C src -j4
+      - name: Link
+        run: |
+          mkdir -p out
+          emcc -O2 tools/dwgwriter/dlwriter.c libredwg-src/src/.libs/libredwg.a \
+            -Ilibredwg-src/include -Ilibredwg-src/src -Ilibredwg-src \
+            -o out/dwgwriter.js -sMODULARIZE=1 -sEXPORT_NAME=DwgWriter \
+            -sEXPORTED_FUNCTIONS=_dl_write_dwg,_dl_count_dwg \
+            -sEXPORTED_RUNTIME_METHODS=FS,ccall -sALLOW_MEMORY_GROWTH=1 \
+            -sFORCE_FILESYSTEM=1 -sENVIRONMENT=web,worker,node
+          ls -la out
+      - name: Test
+        working-directory: tools/dwgwriter
+        run: node test.mjs ../../out/dwgwriter.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dwgwriter
+          path: |
+            out/
+            tools/dwgwriter/test-out.dwg
