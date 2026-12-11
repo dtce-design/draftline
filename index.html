@@ -363,6 +363,98 @@ body{display:flex;flex-direction:column}main{flex:1 1 auto;min-height:0}
 #side>#palLayers{flex-grow:1.2}
 @media(max-width:1180px){.tb.big span{display:block}}
 @media(max-width:760px){.ttl b,.tsep{display:none}.vbox{display:none}.navbar{top:10px}.plotd{grid-template-columns:minmax(0,1fr)}#appm{grid-template-columns:minmax(0,1fr);left:0!important;right:0}.amr{display:none}}
+/* ===== Apple Human Interface Guidelines look: system font, system colours, vibrancy, rounded controls, clear focus, light and dark ===== */
+:root{color-scheme:dark;
+  --chrome:#1e1e1f;--pan:#2a2a2c;--pan2:rgba(255,255,255,.09);--line:rgba(255,255,255,.11);--sep:rgba(255,255,255,.08);
+  --ink:rgba(255,255,255,.88);--mute:rgba(235,235,245,.58);--acc:#0a84ff;--acct:#409cff;--sheet:#212830;
+  --bar:rgba(40,40,42,.82);--vib:rgba(44,44,46,.78);--field:rgba(255,255,255,.07);--hov:rgba(255,255,255,.08);--on:rgba(10,132,255,.22);
+  --r-ctl:6px;--r-pan:10px;--r-menu:8px;--shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 .5px rgba(0,0,0,.6);
+  --font:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+@media(prefers-color-scheme:light){:root{color-scheme:light;
+  --chrome:#ececec;--pan:#f6f6f6;--pan2:rgba(0,0,0,.06);--line:rgba(0,0,0,.12);--sep:rgba(0,0,0,.09);
+  --ink:rgba(0,0,0,.85);--mute:rgba(60,60,67,.62);--acc:#007aff;--acct:#0064d2;
+  --bar:rgba(236,236,236,.85);--vib:rgba(246,246,246,.82);--field:#fff;--hov:rgba(0,0,0,.06);--on:rgba(0,122,255,.14);
+  --shadow:0 10px 30px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.18)}}
+body{font:13px/1.38 var(--font);background:var(--chrome);color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+button,input,select,textarea{font-family:inherit}
+.mono,#xy,#hist,#prm{font-family:var(--mono)}
+/* title bar and toolbar */
+.top,.mbar,.tabs,.ftabs,.ltabs,.status{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.top{height:38px;border-bottom:.5px solid var(--sep);padding:0 8px}
+.ttl{color:var(--mute)}.ttl b{color:var(--ink);font-weight:600}
+#dname{border-radius:var(--r-ctl);color:var(--mute)}#dname:hover{background:var(--hov)}#dname:focus{background:var(--field);color:var(--ink)}
+.brand,.qa .fb,.fb.ico{border-radius:var(--r-ctl)}.brand:hover,.qa .fb:hover,.fb.ico:hover{background:var(--hov)}
+.fb{height:28px;border-radius:var(--r-ctl);border:.5px solid var(--line);background:var(--pan2);font-size:13px;color:var(--ink)}.fb:hover{background:var(--hov);filter:none}
+.fb.pri,#bApp,.mbox .fb.pri{background:var(--acc);border-color:transparent;color:#fff}.fb.pri:hover{filter:brightness(1.08)}
+.mbar{border-bottom:.5px solid var(--sep);height:24px}.mbar button{border-radius:4px;margin:2px 0;color:var(--ink);font-size:13px}.mbar button:hover{background:var(--hov)}
+/* ribbon tabs as a segmented control */
+.tabs{padding:4px 8px 4px;gap:2px;border-bottom:0}
+.tab{border-radius:var(--r-ctl);padding:3px 12px;color:var(--mute);font-size:13px;font-weight:500}.tab:hover{background:var(--hov);color:var(--ink)}
+.tab.on{background:var(--pan2);color:var(--ink);box-shadow:inset 0 0 0 .5px var(--line)}
+.ribbon{background:var(--pan);border-bottom:.5px solid var(--sep);padding:4px 4px 0}
+.grp{border-right:.5px solid var(--sep);padding:0 6px}
+.grp h3{background:transparent;color:var(--mute);font:500 11px/1.7 var(--font);margin:2px -6px 0}
+.tb{border-radius:var(--r-ctl);color:var(--ink);font-size:12.5px}.tb:hover{background:var(--hov)}.tb.on{background:var(--on);color:var(--acct)}
+.tb svg{stroke-width:1.6}.tb.big{border-radius:8px}.tb.big span{font-size:11.5px}
+body.ribpop .ribbon{border-radius:0 0 var(--r-pan) var(--r-pan);box-shadow:var(--shadow)}
+/* document tabs */
+.ftabs{padding:4px 8px 0;border-bottom:.5px solid var(--sep)}
+.ft{border-radius:7px 7px 0 0;border:0;background:transparent;color:var(--mute);height:26px}.ft:hover{background:var(--hov);color:var(--ink)}
+.ft.on{background:var(--sheet);color:#fff;box-shadow:none}.ft.start{font-weight:600}
+/* sidebar palettes: inset grouped panels */
+main{gap:0}#side,#sideL{padding:5px 4px;gap:5px;background:var(--chrome)}
+.pan,.pal{background:var(--vib);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border:.5px solid var(--line);border-radius:var(--r-pan);padding:6px 6px 6px 8px}
+.pan h2{font-size:13px;font-weight:600;color:var(--ink)}
+.pbtns button,.ic2,.lr .ic{border-radius:5px;color:var(--mute)}.pbtns button:hover,.ic2:hover,.lr .ic:hover{background:var(--hov);color:var(--ink)}
+.kv span{color:var(--mute)}
+.kv input,.kv select,.kv textarea,.lr select,.plotd select,select,input[type=number],input[type=text]{background:var(--field);border:.5px solid var(--line);border-radius:5px;color:var(--ink)}
+.kv input[readonly]{background:transparent;border-color:transparent}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid rgba(10,132,255,.5);outline-offset:1px}
+.lr{border-radius:6px}.lr:hover{background:var(--hov)}.lr.cur{background:var(--on)}.lr.cur .nm{color:var(--acct)}
+.br,.libi{border-radius:8px}
+.libi{background:var(--pan2);border:.5px solid var(--line)}.libi:hover{background:var(--hov)}
+/* canvas overlays */
+.navbar{background:var(--vib);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:.5px solid var(--line);border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.navbar button{border-radius:6px;color:var(--ink)}.navbar button:hover{background:var(--hov)}
+.vpc button{border-radius:5px}
+.vbox button{border-radius:6px;background:linear-gradient(#f2f2f7,#d1d1d6);border:.5px solid rgba(0,0,0,.25)}
+#fpanel,#bebar{border-radius:var(--r-pan)}
+/* command line: like a search field */
+.cmdbar{margin:6px;border-radius:var(--r-pan);border:.5px solid var(--line);background:rgba(20,20,22,.9);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#ci{font-family:var(--mono);font-size:13.5px}
+/* status bar */
+.status{height:28px;border-top:.5px solid var(--sep)}
+.tgb{border-radius:5px;color:var(--mute)}.tgb:hover{background:var(--hov)}.tgb.on{color:var(--acct);background:transparent}
+#spaceBtn{border-radius:5px;border:.5px solid var(--line)}
+/* menus, popovers and sheets */
+#ctxm,#appm{background:var(--vib);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);border:.5px solid var(--line);border-radius:var(--r-menu);box-shadow:var(--shadow);padding:5px}
+#ctxm button{border-radius:5px;padding:4px 20px 4px 10px;font-size:13px;color:var(--ink)}#ctxm button:hover{background:var(--acc);color:#fff}
+.amc{border-right:.5px solid var(--sep)}.amc button{border-radius:5px;font-size:13px;color:var(--ink)}.amc button:hover{background:var(--acc);color:#fff}.amc button:hover small{color:rgba(255,255,255,.8)}
+.amr [data-amd]{border-radius:6px}.amr [data-amd]:hover{background:var(--hov)}.amr [data-amd].on{background:var(--on)}
+.mbox{background:var(--pan);border:.5px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:20px}
+.mbox h3,.mbox h2{font-weight:700;font-size:15px}
+.plotd fieldset{border:0;background:var(--pan2);border-radius:var(--r-pan);padding:8px 12px 10px}.plotd legend{font-weight:600;color:var(--ink);padding:0;float:left;width:100%;margin-bottom:4px}
+/* start page */
+#startup{background:var(--chrome)}
+#startup .sl{background:var(--vib);border-right:.5px solid var(--sep)}
+#startup .sl .sbig,#startup .sl #stNew{border-radius:8px;font-weight:600}
+#startup .sl #stOpen{background:var(--pan2);color:var(--ink)}
+#startup .snav button{border-radius:6px}#startup .snav button:hover{background:var(--hov)}
+#startup h2{text-transform:none;letter-spacing:0;font-size:15px;font-weight:700;color:var(--ink)}
+.scards button{border-radius:var(--r-pan);overflow:hidden;border:.5px solid var(--line);transition:transform .15s ease,box-shadow .15s ease}.scards button:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.scredit{border-top:.5px solid var(--sep)}.scredit img,.about img{border-radius:10px}
+/* thin overlay scrollbars */
+*{scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.45) transparent}
+/* light appearance: chrome and palettes follow the system, the drawing keeps its own background */
+@media(prefers-color-scheme:light){
+  .ft.on{color:#fff}.cmdbar{color-scheme:dark;--ink:rgba(255,255,255,.88);--mute:rgba(235,235,245,.6)}.lr input[type=color]{border-color:rgba(0,0,0,.2)}
+  .vpc button{color:#e5e5ea}.amk{color:var(--mute)}
+}
+/* accessibility settings */
+@media(prefers-reduced-transparency:reduce){.top,.mbar,.tabs,.ftabs,.ltabs,.status,.pan,.pal,.navbar,#ctxm,#appm{-webkit-backdrop-filter:none;backdrop-filter:none}:root{--bar:var(--chrome);--vib:var(--pan)}}
+@media(prefers-contrast:more){:root{--line:rgba(127,127,127,.6);--sep:rgba(127,127,127,.5);--mute:var(--ink)}}
+@media(prefers-reduced-motion:reduce){.scards button{transition:none}.scards button:hover{transform:none}}
 </style>
 
 <header class="top">
