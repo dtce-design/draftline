@@ -453,6 +453,28 @@ svg[viewBox="0 0 24 24"] [stroke-dasharray]{stroke-width:1.5}
 .tb svg,.fb svg,.pbtns svg,.ic2 svg,.lr .ic svg,.navbar svg,.tgb svg,.amc svg{color:inherit}
 .tb.on svg{color:var(--acct)}/* thin overlay scrollbars */
 *{scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.45) transparent}
+/* tab polish: rounded tabs with a short accent bar; the open tab joins the area it shows */
+.tabs{display:flex;align-items:flex-end;padding:4px 8px 0;gap:2px}
+.tab{position:relative;border:0;border-radius:7px 7px 0 0;padding:5px 14px 6px;color:var(--mute);font-size:13px;font-weight:500;box-shadow:none;transition:background .12s,color .12s}
+.tab:hover{background:var(--hov);color:var(--ink)}
+.tab.on,.tab.on:hover{background:var(--pan);color:var(--ink);box-shadow:none}
+.tab.on::before,.ft.on::before{content:'';position:absolute;left:10px;right:10px;top:0;height:2px;border-radius:0 0 2px 2px;background:var(--acc)}
+.ftabs{display:flex;align-items:flex-end;padding:5px 8px 0;gap:2px;border-bottom:0}
+.ft{position:relative;height:28px;border:0;border-radius:7px 7px 0 0;background:transparent;color:var(--mute);padding:0 5px 0 12px;font-size:12.5px;box-shadow:none;transition:background .12s,color .12s}
+.ft:not(.on):not(:hover)+.ft:not(.on):not(:hover)::after{content:'';position:absolute;left:-2px;top:8px;bottom:8px;width:1px;background:var(--sep)}
+.ft:hover{background:var(--hov);color:var(--ink)}
+.ft.on,.ft.on:hover{background:var(--sheet);color:#fff;box-shadow:none}
+.ft .ftx{width:18px;height:18px;border-radius:50%;margin-left:4px;opacity:.6;font-size:14px;color:inherit}
+.ft .ftx:hover{opacity:1;background:var(--hov)}.ft.on .ftx:hover{background:rgba(255,255,255,.16)}
+.ft.start{font-weight:600;padding:0 14px}
+.ft.add{height:24px;margin-bottom:2px;padding:0 9px;border-radius:7px}
+.ltabs{display:flex;align-items:flex-start;margin-top:0;padding:0 8px 4px;gap:2px}
+.lt{position:relative;border:0;border-radius:0 0 7px 7px;background:transparent;color:var(--mute);padding:4px 14px 6px;font-size:12px;box-shadow:none;transition:background .12s,color .12s}
+.lt:hover{background:var(--hov);color:var(--ink)}
+.lt.on,.lt.on:hover{background:var(--pan);color:var(--ink);box-shadow:none}
+.lt.on::after{content:'';position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px 2px 0 0;background:var(--acc)}
+.lt.add{padding:3px 9px;margin-top:2px;border-radius:7px}
+@media(prefers-reduced-motion:reduce){.tab,.ft,.lt{transition:none}}
 /* light appearance: chrome and palettes follow the system, the drawing keeps its own background */
 @media(prefers-color-scheme:light){
   .ft.on{color:#fff}.cmdbar{color-scheme:dark;--ink:rgba(255,255,255,.88);--mute:rgba(235,235,245,.6)}.lr input[type=color]{border-color:rgba(0,0,0,.2)}
