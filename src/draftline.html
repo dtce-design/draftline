@@ -483,6 +483,9 @@ svg[viewBox="0 0 24 24"] [stroke-dasharray]{stroke-width:1.5}
 /* Layers: column titles that stay at the top while the list scrolls */
 .lr.lrh{position:sticky;top:0;z-index:2;background:var(--pan);border-radius:0;border-bottom:.5px solid var(--sep);padding-top:2px;padding-bottom:3px;margin-bottom:2px;font-size:10px;font-weight:600;color:var(--mute);letter-spacing:.01em}
 .lr.lrh:hover{background:var(--pan)}.lr.lrh span{overflow:hidden;white-space:nowrap;text-overflow:clip;text-align:center;cursor:default}.lr.lrh span:nth-last-child(4){text-align:left;padding-left:2px}
+.colrow{display:flex;align-items:center;gap:6px;min-width:0;position:relative}.colrow select{flex:1;min-width:0}
+.csw{flex:none;width:20px;height:20px;border-radius:5px;border:.5px solid var(--line);padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+#pColT{position:absolute;left:0;bottom:0;width:20px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 /* drop-down lists: readable in dark and light mode */
 select option,select optgroup{background:var(--pan);color:var(--ink)}
 @media(max-width:760px){main,body.hasleft:not(.clean) main,body.hasleft.noside:not(.clean) main{grid-template-columns:minmax(0,1fr)}}
@@ -602,7 +605,7 @@ const isPt=v=>v&&typeof v.x==='number';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const LTN={cont:'Continuous',dash:'Dashed',hidden:'Hidden',center:'Center',phantom:'Phantom',dot:'Dot'};
 const LTP={cont:[],dash:[6,3],hidden:[3,1.5],center:[12,3,3,3],phantom:[12,2,2,2,2,2],dot:[.4,2]};
-const LWS=[0.09,0.13,0.18,0.25,0.35,0.5,0.7,1,1.4,2],TRS=[0,10,20,30,40,50,60,70,80,90];
+const LWS=[0,0.05,0.09,0.13,0.15,0.18,0.2,0.25,0.3,0.35,0.4,0.5,0.53,0.6,0.7,0.8,0.9,1,1.06,1.2,1.4,1.58,2,2.11],TRS=[0,10,20,30,40,50,60,70,80,90];
 function trOf(e){const v=e.tr??lay(e.layer).tr??0;return Math.max(0,Math.min(90,+v||0))}
 const ACI=[null,'#ff0000','#ffff00','#00ff00','#00ffff','#0000ff','#ff00ff','#ffffff','#808080','#c0c0c0'];
 const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','Light grey'];
@@ -1719,7 +1722,7 @@ function renderLayers(){const vp=activeVP();
     <input type="color" data-a="col" value="${esc(l.color)}" aria-label="Layer colour">
     <button class="nm" data-a="cur" title="Click: set current. Double-click: rename.">${esc(l.name)}</button>
     <select data-a="lt" aria-label="Linetype">${Object.keys(LTN).map(t=>`<option value="${t}" ${l.lt===t?'selected':''}>${LTN[t]}</option>`).join('')}</select>
-    <select data-a="lw" aria-label="Lineweight">${LWS.map(w=>`<option value="${w}" ${(l.lw??.25)==w?'selected':''}>${w}</option>`).join('')}</select>
+    <select data-a="lw" aria-label="Lineweight">${LWS.map(w=>`<option value="${w}" ${(l.lw??.25)==w?'selected':''}>${w.toFixed(2)}</option>`).join('')}</select>
     <select data-a="tr" aria-label="Transparency" title="Transparency (0 = opaque, 90 = most transparent)">${TRS.map(v=>`<option value="${v}" ${(l.tr??0)==v?'selected':''}>${v}%</option>`).join('')}</select></div>`}).join('');
 }
 $('#layers').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;const l=S.layers[+b.closest('.lr').dataset.i];
@@ -1787,6 +1790,13 @@ function fields(e){
   return[];
 }
 const layerOpts=v=>S.layers.map(l=>`<option ${l.name===v?'selected':''}>${esc(l.name)}</option>`).join('');
+/* Properties > Colour: a swatch of the colour in use, the standard colours shown in their own colour, and a true-colour picker */
+function propColour(ents){const vals=[...new Set(ents.map(e=>e.color??''))],one=vals.length===1?vals[0]:null,lc=e=>lay(e.layer).color||'#ffffff',
+    eff=one==null?null:one===''?lc(ents[0]):one,custom=one&&!ACI.includes(one),hex=/^#[0-9a-f]{6}$/i.test(eff||'')?eff:'#ffffff',
+    o=(v,t,c,sel)=>`<option value="${esc(v)}"${c?` style="color:${esc(c)}"`:''}${sel?' selected':''}>${t}</option>`;
+  const opts=(one==null?'<option value="" selected disabled>(varies)</option>':'')+o('','ByLayer','',one==='')
+    +ACI.slice(1).map((c,i)=>o(c,`■ ${ACIN[i+1]}`,c,one===c)).join('')+(custom?o(one,`■ ${esc(one)}`,one,true):'')+o('__true','True colour…','',false);
+  return`<span class="colrow"><button type="button" class="csw" id="pColS" title="True colour…" aria-label="Choose a true colour" style="background:${eff?esc(eff):'repeating-linear-gradient(45deg,#888 0 3px,transparent 3px 6px)'}"></button><select id="pCol" data-cur="${esc(one??'')}">${opts}</select><input type="color" id="pColT" value="${hex}" tabindex="-1" aria-hidden="true"></span>`}
 function common(ents,key,list,labelFn,byLayer='ByLayer'){const vals=[...new Set(ents.map(e=>e[key]??''))];return`${vals.length>1?'<option selected disabled>(varies)</option>':''}<option value="" ${vals.length===1&&vals[0]===''?'selected':''}>${byLayer}</option>${list.map((v,i)=>`<option value="${v}" ${vals.length===1&&String(vals[0])===String(v)?'selected':''}>${labelFn(v,i)}</option>`).join('')}`}
 function renderProps(){
   const el=$('#props'),ids=[...sel].filter(id=>byId(id));
@@ -1808,9 +1818,9 @@ function renderProps(){
   const cnt=Object.entries(ents.reduce((m,e)=>(m[TN[e.t]]=(m[TN[e.t]]||0)+1,m),{})).map(([k,v])=>v+' '+k.toLowerCase()).join(', ');
   let h=(ids.length===1?`<div class="ptype">${TN[ents[0].t]}${ents[0].t==='insert'?' <small>'+esc(ents[0].name)+'</small>':` <small>#${ents[0].id}</small>`}</div>`:`<div class="ptype">${ids.length} objects <small>${cnt}</small></div>`)
     +`<label class="kv"><span>Layer</span><select id="pLay">${lays.length>1?'<option selected disabled>(varies)</option>':''}${layerOpts(lays.length===1?lays[0]:'')}</select></label>
-    <label class="kv"><span>Colour</span><select id="pCol">${common(ents,'color',ACI.slice(1),(v,i)=>ACIN[i+1])}</select></label>
+    <label class="kv"><span>Colour</span>${propColour(ents)}</label>
     <label class="kv"><span>Linetype</span><select id="pLt">${common(ents,'lt',Object.keys(LTN),v=>LTN[v])}</select></label>
-    <label class="kv"><span>Lineweight</span><select id="pLw">${common(ents,'lw',LWS,v=>v+' mm')}</select></label>
+    <label class="kv"><span>Lineweight</span><select id="pLw">${common(ents,'lw',LWS,v=>(isFinite(+v)?(+v).toFixed(2):v)+' mm')}</select></label>
     <label class="kv"><span>Transparency</span><select id="pTr">${common(ents,'tr',TRS,v=>v+'%')}</select></label>`;
   const F=ids.length===1?fields(ents[0]):[];
   h+=F.map(([l,v,s,kind],i)=>{const val=typeof v==='number'?fmt(v,4):v;
@@ -1820,7 +1830,9 @@ function renderProps(){
   el.innerHTML=h;
   const setAll=(k,v,num)=>{save();ents.forEach(x=>{if(v==='')delete x[k];else x[k]=num?+v:v});changed()};
   $('#pLay').onchange=e=>{save();ents.forEach(x=>x.layer=e.target.value);[...sel].forEach(id=>{if(!editable(byId(id)))sel.delete(id)});changed()};
-  $('#pCol').onchange=e=>setAll('color',e.target.value);$('#pLt').onchange=e=>setAll('lt',e.target.value);$('#pLw').onchange=e=>setAll('lw',e.target.value,true);$('#pTr').onchange=e=>setAll('tr',e.target.value,true);
+  {const pc=$('#pCol'),pt=$('#pColT'),pick=()=>{try{pt.showPicker?pt.showPicker():pt.click()}catch(x){pt.click()}};
+   pc.onchange=e=>{if(e.target.value==='__true'){e.target.value=e.target.dataset.cur;pick();return}setAll('color',e.target.value)};
+   $('#pColS').onclick=ev=>{ev.preventDefault();pick()};pt.onchange=e=>setAll('color',e.target.value)}$('#pLt').onchange=e=>setAll('lt',e.target.value);$('#pLw').onchange=e=>setAll('lw',e.target.value,true);$('#pTr').onchange=e=>setAll('tr',e.target.value,true);
   el.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{const f=F[+inp.dataset.f];if(!f[2])return;const str=f[3]==='s'||f[3]==='ta'||Array.isArray(f[3]),v=str?inp.value:parseFloat(inp.value);if(!str&&!isFinite(v))return renderProps();save();f[2](v);changed()});
 }
 function renderStatus(){{const b=$('#lockBtn');if(b)b.hidden=!isLocked()}{const a=$('#annoScale');if(a&&S){if(!a.options.length)a.innerHTML=SCALES.map(s=>'<option>'+s[0]+'</option>').join('');const c=SCALES.find(s=>Math.abs(s[1]-(S.ascale||1))<1e-12);a.value=c?c[0]:'1:1'}}document.querySelectorAll('.tgb[data-t]').forEach(b=>b.classList.toggle('on',T[b.dataset.t]));$('#pinc').value=String(S.pinc);
