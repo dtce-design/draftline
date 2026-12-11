@@ -121,7 +121,7 @@ body.bighist #hist{height:240px}
 .pform{display:grid;gap:8px}
 .pform label{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:8px}
 .pform select{background:var(--chrome);border:1px solid var(--line);border-radius:4px;padding:5px 7px}
-.lr.vp{grid-template-columns:24px 24px 24px 20px minmax(0,1fr) 62px 50px}
+.lr.vp{grid-template-columns:20px 20px 20px 20px 20px 14px minmax(0,1fr) 46px 36px 34px}
 .pal .ph{cursor:grab;user-select:none;touch-action:none}
 .pal .ph h2{flex:1}
 .pbtns{display:flex;gap:1px;margin-right:-6px}
@@ -295,13 +295,14 @@ body.ribpop .ribbon{position:relative;z-index:12;box-shadow:0 8px 18px rgba(0,0,
 .ftabs{margin:0;padding:2px 4px 0;gap:1px;background:#22262d}
 .ft{height:24px;border-radius:2px 2px 0 0;border-bottom:0;padding:0 2px 0 10px;font-size:12px}.ft.on{box-shadow:inset 0 2px 0 var(--acc);background:var(--sheet)}
 .ft.start{padding:0 12px;font-weight:600}
-main{gap:2px;grid-template-columns:minmax(0,1fr) 260px}
-body.hasleft:not(.clean) main{grid-template-columns:260px minmax(0,1fr) 260px}
+main{gap:2px;grid-template-columns:minmax(0,1fr) 290px}
+body.hasleft:not(.clean) main{grid-template-columns:290px minmax(0,1fr) 290px}
 #view{border:0;border-radius:0}
 #side{gap:2px}.pan{border-radius:0;padding:5px 8px;border-color:#2a2f37}.ph{margin-bottom:4px}.pan h2{font-size:12px}
 .kv{grid-template-columns:96px minmax(0,1fr);padding:1px 0;gap:6px}.kv input,.kv select,.kv textarea,.kv b{font-size:12px;padding:2px 5px}
 .hint{font-size:11.5px}
-.lr{grid-template-columns:22px 22px 18px minmax(0,1fr) 64px 50px;padding:1px 2px}.lr .ic{width:22px;height:22px}
+.lr{grid-template-columns:20px 20px 20px 20px 14px minmax(0,1fr) 48px 38px 36px;gap:2px;padding:1px 2px}.lr .ic{width:20px;height:20px}.lr .ic svg{width:14px;height:14px}.lr input[type=color]{width:14px;height:14px}
+.lr select{appearance:none;-webkit-appearance:none;font-size:11.5px;padding:1px 3px;border-radius:2px;text-overflow:clip}.lr .nm{padding:2px 1px;font-size:12px}
 .ltabs{margin-top:0;padding:0 4px;background:#22262d}.lt{padding:2px 12px;border-radius:0;font-size:12px}
 .cmdbar{margin:0;border-radius:0;border-left:0;border-right:0}
 #ci{height:28px;font-size:14px}
@@ -467,7 +468,8 @@ const isPt=v=>v&&typeof v.x==='number';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const LTN={cont:'Continuous',dash:'Dashed',hidden:'Hidden',center:'Center',phantom:'Phantom',dot:'Dot'};
 const LTP={cont:[],dash:[6,3],hidden:[3,1.5],center:[12,3,3,3],phantom:[12,2,2,2,2,2],dot:[.4,2]};
-const LWS=[0.09,0.13,0.18,0.25,0.35,0.5,0.7,1,1.4,2];
+const LWS=[0.09,0.13,0.18,0.25,0.35,0.5,0.7,1,1.4,2],TRS=[0,10,20,30,40,50,60,70,80,90];
+function trOf(e){const v=e.tr??lay(e.layer).tr??0;return Math.max(0,Math.min(90,+v||0))}
 const ACI=[null,'#ff0000','#ffff00','#00ff00','#00ffff','#0000ff','#ff00ff','#ffffff','#808080','#c0c0c0'];
 const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','Light grey'];
 const HP=['SOLID','ANSI31','ANSI37','NET','LINE'];
@@ -559,8 +561,8 @@ function sample(){
 }
 const lay=n=>S.layers.find(l=>l.name===n)||S.layers[0];
 const byId=id=>S.ents.find(e=>e.id===id);
-const visible=e=>lay(e.layer).on&&!HID.has(e.id);
-const editable=e=>{const l=lay(e.layer);return l.on&&!l.lock&&!HID.has(e.id)};
+const visible=e=>{const l=lay(e.layer);return l.on&&!l.fr&&!HID.has(e.id)};
+const editable=e=>{const l=lay(e.layer);return l.on&&!l.fr&&!l.lock&&!HID.has(e.id)};
 function addE(e){e.id=S.nid++;if(!e.layer)e.layer=S.cur;S.ents.push(e);return e}
 function remove(id){S.ents=S.ents.filter(e=>e.id!==id);sel.delete(id)}
 function replaceE(e,list){const i=S.ents.indexOf(e);if(i<0)return[];S.ents.splice(i,1);sel.delete(e.id);list.forEach((n,k)=>{if(!n.layer||n.layer==='0'&&e.t==='insert')n.layer=n.layer&&e.t!=='insert'?n.layer:e.layer;if(e.color&&!n.color)n.color=e.color;n.id=S.nid++;S.ents.splice(i+k,0,n)});return list}
@@ -1006,7 +1008,7 @@ function marker(s){const q=W2S(s.p),r=OPT.markerSz||6;ctx.save();ctx.setLineDash
   else if(s.k==='per'){ctx.moveTo(q.x-r,q.y-r);ctx.lineTo(q.x-r,q.y+r);ctx.lineTo(q.x+r,q.y+r);ctx.moveTo(q.x-r,q.y);ctx.lineTo(q.x,q.y);ctx.lineTo(q.x,q.y+r)}else if(s.k==='nea'){ctx.moveTo(q.x-r,q.y-r);ctx.lineTo(q.x+r,q.y-r);ctx.lineTo(q.x-r,q.y+r);ctx.lineTo(q.x+r,q.y+r);ctx.closePath()}
   else{ctx.moveTo(q.x-r,q.y-r);ctx.lineTo(q.x+r,q.y+r);ctx.moveTo(q.x+r,q.y-r);ctx.lineTo(q.x-r,q.y+r)}ctx.stroke();ctx.restore()}
 function numFromPt(r,p){if(!r.base)return null;return r.angle?deg(ang(r.base,p)):dist(r.base,p)}
-function drawList(list,frz){for(const e of list){if(editingId!=null&&e.id===editingId)continue;const L=lay(e.layer);if(!L.on||(frz&&frz.includes(e.layer))||(PLOTTING&&e.layer==='Defpoints'))continue;if(!MONO&&!PLOTTING&&sel.has(e.id))hilite(e);ctx.globalAlpha=(!PLOTTING&&L.lock)?.45:1;drawEnt(e,colOf(e),PLOTTING?Math.max(1,lwOf(e)*PLOTK):(hover===e.id?2.6:lwPx(e)),dashPx(e),false);ctx.globalAlpha=1}}
+function drawList(list,frz){for(const e of list){if(editingId!=null&&e.id===editingId)continue;const L=lay(e.layer);if(!L.on||L.fr||(frz&&frz.includes(e.layer))||(PLOTTING&&(e.layer==='Defpoints'||L.np)))continue;if(!MONO&&!PLOTTING&&sel.has(e.id))hilite(e);ctx.globalAlpha=((!PLOTTING&&L.lock)?.45:1)*(T.tpy===false?1:1-trOf(e)/100);drawEnt(e,colOf(e),PLOTTING?Math.max(1,lwOf(e)*PLOTK):(hover===e.id?2.6:lwPx(e)),dashPx(e),false);ctx.globalAlpha=1}}
 function drawLayout(L,PV,plot){
   const[pw,ph]=paperWH(L);V=PV;CURDRAWL=L;PVS=PV.s;
   const a=W2S(P(0,ph)),b=W2S(P(pw,0));
@@ -1229,7 +1231,7 @@ C.OFFSET=function*(){sel.clear();let d=yield Q('num',`Specify offset distance <$
   for(;;){const pk=yield Q('pick','Select object to offset or Enter to exit',{filter:e=>['line','pline','circle','arc','ellipse','spline'].includes(e.t)});if(pk==null)return;const e=byId(pk.id);if(!e)continue;
     const dd=p=>through?hitDist(e,p):d;
     const side=yield Q('pt',through?'Specify through point':'Specify point on side to offset',{hl:e.id,prev:p=>{const o=offsetEnt(e,dd(p),p);return o?[o]:[]}});if(!isPt(side))return;
-    const o=offsetEnt(e,dd(side),side);if(o){save();o.layer=e.layer;['color','lt','lw'].forEach(k=>{if(e[k]!=null)o[k]=e[k]});addE(o);changed()}else log('Offset would collapse the object.')}};
+    const o=offsetEnt(e,dd(side),side);if(o){save();o.layer=e.layer;['color','lt','lw','tr'].forEach(k=>{if(e[k]!=null)o[k]=e[k]});addE(o);changed()}else log('Offset would collapse the object.')}};
 C.TRIM=function*(){sel.clear();log('Cutting edges: all visible objects. Click the part to remove.');for(;;){const pk=yield Q('pick','Select object to trim or Enter to exit',{filter:e=>['line','pline','circle','arc'].includes(e.t)});if(pk==null)return;const e=byId(pk.id);if(!e)continue;
   const r=trimEnt(e,pk.p);if(!r){log('Object does not intersect a cutting edge.');continue}save();replaceE(e,r);changed()}};
 C.EXTEND=function*(){sel.clear();log('Boundary edges: all visible objects. Click near the end to extend.');for(;;){const pk=yield Q('pick','Select object to extend or Enter to exit',{filter:e=>e.t==='line'||e.t==='arc'||e.t==='pline'&&!e.closed});if(pk==null)return;const e=byId(pk.id);if(!e)continue;
@@ -1272,7 +1274,7 @@ C.EXPLODE=function*(){const ids=yield*getSel();if(!ids)return;save();let n=0;
   log(n?`${n} exploded`:'Nothing to explode (polylines, blocks, dimensions, leaders, hatches)');sel.clear();changed()};
 C.MATCHPROP=function*(){const src=yield Q('pick','Select source object',{filter:visible});if(src==null)return;const s=byId(src.id);if(!s)return;sel.clear();
   for(;;){const d=yield Q('pick','Select destination object(s) or Enter to exit',{hl:s.id});if(d==null)break;const e=byId(d.id);if(!e||e===s)continue;save();e.layer=s.layer;
-    ['color','lt','lw'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.t===e.t)['st','ds','ls'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.h&&['text','dim','leader'].includes(s.t)&&['text','dim','leader'].includes(e.t))e.h=s.h;if(s.t==='hatch'&&e.t==='hatch'){e.pat=s.pat;e.sc=s.sc;e.ang=s.ang}changed()}};
+    ['color','lt','lw','tr'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.t===e.t)['st','ds','ls'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.h&&['text','dim','leader'].includes(s.t)&&['text','dim','leader'].includes(e.t))e.h=s.h;if(s.t==='hatch'&&e.t==='hatch'){e.pat=s.pat;e.sc=s.sc;e.ang=s.ang}changed()}};
 /* annotate */
 function* dimCmd(fixed){let a=yield Q('pt','Specify first extension line origin or <select object>');let b;
   if(a==null){const pk=yield Q('pick','Select object to dimension',{filter:isLin});if(pk==null)return;const sg=segNear(byId(pk.id),pk.p);if(!sg)return;[a,b]=sg}
@@ -1451,21 +1453,25 @@ const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 const EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/></svg>';
 const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const UNLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></svg>';
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',PLOTI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>',NOPLOTI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/><path d="M3 3l18 18" stroke="#ff6b6b"/></svg>';
 const SNOW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3"/></svg>';
 function renderLayers(){const vp=activeVP();
   $('#layers').innerHTML=S.layers.map((l,i)=>{const fz=vp&&(vp.frz||[]).includes(l.name);return`<div class="lr ${l.name===S.cur?'cur':''} ${vp?'vp':''}" data-i="${i}">
     <button class="ic" data-a="on" title="${l.on?'Turn off':'Turn on'} layer">${l.on?EYE:EYEOFF}</button>
+    <button class="ic" data-a="fr" title="${l.fr?'Thaw':'Freeze'} layer in all viewports" style="color:${l.fr?'#5fd7ff':''}">${l.fr?SNOW:SUN}</button>
     <button class="ic" data-a="lock" title="${l.lock?'Unlock':'Lock'} layer" style="color:${l.lock?'#ffd34d':''}">${l.lock?LOCK:UNLOCK}</button>
     ${vp?`<button class="ic" data-a="vpf" title="${fz?'Thaw':'Freeze'} in current viewport" style="color:${fz?'#5fd7ff':''}">${SNOW}</button>`:''}
+    <button class="ic" data-a="np" title="${l.np?'Not plotted. Click to plot this layer':'Plotted. Click to stop plotting this layer'}">${l.np?NOPLOTI:PLOTI}</button>
     <input type="color" data-a="col" value="${esc(l.color)}" aria-label="Layer colour">
     <button class="nm" data-a="cur" title="Click: set current. Double-click: rename.">${esc(l.name)}</button>
     <select data-a="lt" aria-label="Linetype">${Object.keys(LTN).map(t=>`<option value="${t}" ${l.lt===t?'selected':''}>${LTN[t]}</option>`).join('')}</select>
-    <select data-a="lw" aria-label="Lineweight">${LWS.map(w=>`<option value="${w}" ${(l.lw??.25)==w?'selected':''}>${w}</option>`).join('')}</select></div>`}).join('');
+    <select data-a="lw" aria-label="Lineweight">${LWS.map(w=>`<option value="${w}" ${(l.lw??.25)==w?'selected':''}>${w}</option>`).join('')}</select>
+    <select data-a="tr" aria-label="Transparency" title="Transparency (0 = opaque, 90 = most transparent)">${TRS.map(v=>`<option value="${v}" ${(l.tr??0)==v?'selected':''}>${v}%</option>`).join('')}</select></div>`}).join('');
 }
 $('#layers').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;const l=S.layers[+b.closest('.lr').dataset.i];
-  if(b.dataset.a==='on'){if(l.name===S.cur&&l.on){log('Cannot turn off the current layer.');return}save();l.on=!l.on}else if(b.dataset.a==='lock'){save();l.lock=!l.lock}else if(b.dataset.a==='vpf'){const vp=activeVP();if(vp){save();const v2=activeVP();v2.frz=v2.frz||[];const k=v2.frz.indexOf(l.name);if(k<0)v2.frz.push(l.name);else v2.frz.splice(k,1)}}else if(b.dataset.a==='cur'){S.cur=l.name;if(!l.on)l.on=true}
+  if(b.dataset.a==='on'){if(l.name===S.cur&&l.on){log('Cannot turn off the current layer.');return}save();l.on=!l.on}else if(b.dataset.a==='lock'){save();l.lock=!l.lock}else if(b.dataset.a==='fr'){if(l.name===S.cur&&!l.fr){log('Cannot freeze the current layer.');return}save();l.fr=!l.fr;if(!l.fr)delete l.fr;log(`Layer "${l.name}" ${l.fr?'frozen':'thawed'}`)}else if(b.dataset.a==='np'){save();l.np=!l.np;if(!l.np)delete l.np;log(`Layer "${l.name}" will ${l.np?'not ':''}plot`)}else if(b.dataset.a==='vpf'){const vp=activeVP();if(vp){save();const v2=activeVP();v2.frz=v2.frz||[];const k=v2.frz.indexOf(l.name);if(k<0)v2.frz.push(l.name);else v2.frz.splice(k,1)}}else if(b.dataset.a==='cur'){S.cur=l.name;if(!l.on)l.on=true;delete l.fr}
   [...sel].forEach(id=>{const e=byId(id);if(e&&!editable(e))sel.delete(id)});changed()});
-$('#layers').addEventListener('change',ev=>{const a=ev.target.dataset.a,l=S.layers[+ev.target.closest('.lr').dataset.i];save();if(a==='col')l.color=ev.target.value;if(a==='lt')l.lt=ev.target.value;if(a==='lw')l.lw=+ev.target.value;changed()});
+$('#layers').addEventListener('change',ev=>{const a=ev.target.dataset.a,l=S.layers[+ev.target.closest('.lr').dataset.i];save();if(a==='col')l.color=ev.target.value;if(a==='lt')l.lt=ev.target.value;if(a==='lw')l.lw=+ev.target.value;if(a==='tr'){if(+ev.target.value)l.tr=+ev.target.value;else delete l.tr}changed()});
 $('#layers').addEventListener('input',ev=>{if(ev.target.dataset.a==='col'){S.layers[+ev.target.closest('.lr').dataset.i].color=ev.target.value;req()}});
 $('#layers').addEventListener('dblclick',ev=>{const b=ev.target.closest('.nm');if(!b)return;const l=S.layers[+b.closest('.lr').dataset.i];if(l.name==='0'){log('Layer 0 cannot be renamed.');return}
   const inp=document.createElement('input');inp.className='nmi';inp.value=l.name;b.replaceWith(inp);inp.focus();inp.select();let done=false;
@@ -1542,7 +1548,8 @@ function renderProps(){
     +`<label class="kv"><span>Layer</span><select id="pLay">${lays.length>1?'<option selected disabled>(varies)</option>':''}${layerOpts(lays.length===1?lays[0]:'')}</select></label>
     <label class="kv"><span>Colour</span><select id="pCol">${common(ents,'color',ACI.slice(1),(v,i)=>ACIN[i+1])}</select></label>
     <label class="kv"><span>Linetype</span><select id="pLt">${common(ents,'lt',Object.keys(LTN),v=>LTN[v])}</select></label>
-    <label class="kv"><span>Lineweight</span><select id="pLw">${common(ents,'lw',LWS,v=>v+' mm')}</select></label>`;
+    <label class="kv"><span>Lineweight</span><select id="pLw">${common(ents,'lw',LWS,v=>v+' mm')}</select></label>
+    <label class="kv"><span>Transparency</span><select id="pTr">${common(ents,'tr',TRS,v=>v+'%')}</select></label>`;
   const F=ids.length===1?fields(ents[0]):[];
   h+=F.map(([l,v,s,kind],i)=>{const val=typeof v==='number'?fmt(v,4):v;
     if(Array.isArray(kind))return`<label class="kv"><span>${esc(l)}</span><select data-f="${i}">${kind.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
@@ -1551,7 +1558,7 @@ function renderProps(){
   el.innerHTML=h;
   const setAll=(k,v,num)=>{save();ents.forEach(x=>{if(v==='')delete x[k];else x[k]=num?+v:v});changed()};
   $('#pLay').onchange=e=>{save();ents.forEach(x=>x.layer=e.target.value);[...sel].forEach(id=>{if(!editable(byId(id)))sel.delete(id)});changed()};
-  $('#pCol').onchange=e=>setAll('color',e.target.value);$('#pLt').onchange=e=>setAll('lt',e.target.value);$('#pLw').onchange=e=>setAll('lw',e.target.value,true);
+  $('#pCol').onchange=e=>setAll('color',e.target.value);$('#pLt').onchange=e=>setAll('lt',e.target.value);$('#pLw').onchange=e=>setAll('lw',e.target.value,true);$('#pTr').onchange=e=>setAll('tr',e.target.value,true);
   el.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{const f=F[+inp.dataset.f];if(!f[2])return;const str=f[3]==='s'||f[3]==='ta'||Array.isArray(f[3]),v=str?inp.value:parseFloat(inp.value);if(!str&&!isFinite(v))return renderProps();save();f[2](v);changed()});
 }
 function renderStatus(){document.querySelectorAll('.tgb[data-t]').forEach(b=>b.classList.toggle('on',T[b.dataset.t]));$('#pinc').value=String(S.pinc);
@@ -1616,16 +1623,12 @@ const IC={
 const TABS={
   Home:[['Draw',[['LINE','Line','L'],['PLINE','Polyline','PL'],['CIRCLE','Circle','C'],['ARC','Arc','A'],['RECTANG','Rectangle','REC'],['POLYGON','Polygon','POL'],['ELLIPSE','Ellipse','EL'],['SPLINE','Spline','SPL'],['HATCH','Hatch','H'],['XLINE','Constr. line','XL'],['REVCLOUD','Rev cloud','REVCLOUD'],['POINT','Point','PO']]],
     ['Modify',[['MOVE','Move','M'],['ROTATE','Rotate','RO'],['TRIM','Trim','TR'],['ERASE','Erase','E'],['COPY','Copy','CO'],['MIRROR','Mirror','MI'],['FILLET','Fillet','F'],['EXPLODE','Explode','X'],['STRETCH','Stretch','S'],['SCALE','Scale','SC'],['ARRAY','Array','AR'],['OFFSET','Offset','O'],['EXTEND','Extend','EX'],['CHAMFER','Chamfer','CHA'],['BREAK','Break','BR'],['JOIN','Join','J'],['LENGTHEN','Lengthen','LEN'],['PEDIT','Edit polyline','PE'],['ALIGN','Align','AL'],['DRAWORDER','Draw order','DR']]],
-    ['Annotation',[['MTEXT','Text','T'],['DIMLINEAR','Dimension','DLI'],['LEADER','Leader','LE'],['TABLE','Table','TB']]],
-    ['Layers',[['PALLAYERS','Layer Properties','LA'],['LAYISO','Isolate','LAYISO'],['LAYUNISO','Unisolate','LAYUNISO'],['LAYOFF','Off','LAYOFF'],['LAYON','All on','LAYON'],['LAYLCK','Lock','LAYLCK'],['LAYMCUR','Make current','LAYMCUR']]],
-    ['Block',[['INSERT','Insert','I'],['BLOCK','Create','B'],['BEDIT','Edit','BE']]],
-    ['Properties',[['MATCHPROP','Match Properties','MA'],['PALPROPS','Properties','Ctrl+1']]],
-    ['Groups',[['GROUP','Group','G'],['UNGROUP','Ungroup','UNGROUP']]],
-    ['Utilities',[['DIST','Measure','DI'],['AREA','Area','AA'],['QSELECT','Quick select','QSELECT'],['SELECTALL','Select all','Ctrl+A'],['ID','ID point','ID']]],
-    ['Clipboard',[['PASTECLIP','Paste','Ctrl+V'],['COPYCLIP','Copy','Ctrl+C'],['CUTCLIP','Cut','Ctrl+X']]]],
-  Insert:[['Block',[['INSERT','Insert','I'],['BLOCK','Create','B'],['BEDIT','Edit block','BE'],['PALBLOCKS','Blocks palette','BLOCKSPALETTE'],['EXPLODE','Explode','X'],['PURGE','Purge','PU']]],
+    ['Annotation',[['MTEXT','Text','T'],['DIMLINEAR','Dimension','DLI']]],
+    ['Layers',[['PALLAYERS','Layer Properties','LA'],['LAYISO','Isolate','LAYISO'],['LAYUNISO','Unisolate','LAYUNISO'],['LAYOFF','Off','LAYOFF'],['LAYON','All on','LAYON'],['LAYFRZ','Freeze','LAYFRZ'],['LAYTHW','Thaw all','LAYTHW'],['LAYLCK','Lock','LAYLCK'],['LAYMCUR','Make current','LAYMCUR']]],
+    ['Properties',[['MATCHPROP','Match Properties','MA'],['PALPROPS','Properties','Ctrl+1']]]],
+  Insert:[['Block',[['INSERT','Insert','I'],['BLOCK','Create','B'],['BEDIT','Edit block','BE'],['PALBLOCKS','Blocks palette','BLOCKSPALETTE']]],
     ['Import',[['OPEN','Open DWG/DXF','Ctrl+O'],['DWGINFO','DWG files','DWG']]],
-    ['Draw extras',[['DONUT','Donut','DO'],['RAY','Ray','RAY'],['BOUNDARY','Boundary','BO'],['DIVIDE','Divide','DIV'],['MEASURE','Measure','ME'],['DIMCENTER','Center mark','DCE'],['BREAKATPOINT','Break at point','BREAKATPOINT']]],
+    ['Draw extras',[['DONUT','Donut','DO'],['RAY','Ray','RAY'],['BOUNDARY','Boundary','BO'],['DIVIDE','Divide','DIV'],['MEASURE','Measure','ME'],['BREAKATPOINT','Break at point','BREAKATPOINT']]],
     ['Data',[['TABLE','Table','TB'],['FIND','Find, replace','FIND']]]],
   Annotate:[['Text',[['MTEXT','Multiline Text','T'],['TEXT','Single line','DT'],['TEXTEDIT','Edit text','ED'],['FIND','Find text','FIND'],['STYLE','Text style','ST']]],
     ['Dimensions',[['DIMLINEAR','Linear','DLI'],['DIMALIGNED','Aligned','DAL'],['DIMANGULAR','Angular','DAN'],['DIMRADIUS','Radius','DRA'],['DIMDIAMETER','Diameter','DDI'],['DIMCONTINUE','Continue','DCO'],['DIMBASELINE','Baseline','DBA'],['DIMCENTER','Center mark','DCE'],['DIMSTYLE','Dimension style','D']]],
@@ -1636,9 +1639,12 @@ const TABS={
     ['Visibility',[['HIDEOBJECTS','Hide objects','HIDE'],['ISOLATEOBJECTS','Isolate objects','ISOLATE'],['UNISOLATEOBJECTS','End isolation','UNISOLATE']]],
     ['Palettes',[['PALPROPS','Properties','Ctrl+1'],['PALLAYERS','Layers','LA'],['PALBLOCKS','Blocks','BLOCKSPALETTE'],['CMDLINE','Command line','Ctrl+9'],['PALRESET','Reset palettes','drag title bar to move']]],
     ['Interface',[['MENUBAR','Menu bar','MENUBAR'],['RIBBONMIN','Minimize ribbon','double-click a tab'],['CLEANSCREEN','Clean screen','Ctrl+0']]]],
-  Manage:[['Applications',[['APPLOAD','Load LISP','AP'],['VLISP','LISP console','VLISP']]],
-    ['Cleanup',[['PURGE','Purge','PU'],['OVERKILL','Delete duplicates','OVERKILL'],['RENAME','Rename','REN']]],
-    ['Edit',[['OOPS','Oops','OOPS'],['REVERSE','Reverse','REV'],['SELECTSIMILAR','Select similar','SELECTSIMILAR'],['LIST','List','LI']]],
+  Manage:[['Clipboard',[['PASTECLIP','Paste','Ctrl+V'],['COPYCLIP','Copy','Ctrl+C'],['CUTCLIP','Cut','Ctrl+X']]],
+    ['Groups',[['GROUP','Group','G'],['UNGROUP','Ungroup','UNGROUP']]],
+    ['Inquiry',[['DIST','Measure','DI'],['AREA','Area','AA'],['ID','ID point','ID'],['LIST','List','LI']]],
+    ['Selection',[['QSELECT','Quick select','QSELECT'],['SELECTSIMILAR','Select similar','SELECTSIMILAR'],['SELECTALL','Select all','Ctrl+A']]],
+    ['Cleanup',[['PURGE','Purge','PU'],['OVERKILL','Delete duplicates','OVERKILL'],['RENAME','Rename','REN'],['OOPS','Oops','OOPS'],['REVERSE','Reverse','REV']]],
+    ['Applications',[['APPLOAD','Load LISP','AP'],['VLISP','LISP console','VLISP']]],
     ['Settings',[['OPTIONS','Options','OP'],['DSETTINGS','Drafting settings','DS'],['UNITS','Units','UN']]]],
   Output:[['Plot',[['PLOT','Plot','Ctrl+P'],['PAGESETUP','Page setup','PAGESETUP']]],
     ['Export to PDF',[['EXPORTPDF','Export PDF','PDF'],['PUBLISH','Publish all','PUBLISH']]],
@@ -1647,7 +1653,7 @@ const TABS={
     ['Viewports',[['MVIEW','Rectangular','MV'],['MVIEWFIT','Fit to sheet','MV F'],['VPLOCK','Lock / unlock','VPLOCK']]],
     ['Space',[['MSPACE','Model space','MS'],['PSPACE','Paper space','PS'],['MODELTAB','Model tab','Ctrl+PgUp']]]]
 };let curTab='Home';
-const BIG=new Set(['LINE','PLINE','CIRCLE','ARC','MTEXT','DIMLINEAR','PALLAYERS','INSERT','MATCHPROP','GROUP','DIST','PASTECLIP','OPEN','TABLE','EXTENTS','HIDEOBJECTS','APPLOAD','PURGE','OPTIONS','PLOT','EXPORTPDF','LAYOUTNEW','MVIEW','MENUBAR']);
+const BIG=new Set(['LINE','PLINE','CIRCLE','ARC','MTEXT','DIMLINEAR','PALLAYERS','INSERT','MATCHPROP','GROUP','DIST','PASTECLIP','QSELECT','LEADER','TEXT','DONUT','OPEN','TABLE','EXTENTS','HIDEOBJECTS','APPLOAD','PURGE','OPTIONS','PLOT','EXPORTPDF','LAYOUTNEW','MVIEW','MENUBAR']);
 
 /* ---------- application menu ---------- */
 const AM=[['NEWDOC','New','Ctrl+N'],['OPEN','Open…','Ctrl+O'],['SAVE','Save','Ctrl+S'],['SAVEAS','Save As…','Ctrl+Shift+S'],['EXPORTPDF','Export PDF',''],['EXPDXF','Export DXF',''],['EXPSVG','Export SVG',''],['PLOT','Print / Plot…','Ctrl+P'],['PUBLISH','Publish all layouts',''],['UNITS','Drawing units',''],['PURGE','Purge',''],['CLOSE','Close','Ctrl+F4'],['CLOSEALL','Close all',''],['ABOUT','About Draftline 2D','']];
@@ -1720,7 +1726,7 @@ const WINA={'—':0x97,'–':0x96,'•':0x95,'’':0x92,'‘':0x91,'“':0x93,'�
 function pdfStr(s){let o='';for(const ch of String(s)){let c=WINA[ch]||ch.charCodeAt(0);if(c>255)c=63;const x=String.fromCharCode(c);o+=(x==='('||x===')'||x==='\\')?'\\'+x:x}return'('+o+')'}
 function pdfCol(c,mono){if(mono||isLight(c))return'0 0 0';const v=parseInt(c.slice(1),16);return`${pn((v>>16)/255)} ${pn((v>>8&255)/255)} ${pn((v&255)/255)}`}
 function bez(c,r,a0,sw,pt){const n=Math.max(1,Math.ceil(Math.abs(sw)/(Math.PI/2))),d=sw/n,k=4/3*Math.tan(d/4);let o=`${pt(polar(c,r,a0))} m`;for(let i=0;i<n;i++){const a=a0+i*d,b=a+d,p0=polar(c,r,a),p3=polar(c,r,b);o+=` ${pt(P(p0.x-k*r*Math.sin(a),p0.y+k*r*Math.cos(a)))} ${pt(P(p3.x+k*r*Math.sin(b),p3.y-k*r*Math.cos(b)))} ${pt(p3)} c`}return o}
-function pdfEmit(list,T,s,opts){let o='';const pt=p=>{const q=T(p);return pn(q.x*PTK)+' '+pn(q.y*PTK)},skip=n=>{const L=lay(n);return!L.on||n==='Defpoints'||(opts.frz&&opts.frz.includes(n))};
+function pdfEmit(list,T,s,opts){let o='';const pt=p=>{const q=T(p);return pn(q.x*PTK)+' '+pn(q.y*PTK)},skip=n=>{const L=lay(n);return!L.on||L.fr||L.np||n==='Defpoints'||(opts.frz&&opts.frz.includes(n))};
   for(const e0 of list){if(e0.t==='vport'||skip(e0.layer))continue;
     for(const e of flatten(e0)){const lyr=e.layer||e0.layer;if(skip(lyr))continue;const L=lay(lyr),rgb=pdfCol(e.color||e0.color||L.color,opts.mono),lw=Math.max(.1,e.lw??e0.lw??L.lw??.25)*PTK;
       const pat=['dim','leader','hatch','insert'].includes(e0.t)?[]:(LTP[e0.lt||L.lt]||[]),da=pat.length?`[${pat.map(x=>pn(x*(S.lts||1)*(opts.ltk||s)*PTK)).join(' ')}] 0 d`:'[] 0 d';
@@ -2293,19 +2299,19 @@ C.TABLE=function*(){const f=(p,v)=>{const c=clamp(Math.round(v.c),1,50),r=clamp(
 const selLays=()=>new Set([...sel].map(byId).filter(Boolean).map(e=>e.layer));
 const layCmd=f=>()=>{const L=selLays();if(!L.size){log('Select an object on the layer first.');return}save();f(L);[...sel].forEach(i=>{const e=byId(i);if(e&&!editable(e))sel.delete(i)});changed()};
 const IMM={LAYISO:layCmd(L=>{S.layers.forEach(l=>{if(l.was==null)l.was=l.on;l.on=L.has(l.name)});S.cur=[...L][0]}),LAYUNISO:()=>{save();S.layers.forEach(l=>{if(l.was!=null){l.on=l.was;delete l.was}});changed()},
-  LAYOFF:layCmd(L=>S.layers.forEach(l=>{if(L.has(l.name)){if(l.name===S.cur)log('The current layer stays on.');else l.on=false}})),LAYON:()=>{save();S.layers.forEach(l=>{l.on=true;delete l.was});changed()},LAYLCK:layCmd(L=>S.layers.forEach(l=>{if(L.has(l.name))l.lock=true})),LAYMCUR:layCmd(L=>{S.cur=[...L][0]}),
+  LAYOFF:layCmd(L=>S.layers.forEach(l=>{if(L.has(l.name)){if(l.name===S.cur)log('The current layer stays on.');else l.on=false}})),LAYON:()=>{save();S.layers.forEach(l=>{l.on=true;delete l.was});changed()},LAYLCK:layCmd(L=>S.layers.forEach(l=>{if(L.has(l.name))l.lock=true})),LAYMCUR:layCmd(L=>{S.cur=[...L][0]}),LAYFRZ:layCmd(L=>S.layers.forEach(l=>{if(L.has(l.name)){if(l.name===S.cur)log('The current layer cannot be frozen.');else l.fr=true}})),LAYTHW:()=>{save();S.layers.forEach(l=>delete l.fr);log('All layers thawed');changed()},
   OVERKILL:()=>{save();const seen=new Set(),n=S.ents.length;S.ents=S.ents.filter(e=>{const k=JSON.stringify({...strip(clone(e)),g:0});if(seen.has(k))return false;seen.add(k);return true});log(`${n-S.ents.length} duplicate object(s) deleted`);changed()},
   QSELECT:()=>showModal({title:'Quick select',html:`<div class="pform"><label>Object type<select id="qT"><option value="">Any</option>${Object.entries(TN).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><label>Layer<select id="qL"><option value="">Any</option>${S.layers.map(l=>`<option>${esc(l.name)}</option>`).join('')}</select></label></div>`,ok:{label:'Select',fn:()=>{const t=$('#qT').value,l=$('#qL').value;sel.clear();S.ents.forEach(e=>{if(editable(e)&&(!t||e.t===t)&&(!l||e.layer===l))sel.add(e.id)});log(`${sel.size} selected`);changed()}}}),
   FIND:()=>showModal({title:'Find and replace text',html:'<div class="pform"><label>Find<input type="text" id="fA"></label><label>Replace with<input type="text" id="fB"></label></div>',ok:{label:'Replace all',fn:()=>{const a=$('#fA').value;if(!a)return;let n=0;save();S.ents.forEach(e=>{if(typeof e.s==='string'&&e.s.includes(a)){e.s=e.s.split(a).join($('#fB').value);n++}});log(`${n} text object(s) changed`);changed()}}}),START:()=>openStart()};
-Object.assign(ALIAS,{XL:'XLINE',DO:'DONUT',BO:'BOUNDARY',DIV:'DIVIDE',ME:'MEASURE',AL:'ALIGN',G:'GROUP',DR:'DRAWORDER',TB:'TABLE',DCE:'DIMCENTER',LAYFRZ:'LAYOFF',LAYTHW:'LAYON'});
+Object.assign(ALIAS,{XL:'XLINE',DO:'DONUT',BO:'BOUNDARY',DIV:'DIVIDE',ME:'MEASURE',AL:'ALIGN',G:'GROUP',DR:'DRAWORDER',TB:'TABLE',DCE:'DIMCENTER'});
 Object.assign(IC,{XLINE:'<path d="M2 20 22 4"/><circle cx="12" cy="12" r="2"/>',RAY:'<path d="M5 18 21 5"/><circle cx="5" cy="18" r="2"/>',REVCLOUD:'<path d="M6 17a4 4 0 0 1 0-8 4 4 0 0 1 7-3 4 4 0 0 1 6 4 4 4 0 0 1-1 7 4 4 0 0 1-6 1 4 4 0 0 1-6-1z"/>',DONUT:'<circle cx="12" cy="12" r="6" stroke-width="5"/>',BOUNDARY:'<path d="M4 8 12 4l8 5-3 11H6z"/><path d="M10 12h4M12 10v4"/>',DIVIDE:'<path d="M3 12h18M9 9v6M15 9v6"/>',MEASURE:'<path d="M3 12h18M8 9v6M13 9v6M18 9v6"/>',DIMCENTER:'<circle cx="12" cy="12" r="6"/><path d="M12 2v20M2 12h20"/>',ALIGN:'<path d="M4 20V4M8 8h12v5H8zM8 16h7"/>',GROUP:'<path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4"/><rect x="7" y="7" width="6" height="6"/><circle cx="15" cy="15" r="3"/>',DRAWORDER:'<rect x="4" y="4" width="11" height="11" fill="currentColor"/><path d="M18 9h2v11H9v-2"/>',TABLE:'<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M9 5v14M15 5v14"/>',OVERKILL:'<path d="M4 8h16M4 12h16M15 15l5 5M20 15l-5 5"/>',FIND:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',QSELECT:'<path d="M5 3l6 15 2-6 6-2z"/>',ARRAY:IC.ARRAYRECT,
-  LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>'});
+  LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>',LAYFRZ:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/>',LAYTHW:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'});
 
 /* ---------- more everyday commands ---------- */
 const allEnts=()=>[...S.model,...S.layouts.flatMap(l=>l.ents||[]),...Object.values(S.blocks).flatMap(b=>b.ents||[])];
 let lastErased=[];
 C.PEDIT=function*(){const pk=yield Q('pick','Select polyline or line',{filter:e=>e.t==='pline'||e.t==='line'});if(!pk)return;let e=byId(pk.id);
-  if(e.t==='line'){const q=yield Q('kw','Object selected is not a polyline. Turn it into one? <Yes>',{kw:['Yes','No']});if(q&&q.kw==='No')return;save();const n={t:'pline',pts:[e.a,e.b],closed:false,layer:e.layer};['color','lt','lw'].forEach(k=>{if(e[k]!=null)n[k]=e[k]});remove(e.id);e=addE(n);changed()}
+  if(e.t==='line'){const q=yield Q('kw','Object selected is not a polyline. Turn it into one? <Yes>',{kw:['Yes','No']});if(q&&q.kw==='No')return;save();const n={t:'pline',pts:[e.a,e.b],closed:false,layer:e.layer};['color','lt','lw','tr'].forEach(k=>{if(e[k]!=null)n[k]=e[k]});remove(e.id);e=addE(n);changed()}
   for(;;){const q=yield Q('kw','Enter an option',{kw:[e.closed?'Open':'Close','Join','Reverse','Width']});if(!q)return;
     if(q.kw==='Close'||q.kw==='Open'){save();e.closed=q.kw==='Close';changed()}
     else if(q.kw==='Reverse'){save();e.pts.reverse();log('Polyline direction reversed.');changed()}
