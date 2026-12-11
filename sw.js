@@ -1,5 +1,5 @@
 // Draftline offline cache. Bump VERSION whenever index.html changes.
-const VERSION = 'draftline-20261211223325';
+const VERSION = 'draftline-20261211224154';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './privacy.html',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png', './icons/favicon-32.png', './icons/apple-touch-icon.png'];
 
@@ -29,9 +29,16 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
   // The page: network first so updates arrive, cache when offline.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
-      const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return res;
-    }).catch(() => caches.match('./index.html')));
+    // Only a good copy of the app page itself is kept; a slow network falls back to the cache after 4 s.
+    const isApp = /\/(index\.html)?$/.test(url.pathname);
+    const net = fetch(req).then(res => {
+      if (res.ok && isApp) { const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); }
+      return res;
+    });
+    const slow = new Promise(r => setTimeout(r, 4000)).then(() => isApp ? caches.match('./index.html') : null);
+    e.respondWith(Promise.race([net, slow.then(hit => hit || net)])
+      .catch(() => isApp ? caches.match('./index.html') : Response.error())
+      .then(r => r || net));
     return;
   }
   // Other files (icons, the DWG reader): from the cache, else download once and keep a copy.
