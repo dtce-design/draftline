@@ -267,32 +267,126 @@ body.side #side{transform:none}
 #xy{min-width:120px}
 }
 @media(prefers-reduced-motion:reduce){#side{transition:none}}
+/* ===== Familiar CAD workspace: compact dark theme, title bar with Quick Access Toolbar, tabbed ribbon with large and small buttons ===== */
+:root{--chrome:#2b3038;--pan:#3a414d;--pan2:#4a5260;--line:#4f5866;--ink:#e8ebef;--mute:#aab2be;--acc:#4ea1e6;--sheet:#212830}
+body{font:12px/1.35 'Segoe UI',system-ui,-apple-system,sans-serif;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);background:var(--chrome)}
+.mono,#xy,.tgb,#ci,#hist,#prm{font-family:Consolas,'IBM Plex Mono',ui-monospace,monospace}
+.top{height:32px;gap:4px;padding:0 6px 0 2px;background:#22262d;border-bottom:1px solid #1a1d22}
+.brand{height:30px;padding:0 4px;border-radius:2px;gap:2px}.brand:hover{background:var(--pan2)}.brand svg{width:24px;height:24px}.amk{font-size:10px;color:var(--mute)}
+.qa{gap:0;align-items:center}.qa .fb{height:26px;width:28px;padding:0;justify-content:center;background:transparent;border-color:transparent;border-radius:2px}.qa .fb:hover{background:var(--pan2);border-color:transparent}.qa .fb svg{width:16px;height:16px}
+.qsep{width:1px;height:16px;background:var(--line);margin:0 4px}
+.ttl{display:flex;align-items:center;gap:6px;color:var(--mute);white-space:nowrap}.ttl b{font-weight:600;color:var(--ink)}
+#dname{width:180px;font-size:12px;padding:2px 6px;height:24px}
+.fb{height:26px;border-radius:2px;padding:0 8px;font-size:12px}.fb.ico{width:28px;padding:0;justify-content:center;background:transparent;border-color:transparent}.fb.ico:hover{background:var(--pan2)}
+.mbar{display:flex;gap:0;background:#22262d;height:22px;border-bottom:1px solid #1a1d22}.mbar button{border:0;background:transparent;padding:0 9px;cursor:pointer;font-size:12px}.mbar button:hover{background:var(--pan2)}
+.tabs{background:#22262d;padding:0 4px;gap:0}.tab{padding:3px 12px;border-radius:0;font-weight:400;font-size:12px}.tab.on{background:var(--pan);box-shadow:inset 0 2px 0 var(--acc)}
+.ribbon{border:0;border-radius:0;padding:2px 2px 0;margin:0;background:var(--pan);border-bottom:1px solid #1a1d22}
+.grp{padding:0 3px;border-right:1px solid var(--line)}
+.grp .bt{display:flex;gap:1px;align-items:flex-start}
+.grp .sm{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,22px);gap:1px 1px}
+.grp h3{font:400 11px/1.6 'Segoe UI',system-ui,sans-serif;background:rgba(0,0,0,.14);margin:2px -3px 0;color:var(--mute)}
+.tb{height:22px;padding:0 6px 0 3px;gap:4px;border-radius:2px;font-size:12px}.tb svg{width:16px;height:16px}
+.tb.big{flex-direction:column;justify-content:flex-start;height:68px;width:auto;min-width:46px;max-width:74px;padding:4px 4px 2px;gap:3px;text-align:center}
+.tb.big svg{width:28px;height:28px}.tb.big span{white-space:normal;line-height:1.15;font-size:11.5px}
+.tb.big i{margin:0}
+.tb.on{background:#29466a}
+body.ribmin:not(.ribpop) .ribbon{display:none}
+body.ribpop .ribbon{position:relative;z-index:12;box-shadow:0 8px 18px rgba(0,0,0,.4)}
+.ftabs{margin:0;padding:2px 4px 0;gap:1px;background:#22262d}
+.ft{height:24px;border-radius:2px 2px 0 0;border-bottom:0;padding:0 2px 0 10px;font-size:12px}.ft.on{box-shadow:inset 0 2px 0 var(--acc);background:var(--sheet)}
+.ft.start{padding:0 12px;font-weight:600}
+main{gap:2px;grid-template-columns:minmax(0,1fr) 260px}
+body.hasleft:not(.clean) main{grid-template-columns:260px minmax(0,1fr) 260px}
+#view{border:0;border-radius:0}
+#side{gap:2px}.pan{border-radius:0;padding:5px 8px;border-color:#2a2f37}.ph{margin-bottom:4px}.pan h2{font-size:12px}
+.kv{grid-template-columns:96px minmax(0,1fr);padding:1px 0;gap:6px}.kv input,.kv select,.kv textarea,.kv b{font-size:12px;padding:2px 5px}
+.hint{font-size:11.5px}
+.lr{grid-template-columns:22px 22px 18px minmax(0,1fr) 64px 50px;padding:1px 2px}.lr .ic{width:22px;height:22px}
+.ltabs{margin-top:0;padding:0 4px;background:#22262d}.lt{padding:2px 12px;border-radius:0;font-size:12px}
+.cmdbar{margin:0;border-radius:0;border-left:0;border-right:0}
+#ci{height:28px;font-size:14px}
+.status{height:26px;gap:2px;padding:0 6px;background:#22262d;border-top:1px solid #1a1d22}
+.tgb{border-color:transparent;border-radius:2px;padding:2px 4px;font-size:12px;display:inline-flex;align-items:center}
+.tgb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tgb.on{background:transparent;color:#6cc2ff;border-color:transparent}.tgb:hover{background:var(--pan2);border-color:transparent}
+#spaceBtn{min-width:56px;border-color:var(--line)}
+#xy{min-width:150px;font-size:12px}
+.status .sp{flex:1}#sinfo{margin-left:6px;font-size:11.5px}
+/* viewport controls, view box, navigation bar */
+.vpc{position:absolute;top:3px;left:6px;z-index:3;display:flex;gap:0;cursor:default}
+.vpc button{border:0;background:transparent;color:#c9d2dc;font:12px 'Segoe UI',system-ui,sans-serif;padding:1px 2px;cursor:pointer;border-radius:2px}.vpc button:hover{color:#fff;background:rgba(78,161,230,.25)}
+#fpanel,#bebar{top:28px}
+.vbox{position:absolute;top:10px;right:12px;width:84px;height:84px;cursor:default;border-radius:50%;border:5px solid rgba(150,160,175,.28);display:grid;place-items:center;font:600 10px 'Segoe UI',system-ui,sans-serif;color:#b9c2cd}
+.vbox button{width:42px;height:42px;border:1px solid #8a95a3;background:linear-gradient(#d9dee5,#aeb7c2);color:#2b3038;font:600 11px 'Segoe UI',system-ui,sans-serif;cursor:pointer;border-radius:1px}
+.vbox button:hover{background:linear-gradient(#e9f3ff,#bcd8f5);border-color:var(--acc)}
+.vbox span{position:absolute}.vn{top:-9px}.vs{bottom:-9px}.ve{right:-8px}.vw{left:-9px}
+.navbar{top:106px;right:24px;border-radius:2px;padding:2px;background:rgba(43,48,56,.92)}.navbar button{width:28px;height:28px;border-radius:2px}
+/* application menu */
+#appm{position:fixed;z-index:25;display:grid;grid-template-columns:230px 300px;background:var(--pan);border:1px solid #1a1d22;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.amc{display:flex;flex-direction:column;padding:4px;border-right:1px solid var(--line)}
+.amc button{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;border:0;background:transparent;text-align:left;padding:6px 8px;cursor:pointer;border-radius:2px;font-size:12.5px}
+.amc button:hover,.amr [data-amd]:hover{background:var(--pan2)}.amc svg{width:20px;height:20px}.amc small{color:var(--mute);font-size:11px}
+.amr{padding:8px;display:flex;flex-direction:column;gap:2px}.amr h4{margin:0 0 6px;font-size:12px;color:var(--mute);font-weight:600}
+.amr [data-amd]{display:flex;flex-direction:column;align-items:flex-start;border:0;background:transparent;text-align:left;padding:5px 8px;cursor:pointer;border-radius:2px}.amr [data-amd].on{background:#29466a}
+.amr small{color:var(--mute)}.amf{margin-top:auto;display:flex;gap:6px;justify-content:flex-end;padding-top:10px}
+#ctxm{border-radius:2px;padding:2px}#ctxm button{padding:4px 18px 4px 10px;border-radius:0;font-size:12px}
+/* start page */
+#startup{background:#1e2228;grid-template-columns:minmax(220px,280px) minmax(0,1fr)}
+#startup .sl{background:var(--pan);padding:24px 20px;gap:8px;border-right:1px solid #1a1d22}
+.sbrand{display:flex;gap:12px;align-items:center;margin-bottom:14px}.slogo{width:52px;height:52px}
+#startup h1{font-size:22px;margin:0}#startup .sl p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+#startup .sl .sbig{background:var(--acc);color:#fff;border-radius:2px;min-height:38px;font-size:14px}
+#startup .sl #stOpen{background:var(--pan2)}
+#startup .sl #stNew{background:var(--acc);color:#fff}
+.snav{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+#startup .snav button{background:transparent;min-height:30px;font-size:13px;color:var(--ink);padding:0 8px}#startup .snav button:hover{background:var(--pan2);outline:0}
+#startup .sl button:hover{outline:0;filter:brightness(1.08)}
+#startup .sr{padding:24px 28px}#startup h2{font-size:14px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.scards{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:26px}.scards button{border-radius:2px}.scards span{font-size:13px;padding:7px 10px}
+/* plot dialog */
+.plotd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.plotd fieldset{border:1px solid var(--line);border-radius:2px;padding:6px 10px 8px;margin:0;display:flex;flex-direction:column;gap:6px}
+.plotd legend{color:var(--mute);font-size:12px;padding:0 4px}
+.plotd label{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:6px}
+.plotd select{background:var(--chrome);border:1px solid var(--line);border-radius:2px;padding:4px 6px;width:100%}
+.plotd .pdinfo{margin:0;color:var(--mute)}
+.mbox{border-radius:2px}.fb.pri{background:var(--acc)}
+body{display:flex;flex-direction:column}main{flex:1 1 auto;min-height:0}
+.scredit{display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);line-height:1.4}.scredit img{width:46px;height:46px;background:#eef1f5;border-radius:4px;padding:3px}.scredit b{color:var(--ink)}
+.about{display:flex;gap:18px;align-items:center}.about img{width:120px;height:120px;flex:none;background:#eef1f5;border-radius:6px;padding:6px}.about h4{margin:0;font-size:18px}.about p{margin:6px 0;color:var(--mute)}.about b{color:var(--ink)}.about a{color:#8fc7ff}
+@media(max-width:1180px){.tb.big span{display:block}}
+@media(max-width:760px){.ttl b,.tsep{display:none}.vbox{display:none}.navbar{top:10px}.plotd{grid-template-columns:minmax(0,1fr)}#appm{grid-template-columns:minmax(0,1fr);left:0!important;right:0}.amr{display:none}}
 </style>
 
 <header class="top">
-  <button class="brand" id="bHome" title="Start screen"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1769ff"/><stop offset="1" stop-color="#12c2c9"/></linearGradient><symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="url(#lg)"/><path d="M11 44a26 26 0 0 0 42 0" fill="none" stroke="#ffd54a" stroke-width="5" stroke-linecap="round"/><path d="M29 20 17 49M35 20l12 29" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="15" r="7" fill="#fff"/><circle cx="32" cy="15" r="2.6" fill="#1769ff"/></symbol></defs><use href="#logo"/></svg>Draftline</button>
-  <input id="dname" aria-label="Drawing name" value="Mounting bracket">
-  <div class="qa">
+  <button class="brand" id="bHome" title="Application menu" aria-haspopup="menu"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1769ff"/><stop offset="1" stop-color="#12c2c9"/></linearGradient><symbol id="logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="url(#lg)"/><path d="M11 44a26 26 0 0 0 42 0" fill="none" stroke="#ffd54a" stroke-width="5" stroke-linecap="round"/><path d="M29 20 17 49M35 20l12 29" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="15" r="7" fill="#fff"/><circle cx="32" cy="15" r="2.6" fill="#1769ff"/></symbol></defs><use href="#logo"/></svg><span class="amk">▾</span></button>
+  <div class="qa" role="toolbar" aria-label="Quick Access Toolbar">
+    <button class="fb" id="bNew" title="New drawing (Ctrl+N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></button>
+    <label class="fb" title="Open DWG, DXF or JSON (Ctrl+O)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h7l2 2h9v10H3z"/></svg><input type="file" id="fopen" accept=".json,.dxf,.dwg,.lsp" multiple hidden></label><input type="file" id="flsp" accept=".lsp,.txt" multiple hidden>
+    <button class="fb" id="bSave" title="Save (Ctrl+S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg></button>
+    <button class="fb" id="bPlot" title="Plot (Ctrl+P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V3h12v6M6 18H4v-9h16v9h-2"/><rect x="6" y="14" width="12" height="7"/></svg></button>
+    <span class="qsep"></span>
     <button class="fb" id="qUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
     <button class="fb" id="qRedo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
   </div>
   <span class="sp"></span>
-  <button class="fb" id="bNew" title="New drawing (Ctrl+N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="lbl">New</span></button>
-  <label class="fb" title="Open .dwg, .dxf or .json (Ctrl+O)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h7l2 2h9v10H3z"/></svg><span class="lbl">Open</span><input type="file" id="fopen" accept=".json,.dxf,.dwg,.lsp" multiple hidden></label><input type="file" id="flsp" accept=".lsp,.txt" multiple hidden>
-  <button class="fb" id="bSave" title="Save drawing data (Ctrl+S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg><span class="lbl">Save</span></button>
-  <button class="fb" id="bPlot" title="Plot to image (Ctrl+P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V3h12v6M6 18H4v-9h16v9h-2"/><rect x="6" y="14" width="12" height="7"/></svg><span class="lbl">Plot</span></button>
+  <div class="ttl"><b>Draftline 2D</b><span class="tsep">–</span><input id="dname" aria-label="Drawing name" value="Mounting bracket"></div>
+  <span class="sp"></span>
   <button class="fb" id="bApp" hidden title="Install Draftline as a desktop app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M12 7v6M9 10l3 3 3-3"/></svg><span class="lbl">Install app</span></button>
-  <button class="fb" id="bOpt" title="Options (OP)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="lbl">Options</span></button>
-  <button class="fb" id="bKeys"title="Keyboard shortcuts (F1)"><span>F1</span><span class="lbl">Shortcuts</span></button>
+  <button class="fb ico" id="bOpt" title="Options (OP)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  <button class="fb ico" id="bKeys" title="Help and keyboard shortcuts (F1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
   <button class="fb" id="panBtn" title="Properties, layers, blocks (Ctrl+1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
+<nav class="mbar" id="mbar" hidden aria-label="Menu bar"></nav>
 <nav class="tabs" id="tabs"></nav>
 <nav class="ribbon" id="ribbon"></nav>
 <nav class="ftabs" id="ftabs" aria-label="Open drawings"></nav>
 <main>
   <div id="view"><canvas id="cv"></canvas><div id="dyn" hidden></div>
+    <div class="vpc" id="vpc"><button data-vpc="m" title="Viewport controls">[–]</button><button data-vpc="v" title="View">[Top]</button><button data-vpc="s" title="Visual style">[2D Wireframe]</button></div>
     <form id="fpanel" hidden></form>
     <div id="bebar" hidden>Block editor: <b id="bename"></b><button class="fb" id="beBase">Base point</button><button class="fb pri" id="beSave">Save &amp; close</button><button class="fb" id="beDiscard">Discard</button></div>
+    <div class="vbox" id="vbox" title="View box: plan view (top). Click the face to zoom to extents."><span class="vn">N</span><span class="ve">E</span><span class="vs">S</span><span class="vw">W</span><button data-n="EXTENTS">TOP</button></div>
     <div class="navbar" id="navbar">
       <button data-n="PAN" title="Pan (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6V4a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v8c0 4-2 7-6 7s-6-3-7-5l-2-4a1.5 1.5 0 0 1 2.6-1.4z"/></svg></button>
       <button data-n="EXTENTS" title="Zoom extents (ZE)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="9" y="9" width="6" height="6"/></svg></button>
@@ -317,27 +411,29 @@ body.side #side{transform:none}
   <button class="tgb" id="spaceBtn" title="Switch between model space and paper space (MS / PS)">MODEL</button>
   <select id="vpScale" hidden aria-label="Viewport scale" title="Viewport scale"></select>
   <span id="xy" class="mono">0, 0</span>
-  <button class="tgb" data-t="grid" title="Grid (F7, Ctrl+G)">Grid</button>
-  <button class="tgb" data-t="snap" title="Snap mode (F9, Ctrl+B)">Snap</button>
-  <button class="tgb" data-t="ortho" title="Ortho (F8, Ctrl+L)">Ortho</button>
-  <button class="tgb" data-t="polar" title="Polar tracking (F10, Ctrl+U)">Polar</button>
+  <button class="tgb" data-t="grid" title="Grid (F7, Ctrl+G)" aria-label="Grid"><svg viewBox="0 0 24 24"><path d="M4 4v16M9 4v16M14 4v16M19 4v16M4 4h15M4 9h15M4 14h15M4 19h15"/></svg></button>
+  <button class="tgb" data-t="snap" title="Snap mode (F9, Ctrl+B)" aria-label="Snap"><svg viewBox="0 0 24 24"><path d="M4 4h.01M10 4h.01M16 4h.01M4 10h.01M10 10h.01M16 10h.01M4 16h.01M10 16h.01M16 16h.01" stroke-width="2.6"/><path d="M14 14l6 6M20 14v6h-6"/></svg></button>
+  <button class="tgb" data-t="ortho" title="Ortho (F8, Ctrl+L)" aria-label="Ortho"><svg viewBox="0 0 24 24"><path d="M5 4v15h15"/><path d="M5 15h4v4"/></svg></button>
+  <button class="tgb" data-t="polar" title="Polar tracking (F10, Ctrl+U)" aria-label="Polar"><svg viewBox="0 0 24 24"><path d="M4 20h16M4 20 18 6"/><path d="M11 20a7 7 0 0 0-2-5"/></svg></button>
   <select id="pinc" aria-label="Polar increment" title="Polar angle increment"><option>90</option><option>60</option><option>45</option><option>30</option><option>22.5</option><option>18</option><option>15</option><option>10</option><option>5</option></select>
-  <button class="tgb" data-t="osnap" title="Object snap (F3). Right-click for settings">Osnap</button>
-  <button class="tgb" data-t="otrack" title="Object snap tracking (F11). Right-click for settings">Otrack</button>
-  <button class="tgb" data-t="dyn" title="Dynamic input (F12)">Dyn</button>
-  <button class="tgb" data-t="lwt" title="Show lineweights">LWT</button>
-  <button class="tgb" id="zout" title="Zoom out">−</button>
+  <button class="tgb" data-t="osnap" title="Object snap (F3). Right-click for settings" aria-label="Osnap"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10"/><path d="M3 21 21 3"/></svg></button>
+  <button class="tgb" data-t="otrack" title="Object snap tracking (F11). Right-click for settings" aria-label="Otrack"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6"/><path d="M9 6h12M6 9v12" stroke-dasharray="2 2"/></svg></button>
+  <button class="tgb" data-t="dyn" title="Dynamic input (F12)" aria-label="Dyn"><svg viewBox="0 0 24 24"><path d="M3 3l7 17 2-7 7-2z"/><rect x="13" y="15" width="9" height="6" rx="1"/></svg></button>
+  <button class="tgb" data-t="lwt" title="Show lineweights" aria-label="LWT"><svg viewBox="0 0 24 24"><path d="M3 6h18" stroke-width="1"/><path d="M3 12h18" stroke-width="2"/><path d="M3 18h18" stroke-width="3.4"/></svg></button>
+  <span class="sp"></span><button class="tgb" id="zout" title="Zoom out">−</button>
   <button class="tgb" id="zin" title="Zoom in">+</button>
   <button class="tgb" id="zext" title="Zoom extents (ZE)">Extents</button>
   <span id="sinfo"></span>
 </footer>
 <div id="startup" hidden>
-  <section class="sl"><svg class="slogo" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><h1>Draftline</h1><p>2D drafting in your browser</p>
-    <button id="stNew">New drawing</button><button id="stOpen">Open DWG, DXF or JSON</button><button id="stKeys">Shortcuts</button>
-    <label><input type="checkbox" id="stShow"> Show at startup</label></section>
-  <section class="sr"><h2>Continue</h2><div class="scards" id="stDocs"></div><h2>Start from a template</h2><div class="scards" id="stTpl"></div></section>
-</div>
-<div id="ctxm" hidden></div>
+  <section class="sl"><div class="sbrand"><svg class="slogo" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><div><h1>Draftline 2D</h1><p>2D CAD drafting</p></div></div>
+    <button id="stNew" class="sbig">＋ New drawing</button><button id="stOpen" class="sbig">Open…</button>
+    <nav class="snav"><button id="stKeys">Keyboard shortcuts</button><button id="stClose">Close Start page</button></nav>
+    <label><input type="checkbox" id="stShow"> Show at startup</label>
+    <div class="scredit"><img src="icons/dtce-logo.png" alt="DTCE logo"><div>Developed by <b>DTCE</b><br>Engr. Daryl Obra Tomaneng</div></div></section>
+  <section class="sr"><h2>Open drawings</h2><div class="scards" id="stDocs"></div><h2>Templates</h2><div class="scards" id="stTpl"></div></section>
+</div><div id="ctxm" hidden></div>
+<div id="appm" hidden role="menu" aria-label="Application menu"><div class="amc" id="amCmds"></div><div class="amr"><h4>Open documents</h4><div id="amDocs"></div><div class="amf"><button class="fb" data-am="OPTIONS">Options</button><button class="fb" data-am="START">Start page</button></div></div></div>
 <div id="dockzone" class="dz" hidden>Drop here to dock</div>
 <div id="dockzoneL" class="dz" hidden>Drop here to dock</div>
 <div id="modal" hidden><div class="mbox"><h3 id="mt"></h3><p id="mp"></p><div id="mhtml"></div><img id="mimg" alt="Plot preview" hidden><textarea id="mx"></textarea><div class="mbtn"><button class="fb pri" id="mdl" hidden>Download</button><button class="fb" id="mcopy">Copy</button><button class="fb pri" id="mok">OK</button><button class="fb" id="mclose">Close</button></div></div></div>
@@ -345,7 +441,7 @@ body.side #side{transform:none}
 <script>
 {
 const $=s=>document.querySelector(s);
-const cv=$('#cv'),view=$('#view');let ctx=cv.getContext('2d');
+const cv=$('#cv'),view=$('#view');let ctx=cv.getContext('2d');let DIRTY=false,FH=null;const HID=new Set();
 const TAU=Math.PI*2,EPS=1e-9,KEY='draftline-2d-v2';
 const P=(x,y)=>({x,y});
 const add=(a,b)=>P(a.x+b.x,a.y+b.y),sub=(a,b)=>P(a.x-b.x,a.y-b.y),mul=(a,k)=>P(a.x*k,a.y*k);
@@ -379,7 +475,7 @@ const PAPERS={'ISO A4':[297,210],'ISO A3':[420,297],'ISO A2':[594,420],'ISO A1':
 const SCALES=[['1:1',1],['1:2',.5],['1:4',.25],['1:5',.2],['1:8',.125],['1:10',.1],['1:16',1/16],['1:20',.05],['1:25',.04],['1:30',1/30],['1:40',.025],['1:50',.02],['1:100',.01],['1:200',.005],['1:500',.002],['1:1000',.001],['2:1',2],['4:1',4],['5:1',5],['8:1',8],['10:1',10]];
 let S,V={cx:100,cy:50,s:3},MONO=false,PAPER=false,PLOTTING=false,PLOTK=5,CURDRAWL=null,PVS=null;
 const UIS={tab:-1,ms:null,bedit:null,bview:null};
-const OPTD={bgModel:'#1b2027',bgLayout:'#4a505b',cross:8,ucs:true,navbar:true,snaps:{end:true,mid:true,cen:true,qua:true,int:true,ins:true,nod:true,per:true,tan:true,gce:false,nea:false},aperture:12,markerSz:6,polarTol:4,markerCol:'#b5ff3b',snapX:0,gridX:0,gridMaj:5,pickbox:7,grip:9,gripCol:'#3d9bff',hover:true,rclick:'enter',dblEdit:true,histFade:5,autosave:true,startup:true};
+const OPTD={menubar:false,bgModel:'#212830',bgLayout:'#4a505b',cross:8,ucs:true,navbar:true,snaps:{end:true,mid:true,cen:true,qua:true,int:true,ins:true,nod:true,per:true,tan:true,gce:false,nea:false},aperture:12,markerSz:6,polarTol:4,markerCol:'#b5ff3b',snapX:0,gridX:0,gridMaj:5,pickbox:7,grip:9,gripCol:'#3d9bff',hover:true,rclick:'enter',dblEdit:true,histFade:5,autosave:true,startup:true};
 let OPT=clone(OPTD);try{const o=JSON.parse(localStorage.getItem('draftline-options-v1'));if(o)OPT={...OPT,...o,snaps:{...OPTD.snaps,...(o.snaps||{})}}}catch(e){}
 function saveOpt(){try{localStorage.setItem('draftline-options-v1',JSON.stringify(OPT))}catch(e){}}
 const T={grid:true,snap:false,ortho:false,polar:true,osnap:true,otrack:true,dyn:true,lwt:false};
@@ -457,19 +553,19 @@ function sample(){
 }
 const lay=n=>S.layers.find(l=>l.name===n)||S.layers[0];
 const byId=id=>S.ents.find(e=>e.id===id);
-const visible=e=>lay(e.layer).on;
-const editable=e=>{const l=lay(e.layer);return l.on&&!l.lock};
+const visible=e=>lay(e.layer).on&&!HID.has(e.id);
+const editable=e=>{const l=lay(e.layer);return l.on&&!l.lock&&!HID.has(e.id)};
 function addE(e){e.id=S.nid++;if(!e.layer)e.layer=S.cur;S.ents.push(e);return e}
 function remove(id){S.ents=S.ents.filter(e=>e.id!==id);sel.delete(id)}
 function replaceE(e,list){const i=S.ents.indexOf(e);if(i<0)return[];S.ents.splice(i,1);sel.delete(e.id);list.forEach((n,k)=>{if(!n.layer||n.layer==='0'&&e.t==='insert')n.layer=n.layer&&e.t!=='insert'?n.layer:e.layer;if(e.color&&!n.color)n.color=e.color;n.id=S.nid++;S.ents.splice(i+k,0,n)});return list}
 
 /* ---------- undo / persistence ---------- */
 const snap=()=>JSON.stringify(S);
-function save(){undoS.push(snap());if(undoS.length>200)undoS.shift();redoS=[]}
+function save(){DIRTY=true;undoS.push(snap());if(undoS.length>200)undoS.shift();redoS=[]}
 function restoreS(txt){const km=S.mview,kl=new Map(S.layouts.map(l=>[l.name,l.view]));setS(JSON.parse(txt));if(km)S.mview=km;S.layouts.forEach(l=>{if(kl.get(l.name))l.view=kl.get(l.name)});bindView()}
 function rollback(){if(undoS.length)restoreS(undoS.pop())}
-function undo(){if(!undoS.length){log('Nothing to undo');return}redoS.push(snap());restoreS(undoS.pop());sel.clear();changed()}
-function redo(){if(!redoS.length){log('Nothing to redo');return}undoS.push(snap());restoreS(redoS.pop());sel.clear();changed()}
+function undo(){if(!undoS.length){log('Nothing to undo');return}DIRTY=true;redoS.push(snap());restoreS(undoS.pop());sel.clear();changed()}
+function redo(){if(!redoS.length){log('Nothing to redo');return}DIRTY=true;undoS.push(snap());restoreS(redoS.pop());sel.clear();changed()}
 let stT=0;
 function persist(){if(!OPT.autosave)return;clearTimeout(stT);stT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(docsState()))}catch(e){}},400)}
 /* dimensions and hatches stay attached to the objects they were made from */
@@ -986,11 +1082,11 @@ const ALIAS={L:'LINE',PL:'PLINE',C:'CIRCLE',A:'ARC',REC:'RECTANG',RECTANGLE:'REC
   BR:'BREAK',J:'JOIN',X:'EXPLODE',E:'ERASE',DEL:'ERASE',MA:'MATCHPROP',LEN:'LENGTHEN',
   DLI:'DIMLINEAR',DAL:'DIMALIGNED',DAN:'DIMANGULAR',DRA:'DIMRADIUS',DDI:'DIMDIAMETER',DCO:'DIMCONTINUE',DBA:'DIMBASELINE',DIM:'DIMLINEAR',
   DI:'DIST',AA:'AREA',LI:'LIST',LS:'LIST',B:'BLOCK',I:'INSERT',P:'PAN',Z:'ZOOM',ZE:'EXTENTS',U:'UNDO',LA:'LAYER',RE:'REGEN',RA:'REGEN',REGENALL:'REGEN',
-  PRINT:'PLOT',D:'DIMSTYLE',DST:'DIMSTYLE',PR:'PROPERTIES',CH:'PROPERTIES',MO:'PROPERTIES','?':'HELP',EXP:'EXPORT',DXFOUT:'EXPDXF',QSAVE:'SAVE',
+  PRINT:'PLOT',D:'DIMSTYLE',DST:'DIMSTYLE',PR:'PROPERTIES',CH:'PROPERTIES',MO:'PROPERTIES','?':'HELP',EXP:'EXPORT',DXFOUT:'EXPDXF',QSAVE:'SAVE',QUIT:'CLOSEALL',EXIT:'CLOSEALL',
   COPYCLIP:'COPYCLIP',PASTECLIP:'PASTECLIP',SELECTSIMILAR:'SELECTSIMILAR',AI_SELALL:'SELECTALL',OOPS:'UNDO',
   MV:'MVIEW',VPORTS:'MVIEW',MS:'MSPACE',PS:'PSPACE',LO:'LAYOUT',PAGE:'PAGESETUP',PLOT:'PLOT',
   OP:'OPTIONS',PREFERENCES:'OPTIONS',DS:'DSETTINGS',SE:'DSETTINGS',OS:'OSNAPSET',UN:'UNITS',ST:'STYLE',MLS:'MLEADERSTYLE',DDIM:'DIMSTYLE',
-  BE:'BEDIT',BC:'BCLOSE',PU:'PURGE',PDF:'EXPORTPDF',DWG:'DWGINFO',DWGOUT:'DWGINFO',NEW:'NEWDOC',QNEW:'NEWDOC',SAVEAS:'SAVE',DXFIN:'OPEN',CLOSE:'CLOSE'};
+  BE:'BEDIT',BC:'BCLOSE',PU:'PURGE',PDF:'EXPORTPDF',DWG:'DWGINFO',DWGOUT:'DWGINFO',NEW:'NEWDOC',QNEW:'NEWDOC',SAVEAS:'SAVEAS',DXFIN:'OPEN',CLOSE:'CLOSE'};
 function exec(txt){const parts=txt.trim().toUpperCase().split(/\s+/);let n=LCMD.has(parts[0])?parts[0]:ALIAS[parts[0]]||parts[0];if(n==='ZOOM'&&parts[1]){if(parts[1].startsWith('E'))n='EXTENTS';else if(parts[1].startsWith('P'))n='ZOOMPREV'}if(C[n])run(n);else immediate(n,txt)}
 function immediate(n,raw){
   const t={...IMM,UNDO:undo,REDO:redo,EXTENTS:()=>{zoomExt();log('Zoomed to extents')},ZOOMPREV:zoomPrev,ZOOMIN:()=>zoomAt(W/2,H/2,1.5),ZOOMOUT:()=>zoomAt(W/2,H/2,1/1.5),REGEN:()=>{hcache.clear();render();log('Regenerating model.')},
@@ -999,7 +1095,7 @@ function immediate(n,raw){
     MSPACE:()=>{const L=curL();if(!L){log('Already in model space.');return}const vps=L.ents.filter(e=>e.t==='vport');if(!vps.length){log('No viewports. Create one with MVIEW (MV).');return}activateVP((vps.find(v=>v.id===L.lastVp)||vps[0]).id)},
     PSPACE:()=>{if(!curL()){log('PSPACE works in layouts.');return}toPaper()},MODELTAB:()=>setTab(-1),LAYOUTNEW:()=>layoutNew(),PAGESETUP:()=>pageSetup(),MVIEWFIT:()=>run('MVIEW','fit'),VPLOCK:vpLock,
     EXPORTPDF:()=>exportPdf(curL()?'cur':'model',true),PUBLISH:()=>exportPdf('all',true),DWGINFO:()=>dwgInfo(),BEDIT:beditPick,BCLOSE:()=>{if(UIS.bedit)closeBedit(true);else log('Not in the Block Editor.')},PURGE:purge,
-    CMDLINE:()=>document.body.classList.toggle('nocmd'),NEWDOC:()=>newDoc(),CLOSE:()=>closeDoc(DCUR),EXPDXF:()=>$('#bDxf0').click(),EXPSVG:expSvg,EXPJSON:expJson,EXPORT:expSvg,SAVE:expJson,NEW:newDwg,OPEN:()=>$('#fopen').click(),
+    CMDLINE:()=>document.body.classList.toggle('nocmd'),NEWDOC:()=>newDoc(),CLOSE:()=>closeDoc(DCUR),CLOSEALL:closeAll,SAVEAS:()=>{saveAs()},EXPDXF:()=>$('#bDxf0').click(),EXPSVG:expSvg,EXPJSON:expJson,EXPORT:expSvg,SAVE:()=>{qsave()},NEW:newDwg,OPEN:()=>{openPicker()},
     LAYER:()=>openPal('palLayers'),PROPERTIES:()=>openPal('palProps'),PROPERTIESCLOSE:()=>openPal('palProps',false),LAYERCLOSE:()=>openPal('palLayers',false),BLOCKSPALETTE:()=>openPal('palBlocks'),
     PALPROPS:()=>togglePal('palProps'),PALLAYERS:()=>togglePal('palLayers'),PALBLOCKS:()=>togglePal('palBlocks'),PALRESET:resetPals,
     DIMSTYLE:()=>stylesDialog('dims'),STYLE:()=>stylesDialog('text'),MLEADERSTYLE:()=>stylesDialog('leader'),OPTIONS:()=>optionsDialog('display'),DSETTINGS:()=>optionsDialog('snap'),OSNAPSET:()=>optionsDialog('osnap'),POLARSET:()=>optionsDialog('polar'),UNITS:()=>optionsDialog('units'),
@@ -1162,7 +1258,7 @@ C.LENGTHEN=function*(){sel.clear();let mode='Delta';for(;;){const pk=yield Q('pi
   if(pk.kw){mode=pk.kw;const v=yield Q('num',mode==='Delta'?`Enter length increment (negative shortens) <${fmt(S.len)}>`:`Specify total length <${fmt(S.len)}>`);if(typeof v==='number')S.len=v;continue}
   const e=byId(pk.id);if(!e)continue;const endA=dist(pk.p,e.a)<dist(pk.p,e.b),from=endA?e.b:e.a,to=endA?e.a:e.b,L=dist(from,to),nl=mode==='Delta'?L+S.len:S.len;if(nl<=1e-9){log('Resulting length would be zero.');continue}
   save();const np=polar(from,nl,ang(from,to));if(endA)e.a=np;else e.b=np;changed()}};
-C.ERASE=function*(){const ids=yield*getSel();if(!ids)return;save();ids.forEach(remove);log(`${ids.length} erased`);changed()};
+C.ERASE=function*(){const ids=yield*getSel();if(!ids)return;save();lastErased=ids.map(byId).filter(Boolean).map(clone);ids.forEach(remove);log(`${ids.length} erased`);changed()};
 C.EXPLODE=function*(){const ids=yield*getSel();if(!ids)return;save();let n=0;
   for(const id of ids){const e=byId(id);if(!e)continue;let r=null;
     if(e.t==='pline')r=prims(e).map(s=>({t:'line',a:s.a,b:s.b}));else if(e.t==='dim')r=explodeDim(e);else if(e.t==='leader')r=explodeLeader(e);else if(e.t==='insert')r=blockEnts(e);else if(e.t==='hatch')r=flatten(e).filter(x=>x.t!=='solid');
@@ -1322,10 +1418,10 @@ document.addEventListener('keydown',ev=>{
   if(k===' '&&!inOther&&tgt!==ci)spaceDown=true;
   if(inOther)return;
   if(ev.ctrlKey||ev.metaKey){const l=k.toLowerCase(),sh=ev.shiftKey,map={z:()=>{if(cmd)cancel(true);undo()},y:redo,a:()=>{if(tgt!==ci||!ci.value)selAll()},c:()=>{if(tgt===ci&&ci.selectionStart!==ci.selectionEnd)return'pass';copyClip()},x:()=>{if(tgt===ci&&ci.value)return'pass';immediate('CUTCLIP')},v:()=>{if(tgt===ci&&(ci.value||!clip))return'pass';run('PASTECLIP')},
-      p:plotDialog,s:expJson,n:()=>newDoc(),pageup:()=>setTab(Math.max(-1,UIS.tab-1)),pagedown:()=>setTab(Math.min(S.layouts.length-1,UIS.tab+1)),n:newDwg,o:()=>$('#fopen').click(),'1':()=>togglePal('palProps'),'9':()=>document.body.classList.toggle('nocmd'),'0':()=>document.body.classList.toggle('clean'),
+      p:plotDialog,s:()=>{qsave()},n:()=>newDoc(),f4:()=>closeDoc(DCUR),pageup:()=>setTab(Math.max(-1,UIS.tab-1)),pagedown:()=>setTab(Math.min(S.layouts.length-1,UIS.tab+1)),o:()=>{openPicker()},'1':()=>togglePal('palProps'),'9':()=>document.body.classList.toggle('nocmd'),'0':()=>document.body.classList.toggle('clean'),
       g:()=>tog('grid'),b:()=>tog('snap'),l:()=>tog('ortho'),u:()=>tog('polar'),f:()=>tog('osnap'),w:()=>log('<Selection cycling not available>'),r:()=>{}};
     if(sh&&l==='c'){ev.preventDefault();run('COPYBASE');return}
-    if(sh&&l==='s'){ev.preventDefault();expDxf();return}
+    if(sh&&l==='s'){ev.preventDefault();saveAs();return}
     if(map[l]){if(map[l]()==='pass')return;ev.preventDefault()}return}
   if(k==='Escape'){ev.preventDefault();if(histFull&&!cmd){toggleHist(false);return}if(cmd)cancel();else{sel.clear();box=null;changed()}ci.value='';return}
   if(k==='Delete'&&!cmd&&sel.size&&(tgt!==ci||!ci.value)){ev.preventDefault();run('ERASE');return}
@@ -1426,7 +1522,7 @@ function renderProps(){
       <label class="kv"><span>Dim text height</span><input id="pDh" type="number" step="any" value="${fmt(dsty({ds:S.dstyle}).h,4)}"></label>
       <label class="kv"><span>Precision</span><select id="pPr">${[0,1,2,3,4,5,6].map(i=>`<option value="${i}" ${S.prec===i?'selected':''}>${i?'0.'+'0'.repeat(i):'0'}</option>`).join('')}</select></label>
       <label class="kv"><span>Linetype scale</span><input id="pLs" type="number" step="any" value="${fmt(S.lts,4)}"></label>
-      <p class="hint">Type commands as in AutoCAD: <b>L</b>, <b>C</b>, <b>TR</b>, <b>EX</b>, <b>F</b>, <b>O</b>, <b>H</b>, <b>DLI</b>… Space or Enter confirms, Enter on an empty line repeats, right-click is Enter, Esc cancels. Type sizes at the cursor and press <b>Tab</b> for the next box. After the first point, <b>100,50</b> is measured from the last point; use <b>#100,50</b> for an exact position. Press <b>F1</b> for every shortcut.</p>`;
+      <p class="hint">Type a command or alias: <b>L</b>, <b>C</b>, <b>TR</b>, <b>EX</b>, <b>F</b>, <b>O</b>, <b>H</b>, <b>DLI</b>… Space or Enter confirms, Enter on an empty line repeats, right-click is Enter, Esc cancels. Type sizes at the cursor and press <b>Tab</b> for the next box. After the first point, <b>100,50</b> is measured from the last point; use <b>#100,50</b> for an exact position. Press <b>F1</b> for every shortcut.</p>`;
     $('#pCur').onchange=e=>{S.cur=e.target.value;lay(S.cur).on=true;changed()};
     $('#pTh').onchange=e=>{const v=+e.target.value;if(v>0)S.textH=v;persist()};
     $('#pDh').onchange=e=>{const v=+e.target.value;if(v>0){save();dsty({ds:S.dstyle}).h=v;changed()}};
@@ -1508,49 +1604,78 @@ const IC={
   STYLE:'<path d="M4 19 10 5l6 14M6 14h8M18 12v7M15 19h6"/>',DIMSTYLE:'<path d="M4 5v8M20 5v8M4 9h16M9 19h6"/>',MLEADERSTYLE:'<path d="M4 15 11 6h8M9 19h6"/><circle cx="4" cy="15" r="1.5"/>',
   CMDLINE:'<rect x="3" y="13" width="18" height="7" rx="1"/><path d="M6 16.5h1M9 16.5h7M3 5h18M3 9h12"/>',BEDIT:'<rect x="3" y="3" width="12" height="12"/><path d="M12 21h3l6-6-3-3-6 6z"/>',
   PURGE:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',EXPORTPDF:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M8.5 16v-4h1.5a1.2 1.2 0 0 1 0 2.4H8.5M12.5 12v4h1a2 2 0 0 0 0-4zM17 12h-1.6v4M15.4 14H17"/>',
-  PUBLISH:'<path d="M8 3h9l3 3v12H8z"/><path d="M5 6v15h11"/>',NEWDOC:'<path d="M6 3h8l4 4v14H6z"/><path d="M12 10v6M9 13h6"/>',OPEN:'<path d="M3 7h7l2 2h9v10H3z"/>',
+  PUBLISH:'<path d="M8 3h9l3 3v12H8z"/><path d="M5 6v15h11"/>',NEWDOC:'<path d="M6 3h8l4 4v14H6z"/><path d="M12 10v6M9 13h6"/>',SAVE:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',SAVEAS:'<path d="M5 3h11l3 3v6M5 3v18h7"/><path d="M8 3v5h7V3"/><path d="M14 21h3l5-5-3-3-5 5z"/>',CLOSE:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="m9 9 6 6M15 9l-6 6"/>',CLOSEALL:'<rect x="5" y="6" width="16" height="14" rx="1"/><path d="M3 16V4h14M10 10l6 6M16 10l-6 6"/>',START:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',OPEN:'<path d="M3 7h7l2 2h9v10H3z"/>',
   DWGINFO:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h4"/><circle cx="18" cy="18" r="4" fill="currentColor" stroke="none"/><path d="M18 16.5v2M18 20h.01" stroke="#1f252d"/>',MODELTAB:'<path d="M3 8h18v12H3z"/><path d="M3 8l3-4h6l2 4"/>',LAYOUT:'<rect x="3" y="5" width="18" height="14"/><path d="M3 9h18"/>'
 };
 const TABS={
   Home:[['Draw',[['LINE','Line','L'],['PLINE','Polyline','PL'],['CIRCLE','Circle','C'],['ARC','Arc','A'],['RECTANG','Rectangle','REC'],['POLYGON','Polygon','POL'],['ELLIPSE','Ellipse','EL'],['SPLINE','Spline','SPL'],['HATCH','Hatch','H'],['XLINE','Constr. line','XL'],['REVCLOUD','Rev cloud','REVCLOUD'],['POINT','Point','PO']]],
-    ['Modify',[['MOVE','Move','M'],['COPY','Copy','CO'],['STRETCH','Stretch','S'],['ROTATE','Rotate','RO'],['MIRROR','Mirror','MI'],['SCALE','Scale','SC'],['TRIM','Trim','TR'],['EXTEND','Extend','EX'],['FILLET','Fillet','F'],['CHAMFER','Chamfer','CHA'],['ERASE','Erase','E'],['EXPLODE','Explode','X'],['OFFSET','Offset','O'],['ARRAY','Array','AR'],['BREAK','Break','BR'],['JOIN','Join','J'],['LENGTHEN','Lengthen','LEN'],['MATCHPROP','Match props','MA'],['ALIGN','Align','AL'],['GROUP','Group','G'],['DRAWORDER','Draw order','DR']]],
-    ['Annotation',[['MTEXT','Mtext','T'],['DIMLINEAR','Linear','DLI'],['LEADER','Leader','LE']]],
-    ['Utilities',[['DIST','Measure','DI'],['AREA','Area','AA'],['QSELECT','Quick select','QSELECT']]]],
-  Annotate:[['Text',[['MTEXT','Multiline','T'],['TEXT','Single line','DT'],['TEXTEDIT','Edit text','ED']]],
-    ['Dimensions',[['DIMLINEAR','Linear','DLI'],['DIMALIGNED','Aligned','DAL'],['DIMANGULAR','Angular','DAN'],['DIMRADIUS','Radius','DRA'],['DIMDIAMETER','Diameter','DDI'],['DIMCONTINUE','Continue','DCO'],['DIMBASELINE','Baseline','DBA']]],
-    ['Leaders',[['LEADER','Leader','LE']]],
-    ['Styles',[['STYLE','Text style','ST'],['DIMSTYLE','Dimension style','D'],['MLEADERSTYLE','Leader style','MLS']]],
-    ['Inquiry',[['DIST','Distance','DI'],['AREA','Area','AA'],['LIST','List','LI'],['ID','ID point','ID']]]],
-  Insert:[['Block',[['BLOCK','Create','B'],['INSERT','Insert','I'],['BEDIT','Edit block','BE'],['PALBLOCKS','Library','BLOCKSPALETTE'],['EXPLODE','Explode','X'],['PURGE','Purge unused','PU']]],
-    ['Files',[['NEWDOC','New drawing','Ctrl+N'],['OPEN','Open (DWG, DXF, JSON)','Ctrl+O'],['DWGINFO','DWG files','DWG']]],
-    ['Draw extras',[['TABLE','Table','TB'],['DONUT','Donut','DO'],['RAY','Ray','RAY'],['BOUNDARY','Boundary','BO'],['DIVIDE','Divide','DIV'],['MEASURE','Measure','ME'],['DIMCENTER','Center mark','DCE'],['BREAKATPOINT','Break at point','BREAKATPOINT'],['OVERKILL','Overkill','OVERKILL']]],
-    ['Find',[['FIND','Find, replace','FIND'],['QSELECT','Quick select','QSELECT']]],
-    ['Clipboard',[['COPYCLIP','Copy','Ctrl+C'],['CUTCLIP','Cut','Ctrl+X'],['PASTECLIP','Paste','Ctrl+V']]]],
+    ['Modify',[['MOVE','Move','M'],['ROTATE','Rotate','RO'],['TRIM','Trim','TR'],['ERASE','Erase','E'],['COPY','Copy','CO'],['MIRROR','Mirror','MI'],['FILLET','Fillet','F'],['EXPLODE','Explode','X'],['STRETCH','Stretch','S'],['SCALE','Scale','SC'],['ARRAY','Array','AR'],['OFFSET','Offset','O'],['EXTEND','Extend','EX'],['CHAMFER','Chamfer','CHA'],['BREAK','Break','BR'],['JOIN','Join','J'],['LENGTHEN','Lengthen','LEN'],['PEDIT','Edit polyline','PE'],['ALIGN','Align','AL'],['DRAWORDER','Draw order','DR']]],
+    ['Annotation',[['MTEXT','Text','T'],['DIMLINEAR','Dimension','DLI'],['LEADER','Leader','LE'],['TABLE','Table','TB']]],
+    ['Layers',[['PALLAYERS','Layer Properties','LA'],['LAYISO','Isolate','LAYISO'],['LAYUNISO','Unisolate','LAYUNISO'],['LAYOFF','Off','LAYOFF'],['LAYON','All on','LAYON'],['LAYLCK','Lock','LAYLCK'],['LAYMCUR','Make current','LAYMCUR']]],
+    ['Block',[['INSERT','Insert','I'],['BLOCK','Create','B'],['BEDIT','Edit','BE']]],
+    ['Properties',[['MATCHPROP','Match Properties','MA'],['PALPROPS','Properties','Ctrl+1']]],
+    ['Groups',[['GROUP','Group','G'],['UNGROUP','Ungroup','UNGROUP']]],
+    ['Utilities',[['DIST','Measure','DI'],['AREA','Area','AA'],['QSELECT','Quick select','QSELECT'],['SELECTALL','Select all','Ctrl+A'],['ID','ID point','ID']]],
+    ['Clipboard',[['PASTECLIP','Paste','Ctrl+V'],['COPYCLIP','Copy','Ctrl+C'],['CUTCLIP','Cut','Ctrl+X']]]],
+  Insert:[['Block',[['INSERT','Insert','I'],['BLOCK','Create','B'],['BEDIT','Edit block','BE'],['PALBLOCKS','Blocks palette','BLOCKSPALETTE'],['EXPLODE','Explode','X'],['PURGE','Purge','PU']]],
+    ['Import',[['OPEN','Open DWG/DXF','Ctrl+O'],['DWGINFO','DWG files','DWG']]],
+    ['Draw extras',[['DONUT','Donut','DO'],['RAY','Ray','RAY'],['BOUNDARY','Boundary','BO'],['DIVIDE','Divide','DIV'],['MEASURE','Measure','ME'],['DIMCENTER','Center mark','DCE'],['BREAKATPOINT','Break at point','BREAKATPOINT']]],
+    ['Data',[['TABLE','Table','TB'],['FIND','Find, replace','FIND']]]],
+  Annotate:[['Text',[['MTEXT','Multiline Text','T'],['TEXT','Single line','DT'],['TEXTEDIT','Edit text','ED'],['FIND','Find text','FIND'],['STYLE','Text style','ST']]],
+    ['Dimensions',[['DIMLINEAR','Linear','DLI'],['DIMALIGNED','Aligned','DAL'],['DIMANGULAR','Angular','DAN'],['DIMRADIUS','Radius','DRA'],['DIMDIAMETER','Diameter','DDI'],['DIMCONTINUE','Continue','DCO'],['DIMBASELINE','Baseline','DBA'],['DIMCENTER','Center mark','DCE'],['DIMSTYLE','Dimension style','D']]],
+    ['Leaders',[['LEADER','Leader','LE'],['MLEADERSTYLE','Leader style','MLS']]],
+    ['Tables',[['TABLE','Table','TB']]],
+    ['Markup',[['REVCLOUD','Revision cloud','REVCLOUD']]]],
+  View:[['Navigate',[['EXTENTS','Extents','ZE'],['ZOOM','Window','Z'],['ZOOMPREV','Previous','Z P'],['ZOOMIN','Zoom in','wheel'],['ZOOMOUT','Zoom out','wheel'],['PAN','Pan','P']]],
+    ['Visibility',[['HIDEOBJECTS','Hide objects','HIDE'],['ISOLATEOBJECTS','Isolate objects','ISOLATE'],['UNISOLATEOBJECTS','End isolation','UNISOLATE']]],
+    ['Palettes',[['PALPROPS','Properties','Ctrl+1'],['PALLAYERS','Layers','LA'],['PALBLOCKS','Blocks','BLOCKSPALETTE'],['CMDLINE','Command line','Ctrl+9'],['PALRESET','Reset palettes','drag title bar to move']]],
+    ['Interface',[['MENUBAR','Menu bar','MENUBAR'],['RIBBONMIN','Minimize ribbon','double-click a tab'],['CLEANSCREEN','Clean screen','Ctrl+0']]]],
+  Manage:[['Applications',[['APPLOAD','Load LISP','AP'],['VLISP','LISP console','VLISP']]],
+    ['Cleanup',[['PURGE','Purge','PU'],['OVERKILL','Delete duplicates','OVERKILL'],['RENAME','Rename','REN']]],
+    ['Edit',[['OOPS','Oops','OOPS'],['REVERSE','Reverse','REV'],['SELECTSIMILAR','Select similar','SELECTSIMILAR'],['LIST','List','LI']]],
+    ['Settings',[['OPTIONS','Options','OP'],['DSETTINGS','Drafting settings','DS'],['UNITS','Units','UN']]]],
+  Output:[['Plot',[['PLOT','Plot','Ctrl+P'],['PAGESETUP','Page setup','PAGESETUP']]],
+    ['Export to PDF',[['EXPORTPDF','Export PDF','PDF'],['PUBLISH','Publish all','PUBLISH']]],
+    ['Export',[['EXPDXF','DXF','EXPDXF'],['EXPSVG','SVG','EXPORT'],['SAVEAS','Save As','Ctrl+Shift+S']]]],
   Layout:[['Layout',[['LAYOUTNEW','New layout','LAYOUT N'],['PAGESETUP','Page setup','PAGESETUP'],['LAYOUT','Layout options','LO']]],
     ['Viewports',[['MVIEW','Rectangular','MV'],['MVIEWFIT','Fit to sheet','MV F'],['VPLOCK','Lock / unlock','VPLOCK']]],
-    ['Space',[['MSPACE','Model space','MS'],['PSPACE','Paper space','PS'],['MODELTAB','Model tab','Ctrl+PgUp']]],
-    ['Output',[['PLOT','Plot','Ctrl+P']]]],
-  View:[['Navigate',[['EXTENTS','Extents','ZE'],['ZOOM','Window','Z'],['ZOOMPREV','Previous','Z P'],['ZOOMIN','Zoom in','wheel'],['ZOOMOUT','Zoom out','wheel'],['PAN','Pan','P']]],
-    ['Layer tools',[['LAYISO','Isolate','LAYISO'],['LAYUNISO','Unisolate','LAYUNISO'],['LAYOFF','Layer off','LAYOFF'],['LAYON','All on','LAYON'],['LAYLCK','Lock layer','LAYLCK'],['LAYMCUR','Make current','LAYMCUR']]],
-    ['Settings',[['OPTIONS','Options','OP'],['DSETTINGS','Drafting','DS'],['UNITS','Units','UN']]],
-    ['Palettes',[['PALPROPS','Properties','Ctrl+1'],['PALLAYERS','Layers','LA'],['PALBLOCKS','Blocks','BLOCKSPALETTE'],['CMDLINE','Command line','Ctrl+9'],['PALRESET','Reset palettes','drag title bar to move']]],
-    ['Selection',[['SELECTALL','Select all','Ctrl+A'],['SELECTSIMILAR','Similar','SELECTSIMILAR']]],
-    ['Output',[['PLOT','Plot','Ctrl+P'],['EXPORTPDF','Export PDF','PDF'],['PUBLISH','All layouts PDF','PUBLISH'],['EXPDXF','Export DXF','Ctrl+Shift+S'],['EXPSVG','Export SVG','EXPORT'],['EXPJSON','Save','Ctrl+S']]],
-    ['History',[['UNDO','Undo','Ctrl+Z'],['REDO','Redo','Ctrl+Y'],['HELP','Shortcuts','F1']]]]
-};
-let curTab='Home';
+    ['Space',[['MSPACE','Model space','MS'],['PSPACE','Paper space','PS'],['MODELTAB','Model tab','Ctrl+PgUp']]]]
+};let curTab='Home';
+const BIG=new Set(['LINE','PLINE','CIRCLE','ARC','MTEXT','DIMLINEAR','PALLAYERS','INSERT','MATCHPROP','GROUP','DIST','PASTECLIP','OPEN','TABLE','EXTENTS','HIDEOBJECTS','APPLOAD','PURGE','OPTIONS','PLOT','EXPORTPDF','LAYOUTNEW','MVIEW','MENUBAR']);
+
+/* ---------- application menu ---------- */
+const AM=[['NEWDOC','New','Ctrl+N'],['OPEN','Open…','Ctrl+O'],['SAVE','Save','Ctrl+S'],['SAVEAS','Save As…','Ctrl+Shift+S'],['EXPORTPDF','Export PDF',''],['EXPDXF','Export DXF',''],['EXPSVG','Export SVG',''],['PLOT','Print / Plot…','Ctrl+P'],['PUBLISH','Publish all layouts',''],['UNITS','Drawing units',''],['PURGE','Purge',''],['CLOSE','Close','Ctrl+F4'],['CLOSEALL','Close all',''],['ABOUT','About Draftline 2D','']];
+function amRun(c){$('#appm').hidden=true;if(c==='START'){openStart();return}if(C[c])run(c);else{if(cmd)cancel(true);immediate(c)}}
+function openAppMenu(){const m=$('#appm');if(!m.hidden){m.hidden=true;return}
+  $('#amCmds').innerHTML=AM.map(([c,l,k])=>`<button data-am="${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[c]||''}</svg><span>${l}</span><small>${k}</small></button>`).join('');
+  stashDoc();$('#amDocs').innerHTML=DOCS.map((d,i)=>`<button data-amd="${i}" class="${i===DCUR?'on':''}"><b>${esc(d.S.name)}${d.dirty?' *':''}</b><small>${d.fh?esc(d.fh.name):'not saved to a file yet'}</small></button>`).join('');
+  const r=$('#bHome').getBoundingClientRect();m.style.left=r.left+'px';m.style.top=r.bottom+2+'px';m.hidden=false}
+$('#appm').addEventListener('click',ev=>{const b=ev.target.closest('[data-am]');if(b){amRun(b.dataset.am);return}const d=ev.target.closest('[data-amd]');if(d){$('#appm').hidden=true;switchDoc(+d.dataset.amd)}});
+document.addEventListener('pointerdown',ev=>{const m=$('#appm');if(!m.hidden&&!m.contains(ev.target)&&!ev.target.closest('#bHome'))m.hidden=true},true);
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#appm').hidden){$('#appm').hidden=true;ev.stopImmediatePropagation()}},true);
+$('#vbox').addEventListener('pointerdown',ev=>ev.stopPropagation());
+$('#vbox').addEventListener('click',ev=>{if(ev.target.closest('button'))zoomExt()});
+$('#vpc').addEventListener('pointerdown',ev=>ev.stopPropagation());
+$('#vpc').addEventListener('click',ev=>{const b=ev.target.closest('[data-vpc]');if(!b)return;const r=b.getBoundingClientRect(),ck=v=>v?'✓ ':'   ',k=b.dataset.vpc;
+  const M={m:[[ck(OPT.navbar)+'Navigation bar and view box',()=>{OPT.navbar=!OPT.navbar;saveOpt();applyOpt()}],[ck(document.body.classList.contains('clean'))+'Clean screen (Ctrl+0)',()=>document.body.classList.toggle('clean')],[ck(OPT.menubar)+'Menu bar',()=>immediate('MENUBAR')],['Zoom extents',zoomExt],['Zoom previous',()=>immediate('ZOOMPREV')]],
+    v:[['✓ Top (plan view)',zoomExt],['Zoom extents',zoomExt],['Zoom window',()=>goCmd('ZOOM')],['Zoom previous',()=>immediate('ZOOMPREV')],['Pan',()=>goCmd('PAN')]],
+    s:[['✓ 2D Wireframe',()=>{}],[ck(T.lwt)+'Show lineweights',()=>tog('lwt')],[ck(T.grid)+'Grid',()=>tog('grid')],['Background colour…',()=>optionsDialog('display')]]}[k];
+  showCtx(r.left,r.bottom+2,M)});
 function renderRibbon(){
   $('#tabs').innerHTML=Object.keys(TABS).map(t=>`<button class="tab ${t===curTab?'on':''}" data-tab="${t}">${t}</button>`).join('');
-  $('#ribbon').innerHTML=TABS[curTab].map(([g,bs])=>`<div class="grp"><div class="bt">${bs.map(([c,l,k])=>`<button class="tb" data-c="${c}" title="${l} (${k})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${IC[c]||''}</svg><span>${l}</span>${FLY[c]?`<i data-fly="${c}" title="${l} options">▾</i>`:''}</button>`).join('')}</div><h3>${g}</h3></div>`).join('');
+  const btn=([c,l,k],big)=>`<button class="tb${big?' big':''}" data-c="${c}" title="${l} (${k})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${big?1.4:1.6}" stroke-linecap="round" stroke-linejoin="round">${IC[c]||''}</svg><span>${l}</span>${FLY[c]?`<i data-fly="${c}" title="${l} options">▾</i>`:''}</button>`;
+  $('#ribbon').innerHTML=TABS[curTab].map(([g,bs])=>{const B=bs.filter(b=>BIG.has(b[0])),R=bs.filter(b=>!BIG.has(b[0]));return`<div class="grp"><div class="bt">${B.map(b=>btn(b,1)).join('')}${R.length?`<div class="sm">${R.map(b=>btn(b)).join('')}</div>`:''}</div><h3>${g}</h3></div>`}).join('');
   setPrompt();
 }
-$('#tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b){curTab=b.dataset.tab;renderRibbon()}});
+$('#tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b){curTab=b.dataset.tab;document.body.classList.remove('ribpop');renderRibbon();if(document.body.classList.contains('ribmin'))document.body.classList.add('ribpop')}});
+$('#tabs').addEventListener('dblclick',ev=>{if(ev.target.closest('[data-tab]')){document.body.classList.toggle('ribmin');document.body.classList.remove('ribpop')}});
+$('#ribbon').addEventListener('click',()=>document.body.classList.remove('ribpop'));
 $('#ribbon').addEventListener('click',ev=>{const b=ev.target.closest('.tb');if(!b)return;const c=b.dataset.c,fl=ev.target.closest('[data-fly]');if(fl){const q=b.getBoundingClientRect();showCtx(q.left,q.bottom+2,FLY[c].map(([l,a,n])=>[l,()=>{run(n||c,a);ci.focus()}]));return}if(C[c])run(c);else{if(cmd)cancel(true);immediate(c)}if(matchMedia('(any-pointer:fine)').matches&&!IPE&&$('#fpanel').hidden&&$('#modal').hidden)ci.focus()});
 
 /* ---------- modal ---------- */
 let modalOk=null,modalCancelFn=null;
 function showModal({title,text='',area,edit,img,html,ok,cancel,dl}){
-  {const D=$('#mdl');D.hidden=!dl;if(dl){D.textContent=dl.label;D.onclick=dl.fn}$('#mhtml').onclick=$('#mhtml').onchange=null;document.querySelector('.mbox').style.transform=''}
+  {const D=$('#mdl');D.hidden=!dl;D.classList.toggle('pri',!(dl&&dl.plain));$('#mok').style.order=ok&&ok.first?'-1':'';if(dl){D.textContent=dl.label;D.onclick=dl.fn}$('#mhtml').onclick=$('#mhtml').onchange=null;document.querySelector('.mbox').style.transform=''}
   $('#mt').textContent=title;$('#mp').textContent=text;$('#mhtml').innerHTML=html||'';const mx=$('#mx');mx.hidden=area==null&&edit==null;mx.readOnly=edit==null;mx.value=edit??area??'';mx.style.height=edit!=null?'150px':'240px';
   $('#mcopy').hidden=area==null;$('#mimg').hidden=!img;if(img)$('#mimg').src=img;$('#mok').hidden=!ok;if(ok){$('#mok').textContent=ok.label;modalOk=ok.fn}else modalOk=null;modalCancelFn=cancel||null;$('#mclose').textContent=ok?'Cancel':'Close';$('#modal').hidden=false;
   if(edit!=null)setTimeout(()=>{mx.focus();mx.select()},0)}
@@ -1561,11 +1686,11 @@ $('#mcopy').onclick=async()=>{const b=$('#mcopy');try{await navigator.clipboard.
 function openEditor(title,init){showModal({title,text:'Enter makes a new line. Ctrl+Enter or OK places the text.',edit:init,ok:{label:'OK',fn:v=>step(v)},cancel:()=>cancel()})}
 function newDwg(){showModal({title:'Start a new drawing?',text:'The current drawing will be cleared. Ctrl+Z brings it back.',ok:{label:'New drawing',fn:()=>{save();cancel(true);UIS.tab=-1;UIS.ms=null;setS(blank());initLayouts();S.mview={cx:0,cy:0,s:3};sel.clear();bindView();log('New drawing');changed()}}})}
 const KEYS=[['F1','Shortcuts help'],['F2','Expand command history'],['F3','Object snap on/off'],['F7','Grid on/off'],['F8','Ortho on/off'],['F9','Snap on/off'],['F10','Polar tracking'],['F12','Dynamic input'],
-  ['Ctrl+1','Properties palette on/off'],['PR / LA','Open Properties / Layers'],['Drag palette title','Float or dock it'],['Ctrl+9','Command line'],['Ctrl+0','Clean screen'],['Ctrl+Z / Y','Undo / Redo'],['Ctrl+C / X / V','Copy / Cut / Paste'],['Ctrl+A','Select all'],['Ctrl+P','Plot'],['Ctrl+S','Save data'],['Ctrl+Shift+S','Export DXF'],['Ctrl+N / O','New / Open'],
+  ['Ctrl+1','Properties palette on/off'],['PR / LA','Open Properties / Layers'],['Drag palette title','Float or dock it'],['Ctrl+9','Command line'],['Ctrl+0','Clean screen'],['Ctrl+Z / Y','Undo / Redo'],['Ctrl+C / X / V','Copy / Cut / Paste'],['Ctrl+A','Select all'],['Ctrl+P','Plot'],['Ctrl+S','Save'],['Ctrl+Shift+S','Save As'],['Ctrl+F4','Close drawing'],['Ctrl+N / O','New / Open'],
   ['Ctrl+PgUp / PgDn','Previous / next layout tab'],['MS / PS','Model / paper space in a layout'],['MV','Make a viewport'],['Double-click viewport','Work inside it'],
   ['Ctrl+G / B / L','Grid / Snap / Ortho'],['Ctrl+U / F','Polar / Osnap'],['Space, Enter','Enter; repeat last command'],['Right-click','Enter'],['Esc','Cancel'],['Delete','Erase selection'],['Up arrow','Recall last command'],['Wheel / middle-drag','Zoom / pan'],['Double middle-click','Zoom extents'],['Double-click text','Edit text'],['AP (APPLOAD)','Load an AutoLISP .lsp file'],['(expression)','Run AutoLISP in the command line'],['!name','Show a LISP variable'],['VLISP','AutoLISP console']];
 function showKeys(){const al=Object.entries(ALIAS).filter(([k,v])=>k!==v&&k.length<=4&&k!=='?').sort((a,b)=>a[0].localeCompare(b[0]));
-  showModal({title:'AutoCAD-style shortcuts',text:'Type an alias on the command line and press Space or Enter.',html:`<div class="keys">${KEYS.map(([k,d])=>`<div><b>${esc(k)}</b><span>${esc(d)}</span></div>`).join('')}</div><h3 style="margin:14px 0 6px;font-size:15px">Command aliases</h3><div class="keys">${al.map(([k,v])=>`<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div>`})}
+  showModal({title:'Keyboard shortcuts',text:'Type an alias on the command line and press Space or Enter.',html:`<div class="keys">${KEYS.map(([k,d])=>`<div><b>${esc(k)}</b><span>${esc(d)}</span></div>`).join('')}</div><h3 style="margin:14px 0 6px;font-size:15px">Command aliases</h3><div class="keys">${al.map(([k,v])=>`<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div>`})}
 $('#bNew').onclick=()=>newDoc();$('#bKeys').onclick=showKeys;
 
 /* ---------- plot & export ---------- */
@@ -1634,7 +1759,51 @@ async function dwgToDxf(f){let lib;try{lib=await dwgLib()}catch(e){throw new Err
   return new TextDecoder('utf-8').decode(out)}
 function dwgInfo(file){showModal({title:'DWG files',text:'Open reads .dwg files (AutoCAD R13 to 2018 and newer) with the open-source LibreDWG reader. The reader is about 8 MB and downloads the first time you open a DWG. Lines, arcs, circles, polylines, text, blocks, hatches and dimensions come in; rare objects may be skipped.',
   html:`<div class="keys" style="grid-template-columns:1fr"><div><b>Open a DWG</b><span>Ctrl+O or Open, then pick the .dwg file.</span></div><div><b>Get a DWG out</b><span>Export DXF here (Download .zip), unzip, open the .dxf in AutoCAD and SAVEAS → DWG.</span></div><div><b>License</b><span>LibreDWG is free software under the GNU GPL version 3.</span></div></div>`})}
-function plotDialog(){const L=curL();if(cmd)cancel(true);
+/* ---------- Plot dialog: printer, paper, plot area, scale, style, orientation, preview ---------- */
+const PSCALES=[['Fit to paper',0],['1:1',1],['1:2',2],['1:5',5],['1:10',10],['1:20',20],['1:25',25],['1:50',50],['1:100',100],['1:200',200],['1:250',250],['1:500',500],['1:1000',1000],['2:1',.5],['5:1',.2],['10:1',.1]];
+function plotSt(){const d={dev:'printer',paper:'ISO A3',land:true,area:'extents',win:null,scale:0,mono:true,dpi:200};S.plot={...d,...(S.plot||{})};return S.plot}
+function modelGeom(st){const[pw,ph]=paperWH({paper:st.paper,land:st.land});let b;
+  if(st.area==='display'){const a=S2W(0,0),c=S2W(W,H);b={x0:Math.min(a.x,c.x),y0:Math.min(a.y,c.y),x1:Math.max(a.x,c.x),y1:Math.max(a.y,c.y)}}
+  else if(st.area==='window'&&st.win)b=st.win;else b=extents(S.model.filter(visible));
+  if(!b)return null;const bw=Math.max(b.x1-b.x0,1e-6),bh=Math.max(b.y1-b.y0,1e-6),s=st.scale?1/st.scale:Math.min((pw-10)/bw,(ph-10)/bh);
+  return{pw,ph,cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,s,b}}
+function rasterModel(g,mono,dpi){const k=Math.min(dpi/25.4,7000/Math.max(g.pw,g.ph)),Wp=Math.round(g.pw*k),Hp=Math.round(g.ph*k),off=document.createElement('canvas');off.width=Wp;off.height=Hp;const sv={ctx,W,H,V,dpr,sel,hover};
+  ctx=off.getContext('2d');W=Wp;H=Hp;dpr=1;sel=new Set();hover=null;MONO=mono;PLOTTING=true;PLOTK=k;ctx.lineCap='round';ctx.lineJoin='round';
+  try{V={cx:g.cx,cy:g.cy,s:g.s*k};ctx.fillStyle='#fff';ctx.fillRect(0,0,Wp,Hp);PAPER=true;drawList(S.model)}finally{PAPER=false;MONO=false;PLOTTING=false;ctx=sv.ctx;W=sv.W;H=sv.H;V=sv.V;dpr=sv.dpr;sel=sv.sel;hover=sv.hover}
+  render();return off.toDataURL('image/png')}
+function rasterLayout(L,mono,dpi){const[pw,ph]=paperWH(L),k=Math.min(dpi/25.4,7000/Math.max(pw,ph)),Wp=Math.round(pw*k),Hp=Math.round(ph*k),off=document.createElement('canvas');off.width=Wp;off.height=Hp;const sv={ctx,W,H,V,dpr,sel,hover};
+  ctx=off.getContext('2d');W=Wp;H=Hp;dpr=1;sel=new Set();hover=null;MONO=mono;PLOTTING=true;PLOTK=k;ctx.lineCap='round';ctx.lineJoin='round';
+  try{drawLayout(L,{cx:pw/2,cy:ph/2,s:k},true)}finally{MONO=false;PLOTTING=false;ctx=sv.ctx;W=sv.W;H=sv.H;V=sv.V;dpr=sv.dpr;sel=sv.sel;hover=sv.hover}
+  render();return off.toDataURL('image/png')}
+function printImages(imgs){const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);
+  const{pw,ph}=imgs[0];fr.srcdoc=`<!doctype html><title>${esc(S.name)}</title><style>@page{size:${pw}mm ${ph}mm;margin:0}html,body{margin:0}img{width:${pw}mm;height:${ph}mm;display:block;page-break-after:always}</style>${imgs.map(i=>`<img src="${i.url}">`).join('')}`;
+  fr.onload=()=>{setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print();log('Sent to the printer. Choose the printer and copies in the print window.')}catch(e){log('Printing is not available in this view. Plot to PDF and print that.')}setTimeout(()=>fr.remove(),60000)},150)}}
+function doPlot(st,preview){const L=curL(),mono=st.mono;
+  if(L){const Ls=st.all?S.layouts:[L];
+    if(preview){showModal({title:`Plot preview: ${L.name}`,text:`${L.paper}, scale 1:1, ${mono?'monochrome':'colour'}.`,img:rasterLayout(L,mono,110),ok:{label:'Plot',fn:()=>doPlot(st)},cancel:()=>plotDialog()});return}
+    if(st.dev==='pdf'){exportPdf(st.all?'all':'cur',mono);return}
+    const imgs=Ls.map(l=>{const[pw,ph]=paperWH(l);return{pw,ph,url:rasterLayout(l,mono,st.dpi)}});
+    if(st.dev==='png'){saveFile(fname('.png'),durlBlob(imgs[0].url));return}printImages(imgs);return}
+  const g=modelGeom(st);if(!g){log('Nothing to plot.');return}
+  if(preview){showModal({title:'Plot preview',text:`${st.paper} ${st.land?'landscape':'portrait'}, ${st.scale?PSCALES.find(x=>x[1]===st.scale)[0]:'fit to paper (1:'+fmt(1/g.s,2)+')'}, ${mono?'monochrome':'colour'}.`,img:rasterModel(g,mono,110),ok:{label:'Plot',fn:()=>doPlot(st)},cancel:()=>plotDialog()});return}
+  if(st.dev==='pdf'){const bytes=buildPdf([{w:g.pw*PTK,h:g.ph*PTK,ops:`1 J 1 j\nq 0 0 ${pn(g.pw*PTK)} ${pn(g.ph*PTK)} re W n\n`+pdfEmit(S.model,p=>P(g.pw/2+(p.x-g.cx)*g.s,g.ph/2+(p.y-g.cy)*g.s),g.s,{mono})+'Q\n'}]);log(`PDF ready, ${Math.max(1,Math.round(bytes.length/1024))} KB`);saveFile(fname('.pdf'),new Blob([bytes],{type:'application/pdf'}));return}
+  const url=rasterModel(g,mono,st.dpi);if(st.dev==='png'){saveFile(fname('.png'),durlBlob(url));return}printImages([{pw:g.pw,ph:g.ph,url}])}
+C.PLOTWINDOW=function*(){const a=yield Q('pt','Specify first corner of the plot window');if(!isPt(a))return plotDialog();const b=yield Q('pt','Specify opposite corner',{base:a});if(!isPt(b))return plotDialog();
+  const st=plotSt();st.area='window';st.win={x0:Math.min(a.x,b.x),y0:Math.min(a.y,b.y),x1:Math.max(a.x,b.x),y1:Math.max(a.y,b.y)};plotDialog()};
+function plotDialog(){const L=curL();if(cmd)cancel(true);const st=plotSt();const o=(v,l,c)=>`<option value="${v}" ${c?'selected':''}>${l}</option>`;
+  const read=()=>{const g=id=>$('#'+id);st.dev=g('pdV').value;st.mono=g('pdM').value==='1';st.dpi=+g('pdD').value;if(L)st.all=g('pdA').value==='all';else{st.paper=g('pdP').value;st.land=g('pdO').value==='1';st.area=g('pdW').value;st.scale=+g('pdS').value}persist()};
+  showModal({title:`Plot - ${L?L.name:'Model'}`,text:'',
+    html:`<div class="plotd"><fieldset><legend>Printer/plotter</legend><label>Name<select id="pdV">${o('printer','System printer (Windows print dialog)',st.dev==='printer')}${o('pdf','Draftline PDF (vector file)',st.dev==='pdf')}${o('png','Draftline PNG (image file)',st.dev==='png')}</select></label></fieldset>
+      <fieldset><legend>Paper size</legend>${L?`<p class="pdinfo">${esc(L.paper)} ${L.land?'landscape':'portrait'} (set in Page Setup)</p>`:`<select id="pdP">${Object.keys(PAPERS).map(k=>o(esc(k),esc(k),k===st.paper)).join('')}</select>`}</fieldset>
+      <fieldset><legend>Plot area</legend>${L?`<label>What to plot<select id="pdA">${o('cur','Layout',!st.all)}${o('all','All layouts',st.all)}</select></label>`:`<label>What to plot<select id="pdW">${o('extents','Extents',st.area==='extents')}${o('display','Display',st.area==='display')}${o('window','Window',st.area==='window')}</select></label><button type="button" class="fb" id="pdWin">Window &lt;</button>`}</fieldset>
+      <fieldset><legend>Plot scale</legend>${L?'<p class="pdinfo">1:1 (viewports carry their own scale)</p>':`<select id="pdS">${PSCALES.map(([l,v])=>o(v,l,v===st.scale)).join('')}</select><p class="pdinfo">1 mm on paper = n drawing units</p>`}</fieldset>
+      <fieldset><legend>Plot offset</legend><p class="pdinfo">✓ Center the plot</p></fieldset>
+      <fieldset><legend>Plot style table (pen assignments)</legend><select id="pdM">${o(1,'monochrome.ctb',st.mono)}${o(0,'None (colours as displayed)',!st.mono)}</select></fieldset>
+      <fieldset><legend>Quality</legend><select id="pdD">${[100,150,200,300,400].map(d=>o(d,d+' dpi',d===st.dpi)).join('')}</select></fieldset>
+      ${L?'':`<fieldset><legend>Drawing orientation</legend><select id="pdO">${o(0,'Portrait',!st.land)}${o(1,'Landscape',st.land)}</select></fieldset>`}</div>`,
+    ok:{label:'OK',fn:()=>{read();doPlot(st)}},dl:{label:'Preview…',plain:true,fn:()=>{read();closeModal();doPlot(st,true)}}});
+  const wb=$('#pdWin');if(wb)wb.onclick=()=>{read();closeModal();run('PLOTWINDOW')}}
+function plotDialogOld(){const L=curL();if(cmd)cancel(true);
   showModal({title:'Plot / Export',text:L?`Layout "${L.name}" on ${L.paper} ${L.land?'landscape':'portrait'}, 1:1 to the sheet.`:'Model space, fitted to the chosen sheet.',
     html:`<div class="pform"><label>Output<select id="plO"><option value="pdf">PDF file (vector)</option><option value="png">PNG image</option></select></label>
       ${L?`<label>What to plot<select id="plW"><option value="cur">This layout</option><option value="all">All layouts (one PDF, many pages)</option></select></label>`:`<label>Paper size<select id="plP">${Object.keys(PAPERS).map(k=>`<option ${k==='ISO A3'?'selected':''}>${esc(k)}</option>`).join('')}</select></label><label>Orientation<select id="plL"><option value="1">Landscape</option><option value="0">Portrait</option></select></label>`}
@@ -1775,7 +1944,7 @@ function expDxf(){const t=toDXF();showModal({title:'Export DXF (R12)',text:`${S.
 function expSvg(){const t=toSVG();showModal({title:'Export SVG',text:'One drawing unit is one millimetre.',area:t,dl:{label:'Download .svg',fn:()=>saveFile(fname('.svg'),t)}})}
 function expJson(){const t=JSON.stringify(S);showModal({title:'Save drawing',text:`Saves the whole drawing (model, layouts, blocks, layers) as ${fname('.json')}. Open it again with Open. Drawings are also kept automatically in this browser.`,area:t,dl:{label:'Download .json',fn:()=>saveFile(fname('.json'),t)}})}
 const hb=document.createElement('button');hb.id='bDxf0';hb.hidden=true;hb.onclick=expDxf;document.body.appendChild(hb);
-$('#bSave').onclick=expJson;$('#bPlot').onclick=plotDialog;
+$('#bSave').onclick=()=>qsave();$('#fopen').parentElement.addEventListener('click',ev=>{if(ev.target.id==='fopen')return;if(canPick()&&window.showOpenFilePicker){ev.preventDefault();openPicker()}});$('#bPlot').onclick=plotDialog;
 $('#fopen').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;if(/\.dwg$/i.test(f.name)){dwgInfo(f.name);return}const txt=await f.text();
   try{if(/\.dxf$/i.test(f.name)){const r=fromDXF(txt);save();const nb=blank();nb.name=f.name.replace(/\.dxf$/i,'');dxfLayers(nb,r);nb.blocks=r.blocks;cancel(true);UIS.tab=-1;UIS.ms=null;setS(nb);r.ents.forEach(addE);initLayouts();log(`Opened ${f.name}: ${r.ents.length} objects, ${Object.keys(r.blocks).length} blocks`)}
     else{const d=JSON.parse(txt);if(!(d.ents||d.model)||!d.layers)throw new Error('Not a Draftline drawing');save();cancel(true);UIS.tab=-1;UIS.ms=null;setS(Object.assign(blank(),d));initLayouts();log(`Opened ${f.name}`)}
@@ -1893,26 +2062,52 @@ $('#beSave').onclick=()=>closeBedit(true);$('#beDiscard').onclick=()=>closeBedit
 
 /* ---------- multiple drawings (file tabs) ---------- */
 let DOCS=[],DCUR=0,docSeq=1;
-function stashDoc(){if(DCUR>=0&&DOCS[DCUR])DOCS[DCUR]={S,undo:undoS,redo:redoS,U:{tab:UIS.tab,ms:UIS.ms}}}
-function loadDoc(i){const d=DOCS[i];DCUR=i;UIS.bedit=null;$('#bebar').hidden=true;UIS.tab=d.U?d.U.tab:-1;UIS.ms=d.U?d.U.ms:null;setS(d.S);S.layers.forEach(l=>{if(l.lw==null)l.lw=.25});Object.values(S.blocks).forEach(b=>b.ents.forEach(e=>delete e.id));initLayouts();
+function stashDoc(){if(DCUR>=0&&DOCS[DCUR])DOCS[DCUR]={S,undo:undoS,redo:redoS,U:{tab:UIS.tab,ms:UIS.ms},dirty:DIRTY,fh:FH}}
+function loadDoc(i){const d=DOCS[i];DCUR=i;HID.clear();DIRTY=!!d.dirty;FH=d.fh&&d.fh.createWritable?d.fh:null;UIS.bedit=null;$('#bebar').hidden=true;UIS.tab=d.U?d.U.tab:-1;UIS.ms=d.U?d.U.ms:null;setS(d.S);S.layers.forEach(l=>{if(l.lw==null)l.lw=.25});Object.values(S.blocks).forEach(b=>b.ents.forEach(e=>delete e.id));initLayouts();
   undoS=d.undo||[];redoS=d.redo||[];sel.clear();box=null;hover=null;zoomHist=[];bindView();stashDoc();changed()}
 function switchDoc(i){if(i===DCUR||!DOCS[i])return;if(UIS.bedit)closeBedit(true);if(cmd)cancel(true);stashDoc();loadDoc(i);log(`Drawing: ${S.name}`)}
 function openAsDoc(o){if(UIS.bedit)closeBedit(true);if(cmd)cancel(true);stashDoc();DOCS.push({S:o,U:{tab:-1,ms:null},undo:[],redo:[]});loadDoc(DOCS.length-1)}
 function newDoc(){openAsDoc(blank());S.name='Drawing'+(++docSeq);S.mview={cx:0,cy:0,s:3};bindView();log(`New drawing: ${S.name}`);changed()}
-function closeDoc(i){const d=i===DCUR?{S,undo:undoS}:DOCS[i];if(!d)return;
+function closeDoc(i,then){if(i!==DCUR&&!DOCS[i])return;const dirty=i===DCUR?DIRTY:!!DOCS[i].dirty;
+  if(dirty){if(i!==DCUR){switchDoc(i);i=DCUR}const name=S.name;
+    showModal({title:'Draftline 2D',text:`Save changes to ${name}?`,ok:{label:'Yes',first:true,fn:async()=>{if(await qsave())closeDoc(DCUR,then)}},dl:{label:'No',plain:true,fn:()=>{closeModal();DIRTY=false;closeDoc(DCUR,then)}}});return}
   const doIt=()=>{if(UIS.bedit)closeBedit(true);if(cmd)cancel(true);stashDoc();DOCS.splice(i,1);if(!DOCS.length){DCUR=-1;DOCS=[{S:blank(),U:{tab:-1,ms:null},undo:[],redo:[]}];loadDoc(0);S.name='Drawing'+(++docSeq);S.mview={cx:0,cy:0,s:3};bindView();changed();return}
     const ni=i<DCUR?DCUR-1:i===DCUR?Math.min(i,DOCS.length-1):DCUR;DCUR=-1;loadDoc(ni)};
-  if((d.undo||[]).length)showModal({title:`Close "${d.S.name}"?`,text:'Changes since it was opened are lost unless you saved or downloaded it (Save, Plot or Export).',ok:{label:'Close drawing',fn:doIt}});else doIt()}
-function renderFTabs(){const el=$('#ftabs');if(!el||!DOCS.length)return;el.innerHTML=DOCS.map((d,i)=>{const s=i===DCUR?S:d.S,dirty=(i===DCUR?undoS:d.undo||[]).length>0;return`<span class="ft ${i===DCUR?'on':''}" data-d="${i}" title="${esc(s.name)}"><span class="ftn">${esc(s.name)}${dirty?' *':''}</span><button class="ftx" data-dx="${i}" title="Close drawing" aria-label="Close ${esc(s.name)}">×</button></span>`}).join('')+`<button class="ft add" data-d="new" title="New drawing (Ctrl+N)">+</button>`}
-$('#ftabs').addEventListener('click',ev=>{const x=ev.target.closest('[data-dx]');if(x){ev.stopPropagation();closeDoc(+x.dataset.dx);return}const t=ev.target.closest('[data-d]');if(!t)return;if(t.dataset.d==='new')newDoc();else switchDoc(+t.dataset.d)});
-$('#ftabs').addEventListener('auxclick',ev=>{const t=ev.target.closest('[data-d]');if(ev.button===1&&t&&t.dataset.d!=='new')closeDoc(+t.dataset.d)});
+  doIt();then&&then()}
+function closeAll(){let k=DOCS.length;const next=()=>{if(k-->0)closeDoc(DCUR,next)};next()}
+
+/* ---------- Save, Save As (one file per drawing, like other CAD programs) ---------- */
+const canPick=()=>!DL&&!!window.showSaveFilePicker;
+const kindOf=n=>/\.dxf$/i.test(n)?'dxf':'json';
+const docText=k=>k==='dxf'?toDXF():JSON.stringify(S);
+function markSaved(n){DIRTY=false;stashDoc();renderFTabs();log(`Saved ${n}`+(kindOf(n)==='dxf'?' (DXF R12: blocks, dimensions and hatches are written as plain geometry)':''))}
+async function writeTo(h){const w=await h.createWritable();await w.write(new Blob([docText(kindOf(h.name))]));await w.close()}
+async function saveAs(){
+  if(canPick()){try{const h=await window.showSaveFilePicker({suggestedName:fname('.json'),types:[{description:'Draftline drawing, full detail (*.json)',accept:{'application/json':['.json']}},{description:'DXF R12 for other CAD programs (*.dxf)',accept:{'application/dxf':['.dxf']}}]});
+      await writeTo(h);FH=h;const nm=h.name.replace(/\.(json|dxf)$/i,'');if(nm&&nm!==S.name){S.name=nm;$('#dname').value=nm}markSaved(h.name);persist();return true}
+    catch(e){if(e&&e.name==='AbortError'){log('Save cancelled.');return false}log('Could not save: '+(e&&e.message||e));return false}}
+  return new Promise(res=>showModal({title:'Save drawing as',text:'A Draftline drawing (.json) keeps everything. DXF R12 opens in other CAD programs, with blocks, dimensions and hatches written as plain geometry.',
+    ok:{label:'Save as .json',first:true,fn:async()=>{const n=fname('.json'),ok=await saveFile(n,docText('json'));if(ok)markSaved(n);res(ok)}},
+    dl:{label:'Save as .dxf',plain:true,fn:async()=>{closeModal();const n=fname('.dxf'),ok=DL?await saveFile(fname('_dxf.zip'),makeZip([{name:n,data:docText('dxf')}])):await saveFile(n,docText('dxf'));if(ok)markSaved(n);res(ok)}},cancel:()=>res(false)}))}
+async function qsave(){if(!FH||!canPick())return saveAs();
+  try{if(FH.queryPermission&&await FH.queryPermission({mode:'readwrite'})!=='granted'&&await FH.requestPermission({mode:'readwrite'})!=='granted')return saveAs();await writeTo(FH);markSaved(FH.name);return true}
+  catch(e){log(`Could not save to ${FH.name}: ${e&&e.message||e}`);return saveAs()}}
+async function openPicker(){if(!canPick()||!window.showOpenFilePicker){$('#fopen').click();return}
+  try{const hs=await window.showOpenFilePicker({multiple:true,types:[{description:'Drawings (*.dwg, *.dxf, *.json)',accept:{'application/octet-stream':['.dwg','.dxf','.json']}},{description:'AutoLISP (*.lsp)',accept:{'text/plain':['.lsp']}}]});
+    await openFiles(await Promise.all(hs.map(h=>h.getFile())),hs)}catch(e){if(!e||e.name!=='AbortError')log('Could not open: '+(e&&e.message||e))}}
+addEventListener('beforeunload',ev=>{if(!OPT.autosave&&(DIRTY||DOCS.some(d=>d.dirty))){ev.preventDefault();ev.returnValue=''}});
+function renderFTabs(){const el=$('#ftabs');if(!el||!DOCS.length)return;el.innerHTML=DOCS.map((d,i)=>{const s=i===DCUR?S:d.S,dirty=i===DCUR?DIRTY:!!d.dirty;return`<span class="ft ${i===DCUR?'on':''}" data-d="${i}" title="${esc(s.name)}"><span class="ftn">${esc(s.name)}${dirty?' *':''}</span><button class="ftx" data-dx="${i}" title="Close drawing" aria-label="Close ${esc(s.name)}">×</button></span>`}).join('')+`<button class="ft add" data-d="new" title="New drawing (Ctrl+N)">+</button>`;el.insertAdjacentHTML('afterbegin',`<button class="ft start" data-d="start" title="Start page">Start</button>`)}
+$('#ftabs').addEventListener('click',ev=>{const x=ev.target.closest('[data-dx]');if(x){ev.stopPropagation();closeDoc(+x.dataset.dx);return}const t=ev.target.closest('[data-d]');if(!t)return;if(t.dataset.d==='new')newDoc();else if(t.dataset.d==='start')openStart();else switchDoc(+t.dataset.d)});
+$('#ftabs').addEventListener('auxclick',ev=>{const t=ev.target.closest('[data-d]');if(ev.button===1&&t&&t.dataset.d!=='new'&&t.dataset.d!=='start')closeDoc(+t.dataset.d)});
 function docsState(){return{docs:DOCS.map((d,i)=>i===DCUR?{S,U:{tab:UIS.tab,ms:UIS.ms}}:{S:d.S,U:d.U}),cur:DCUR,T}}
-$('#fopen').onchange=async ev=>{const files=[...ev.target.files];ev.target.value='';
+$('#fopen').onchange=async ev=>{const files=[...ev.target.files];ev.target.value='';openFiles(files)};
+async function openFiles(files,hs=[]){
   const lsps=files.filter(f=>/\.lsp$/i.test(f.name));if(lsps.length)loadLispFiles(lsps);
   for(const f of files.filter(f=>!/\.lsp$/i.test(f.name))){try{const isDwg=/\.dwg$/i.test(f.name),txt=isDwg?await dwgToDxf(f):await f.text();
     if(isDwg||/\.dxf$/i.test(f.name)){const r=fromDXF(txt),o=blank();o.name=f.name.replace(/\.(dxf|dwg)$/i,'');dxfLayers(o,r);o.blocks=r.blocks;openAsDoc(o);r.ents.forEach(addE);const sk=Object.entries(r.skipped||{});log(`Opened ${f.name}: ${r.ents.length} objects, ${Object.keys(r.blocks).length} blocks`+(sk.length?`. Not shown: ${sk.map(([k,v])=>v+' '+k).join(', ')}`:''))}
     else{const d=JSON.parse(txt);if(!(d.ents||d.model)||!d.layers)throw new Error('Not a Draftline drawing');openAsDoc(Object.assign(blank(),d));log(`Opened ${f.name}`)}
-    S.mview={cx:0,cy:0,s:3};bindView();changed();zoomExt()}catch(err){log(`Could not open ${f.name}: ${err.message}`)}}};
+    {const h=hs[files.indexOf(f)];FH=h&&!isDwg?h:null;if(isDwg)log('DWG files open read-only here. Save writes a Draftline drawing (.json) or a DXF.');stashDoc()}
+    S.mview={cx:0,cy:0,s:3};bindView();changed();zoomExt()}catch(err){log(`Could not open ${f.name}: ${err.message}`)}}}
 
 /* ---------- options and styles dialogs ---------- */
 const oRow=(l,inner,hint)=>`<label>${l}${inner}</label>${hint?`<p>${hint}</p>`:''}`;
@@ -1933,7 +2128,7 @@ function optBody(){const t=optTab,B={
   user:()=>oRow('Right-click',oSel('o','rclick',OPT.rclick,[['enter','Enter, or repeat last command'],['none','Does nothing']]))+oRow('Double-click to edit',oChk('o','dblEdit',OPT.dblEdit))+oRow('Dynamic input (F12)',oChk('t','dyn',T.dyn))+oRow('Command history fades after (s)',oNum('o','histFade',OPT.histFade,0,120,1),'0 keeps it on screen.')+oRow('Autosave in this browser',oChk('o','autosave',OPT.autosave)),
   units:()=>oRow('Unit label',oSel('s','unitName',S.unitName,['mm','cm','m','in','ft'].map(u=>[u,u])),'A label only. It does not rescale the drawing.')+oRow('Length precision',oSel('s','prec',S.prec,precs(6),1))+oRow('Angle precision',oSel('s','aprec',S.aprec,precs(4,'°'),1))};
   return`<div class="otabs">${Object.entries(OTABS).map(([k,l])=>`<button class="otab ${k===t?'on':''}" data-ot="${k}">${l}</button>`).join('')}</div><div class="pform wide">${B[t]()}</div><div class="sbtns" style="margin-top:14px"><button class="fb" data-act="reset">Reset options</button></div>`}
-function applyOpt(){$('#navbar').hidden=!OPT.navbar;req()}
+function applyOpt(){$('#navbar').hidden=$('#vbox').hidden=!OPT.navbar;req()}
 function readIn(t){if(t.type==='checkbox')return t.checked;if(t.type==='number'||t.hasAttribute('data-num')){let v=parseFloat(t.value);if(!isFinite(v))return null;if(t.min!==''&&t.min!=null)v=Math.max(+t.min,v);if(t.max!==''&&t.max!=null)v=Math.min(+t.max,v);t.value=v;return v}return t.value}
 function optionsDialog(tab){if(cmd)cancel(true);optTab=tab||optTab;showModal({title:'Options',html:optBody()});const m=$('#mhtml'),done=()=>{saveOpt();applyOpt();changed()};
   m.onclick=ev=>{const b=ev.target.closest('[data-ot],[data-act]');if(!b)return;const a=b.dataset.act;if(b.dataset.ot)optTab=b.dataset.ot;else if(a==='reset')OPT=clone(OPTD);else Object.keys(OPT.snaps).forEach(k=>OPT.snaps[k]=a==='all');if(a)done();m.innerHTML=optBody()};
@@ -2100,6 +2295,53 @@ Object.assign(ALIAS,{XL:'XLINE',DO:'DONUT',BO:'BOUNDARY',DIV:'DIVIDE',ME:'MEASUR
 Object.assign(IC,{XLINE:'<path d="M2 20 22 4"/><circle cx="12" cy="12" r="2"/>',RAY:'<path d="M5 18 21 5"/><circle cx="5" cy="18" r="2"/>',REVCLOUD:'<path d="M6 17a4 4 0 0 1 0-8 4 4 0 0 1 7-3 4 4 0 0 1 6 4 4 4 0 0 1-1 7 4 4 0 0 1-6 1 4 4 0 0 1-6-1z"/>',DONUT:'<circle cx="12" cy="12" r="6" stroke-width="5"/>',BOUNDARY:'<path d="M4 8 12 4l8 5-3 11H6z"/><path d="M10 12h4M12 10v4"/>',DIVIDE:'<path d="M3 12h18M9 9v6M15 9v6"/>',MEASURE:'<path d="M3 12h18M8 9v6M13 9v6M18 9v6"/>',DIMCENTER:'<circle cx="12" cy="12" r="6"/><path d="M12 2v20M2 12h20"/>',ALIGN:'<path d="M4 20V4M8 8h12v5H8zM8 16h7"/>',GROUP:'<path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4"/><rect x="7" y="7" width="6" height="6"/><circle cx="15" cy="15" r="3"/>',DRAWORDER:'<rect x="4" y="4" width="11" height="11" fill="currentColor"/><path d="M18 9h2v11H9v-2"/>',TABLE:'<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M9 5v14M15 5v14"/>',OVERKILL:'<path d="M4 8h16M4 12h16M15 15l5 5M20 15l-5 5"/>',FIND:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',QSELECT:'<path d="M5 3l6 15 2-6 6-2z"/>',ARRAY:IC.ARRAYRECT,
   LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>'});
 
+/* ---------- more everyday commands ---------- */
+const allEnts=()=>[...S.model,...S.layouts.flatMap(l=>l.ents||[]),...Object.values(S.blocks).flatMap(b=>b.ents||[])];
+let lastErased=[];
+C.PEDIT=function*(){const pk=yield Q('pick','Select polyline or line',{filter:e=>e.t==='pline'||e.t==='line'});if(!pk)return;let e=byId(pk.id);
+  if(e.t==='line'){const q=yield Q('kw','Object selected is not a polyline. Turn it into one? <Yes>',{kw:['Yes','No']});if(q&&q.kw==='No')return;save();const n={t:'pline',pts:[e.a,e.b],closed:false,layer:e.layer};['color','lt','lw'].forEach(k=>{if(e[k]!=null)n[k]=e[k]});remove(e.id);e=addE(n);changed()}
+  for(;;){const q=yield Q('kw','Enter an option',{kw:[e.closed?'Open':'Close','Join','Reverse','Width']});if(!q)return;
+    if(q.kw==='Close'||q.kw==='Open'){save();e.closed=q.kw==='Close';changed()}
+    else if(q.kw==='Reverse'){save();e.pts.reverse();log('Polyline direction reversed.');changed()}
+    else if(q.kw==='Width'){const v=yield Q('num','Specify new lineweight for the polyline (mm)',{def:e.lw??.25});if(typeof v==='number'&&v>=0){save();e.lw=v;changed()}}
+    else if(q.kw==='Join'){sel.clear();sel.add(e.id);const ids=yield*getSel();if(!ids)continue;if(!ids.includes(e.id))ids.unshift(e.id);sel.clear();ids.forEach(i=>sel.add(i));yield*C.JOIN();e=byId(e.id)||S.ents.filter(x=>x.t==='pline').slice(-1)[0];if(!e)return}}};
+C.REVERSE=function*(){const ids=yield*getSel();if(!ids)return;save();let n=0;ids.map(byId).forEach(e=>{if(e.t==='line'){[e.a,e.b]=[e.b,e.a];n++}else if(e.t==='pline'||e.t==='spline'){e.pts.reverse();n++}});log(`${n} object(s) reversed`);sel.clear();changed()};
+C.HIDEOBJECTS=function*(){const ids=yield*getSel();if(!ids)return;ids.forEach(i=>HID.add(i));sel.clear();log(`${ids.length} object(s) hidden. UNISOLATEOBJECTS shows them again.`);changed()};
+C.ISOLATEOBJECTS=function*(){const ids=yield*getSel();if(!ids)return;const keep=new Set(ids);S.ents.forEach(e=>{if(!keep.has(e.id))HID.add(e.id)});sel.clear();log(`${ids.length} object(s) isolated. UNISOLATEOBJECTS shows the rest again.`);changed()};
+Object.assign(IMM,{
+  UNISOLATEOBJECTS:()=>{const n=HID.size;HID.clear();log(n?`${n} object(s) shown again`:'No objects are hidden.');changed()},
+  OOPS:()=>{if(!lastErased.length){log('Nothing to restore.');return}save();lastErased.forEach(e=>addE(clone(e)));log(`${lastErased.length} object(s) restored`);lastErased=[];changed()},
+  RENAME:()=>{const opt=(a)=>a.map(n=>`<option>${esc(n)}</option>`).join('');
+    showModal({title:'Rename',html:`<div class="pform"><label>Named objects<select id="rnT"><option value="layer">Layers</option><option value="block">Blocks</option><option value="layout">Layouts</option></select></label><label>Old name<select id="rnA">${opt(S.layers.map(l=>l.name))}</select></label><label>Rename to<input type="text" id="rnB"></label></div>`,
+      ok:{label:'Rename',fn:()=>{const k=$('#rnT').value,a=$('#rnA').value,b=$('#rnB').value.trim();if(!a||!b||a===b)return;
+        if(k==='layer'){if(a==='0'){log('Layer 0 cannot be renamed.');return}if(S.layers.some(l=>l.name===b)){log(`Layer "${b}" already exists.`);return}save();lay(a).name=b;allEnts().forEach(e=>{if(e.layer===a)e.layer=b});if(S.cur===a)S.cur=b}
+        else if(k==='block'){if(S.blocks[b]){log(`Block "${b}" already exists.`);return}save();S.blocks[b]=S.blocks[a];delete S.blocks[a];allEnts().forEach(e=>{if(e.t==='insert'&&e.name===a)e.name=b})}
+        else{const L=S.layouts.find(l=>l.name===a);if(!L)return;save();L.name=b}
+        log(`Renamed ${k} "${a}" to "${b}"`);changed()}}});
+    $('#mhtml').onchange=ev=>{if(ev.target.id!=='rnT')return;const k=ev.target.value;$('#rnA').innerHTML=opt(k==='layer'?S.layers.map(l=>l.name):k==='block'?Object.keys(S.blocks):S.layouts.map(l=>l.name))}},
+  MENUBAR:()=>{OPT.menubar=!OPT.menubar;saveOpt();renderMenubar();log(`Menu bar ${OPT.menubar?'on':'off'}`)},ABOUT:()=>showModal({title:'About Draftline 2D',html:'<div class="about"><img src="icons/dtce-logo.png" alt="DTCE logo"><div><h4>Draftline 2D</h4><p>2D CAD drafting</p><p>Developed by <b>DTCE</b><br>Engr. Daryl Obra Tomaneng</p><p>Free software under the GNU GPL version 3. DWG reading uses LibreDWG (GPL-3.0).<br>Source: <a href="https://github.com/dtce-design/draftline" target="_blank" rel="noopener">github.com/dtce-design/draftline</a></p></div></div>'}),RIBBONMIN:()=>{document.body.classList.toggle('ribmin')},CLEANSCREEN:()=>document.body.classList.toggle('clean')});
+Object.assign(ALIAS,{PE:'PEDIT',REV:'REVERSE',REN:'RENAME',HIDE:'HIDEOBJECTS',ISOLATE:'ISOLATEOBJECTS',UNISOLATE:'UNISOLATEOBJECTS',UNHIDE:'UNISOLATEOBJECTS',U:'UNDO'});
+Object.assign(IC,{PEDIT:'<path d="M3 19 8 8l6 7 7-11"/><path d="M13 21h3l5-5-2-2-5 5z"/>',REVERSE:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',OOPS:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/><path d="M14 15l4 4"/>',RENAME:'<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 10v4M15 4v16M13 4h4M13 20h4"/>',
+  HIDEOBJECTS:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 20 20 4"/>',ISOLATEOBJECTS:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',UNISOLATEOBJECTS:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  ABOUT:IC.HELP,MENUBAR:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M6 6.5h3M11 6.5h3"/>',COPYTOLAYER:IC.COPY});
+
+/* ---------- classic menu bar (MENUBAR) ---------- */
+const MENUS={File:[['New','NEWDOC'],['Open…','OPEN'],['Close','CLOSE'],['Close all','CLOSEALL'],['-'],['Save','SAVE'],['Save As…','SAVEAS'],['Export PDF','EXPORTPDF'],['Export DXF','EXPDXF'],['Export SVG','EXPSVG'],['-'],['Page Setup…','PAGESETUP'],['Plot…','PLOT'],['Publish','PUBLISH'],['-'],['Drawing units…','UNITS'],['Purge','PURGE']],
+  Edit:[['Undo','UNDO'],['Redo','REDO'],['-'],['Cut','CUTCLIP'],['Copy','COPYCLIP'],['Copy with base point','COPYBASE'],['Paste','PASTECLIP'],['-'],['Erase','ERASE'],['Restore erased (Oops)','OOPS'],['Select all','SELECTALL'],['Find and replace…','FIND']],
+  View:[['Zoom extents','EXTENTS'],['Zoom window','ZOOM'],['Zoom previous','ZOOMPREV'],['Pan','PAN'],['Regen','REGEN'],['-'],['Hide objects','HIDEOBJECTS'],['Isolate objects','ISOLATEOBJECTS'],['End object isolation','UNISOLATEOBJECTS'],['-'],['Properties palette','PALPROPS'],['Layers palette','PALLAYERS'],['Blocks palette','PALBLOCKS'],['Command line','CMDLINE'],['Menu bar','MENUBAR']],
+  Insert:[['Block…','INSERT'],['Table','TABLE'],['-'],['Layout from template','LAYOUTNEW'],['Viewport','MVIEW']],
+  Format:[['Layer…','LAYER'],['Text style…','STYLE'],['Dimension style…','DIMSTYLE'],['Multileader style…','MLEADERSTYLE'],['Units…','UNITS'],['Rename…','RENAME']],
+  Tools:[['Quick select…','QSELECT'],['Draw order','DRAWORDER'],['Inquiry: distance','DIST'],['Inquiry: area','AREA'],['Inquiry: list','LIST'],['Inquiry: ID point','ID'],['-'],['Load application (LISP)…','APPLOAD'],['Drafting settings…','DSETTINGS'],['Options…','OPTIONS']],
+  Draw:[['Line','LINE'],['Ray','RAY'],['Construction line','XLINE'],['Polyline','PLINE'],['Polygon','POLYGON'],['Rectangle','RECTANG'],['Arc','ARC'],['Circle','CIRCLE'],['Donut','DONUT'],['Spline','SPLINE'],['Ellipse','ELLIPSE'],['-'],['Block: make','BLOCK'],['Table','TABLE'],['Point','POINT'],['Divide','DIVIDE'],['Measure','MEASURE'],['Hatch','HATCH'],['Boundary','BOUNDARY'],['Revision cloud','REVCLOUD'],['-'],['Multiline text','MTEXT'],['Single line text','TEXT']],
+  Dimension:[['Linear','DIMLINEAR'],['Aligned','DIMALIGNED'],['Angular','DIMANGULAR'],['Radius','DIMRADIUS'],['Diameter','DIMDIAMETER'],['Baseline','DIMBASELINE'],['Continue','DIMCONTINUE'],['Center mark','DIMCENTER'],['Leader','LEADER'],['-'],['Dimension style…','DIMSTYLE']],
+  Modify:[['Properties','PALPROPS'],['Match properties','MATCHPROP'],['-'],['Erase','ERASE'],['Copy','COPY'],['Mirror','MIRROR'],['Offset','OFFSET'],['Array','ARRAY'],['Move','MOVE'],['Rotate','ROTATE'],['Scale','SCALE'],['Stretch','STRETCH'],['Lengthen','LENGTHEN'],['Trim','TRIM'],['Extend','EXTEND'],['Break','BREAK'],['Join','JOIN'],['Chamfer','CHAMFER'],['Fillet','FILLET'],['-'],['Polyline edit','PEDIT'],['Reverse','REVERSE'],['Text edit','TEXTEDIT'],['Explode','EXPLODE'],['Group','GROUP'],['Ungroup','UNGROUP'],['Align','ALIGN'],['Delete duplicates','OVERKILL']],
+  Window:[],Help:[['Keyboard shortcuts','HELP'],['DWG files','DWGINFO'],['About Draftline 2D','ABOUT']]};
+function goCmd(c){if(C[c])run(c);else{if(cmd)cancel(true);immediate(c)}}
+function renderMenubar(){const m=$('#mbar');m.hidden=!OPT.menubar;if(m.hidden)return;m.innerHTML=Object.keys(MENUS).map(k=>`<button data-mb="${k}">${k}</button>`).join('')}
+$('#mbar').addEventListener('click',ev=>{const b=ev.target.closest('[data-mb]');if(!b)return;const r=b.getBoundingClientRect(),k=b.dataset.mb;
+  const items=k==='Window'?[...DOCS.map((d,i)=>[(i===DCUR?'● ':'   ')+(i===DCUR?S.name:d.S.name),()=>switchDoc(i)]),['Close all','CLOSEALL']].map(x=>typeof x[1]==='string'?[x[0],()=>goCmd(x[1])]:x):MENUS[k].filter(x=>x[0]!=='-').map(([l,c])=>[l,()=>goCmd(c)]);
+  showCtx(r.left,r.bottom+2,items)});
+
 /* ---------- start screen ---------- */
 function house(){setS(blank());UIS.tab=-1;UIS.ms=null;S.name='Floor plan';S.lts=40;S.textH=200;S.dstyles.Standard.h=170;[['Walls','#ffffff',.5],['Openings','#5fd7ff',.25],['Furniture','#ffb454',.18],['Dims','#8cff7a',.18],['Text','#ffd34d',.25]].forEach(([n,c,w])=>ensureLayer(n,c,w));const L=(layer,e)=>addE({...e,layer});
   [[0,0,900,150],[2100,0,3600,150],[4500,0,5600,150],[6800,0,8000,150],[0,5850,1200,6000],[2400,5850,5400,6000],[6600,5850,8000,6000],[0,150,150,5850],[7850,150,8000,5850],[150,2900,3500,3000],[4400,2900,4900,3000],[5800,2900,7850,3000],[4600,3000,4700,5850]].forEach(([a,b,c,d])=>{const r=rect(P(a,b),P(c,d));L('Walls',{t:'hatch',pat:'SOLID',sc:1,ang:0,loops:[r.pts]});L('Walls',r)});
@@ -2115,7 +2357,7 @@ function openStart(){if(cmd)cancel(true);stashDoc();$('#stShow').checked=OPT.sta
   const card=(h,L)=>{h.innerHTML='';L.forEach(([n,o,go])=>{const b=document.createElement('button'),c=document.createElement('canvas'),s=document.createElement('span');s.textContent=n;b.append(c,s);b.onclick=()=>{$('#startup').hidden=true;go()};h.append(b);thumb(c,o)})};
   $('#startup').hidden=false;card($('#stDocs'),DOCS.map((d,i)=>[d.S.name,d.S,()=>switchDoc(i)]));
   card($('#stTpl'),tplCache.map(([k,o])=>[k,o,()=>{if(k==='Blank drawing'){newDoc();return}openAsDoc(clone(o));S.mview={cx:0,cy:0,s:3};bindView();changed();zoomExt()}]))}
-$('#bHome').onclick=openStart;$('#stNew').onclick=()=>{$('#startup').hidden=true;newDoc()};$('#stOpen').onclick=()=>{$('#startup').hidden=true;$('#fopen').click()};$('#stKeys').onclick=()=>{$('#startup').hidden=true;showKeys()};$('#stShow').onchange=e=>{OPT.startup=e.target.checked;saveOpt()};
+$('#bHome').onclick=openAppMenu;$('#stNew').onclick=()=>{$('#startup').hidden=true;newDoc()};$('#stOpen').onclick=()=>{$('#startup').hidden=true;$('#fopen').click()};$('#stKeys').onclick=()=>{$('#startup').hidden=true;showKeys()};$('#stClose').onclick=()=>{$('#startup').hidden=true};$('#stShow').onchange=e=>{OPT.startup=e.target.checked;saveOpt()};
 document.addEventListener('keydown',ev=>{if($('#startup').hidden)return;if(ev.key==='Escape')$('#startup').hidden=true;ev.stopImmediatePropagation()},true);
 
 /* ---------- AutoLISP ---------- */
@@ -2430,7 +2672,7 @@ function vlispDialog(){showModal({title:'AutoLISP console',text:'Type or paste A
 Object.assign(IMM,{APPLOAD:apploadDialog,VLISP:vlispDialog,VLIDE:vlispDialog});
 Object.assign(ALIAS,{AP:'APPLOAD',VLIDE:'VLISP'});
 Object.assign(IC,{APPLOAD:'<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/><path d="M8 15l2-2-2-2M12 16h4"/>',VLISP:'<path d="M8 4C4 8 4 16 8 20M16 4c4 4 4 12 0 16"/><path d="M10 12h4"/>'});
-TABS.Insert.push(['Applications',[['APPLOAD','Load LISP','AP'],['VLISP','LISP console','VLISP']]]);
+
 $('#flsp').onchange=ev=>{const fs=[...ev.target.files];ev.target.value='';if(fs.length)loadLispFiles(fs)};
 
 function lopen(s){s=s.trimStart();if(!s.startsWith('('))return false;let d=0,q=false;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='\\')i++;else if(c==='"')q=false}else if(c==='"')q=true;else if(c==='(')d++;else if(c===')')d--}return d>0||q}
@@ -2461,7 +2703,7 @@ function start(data){
   let fit=!d;view.addEventListener('pointerdown',()=>fit=false,{once:true});view.addEventListener('wheel',()=>fit=false,{once:true});
   const ro=new ResizeObserver(()=>{resize();if(fit&&!curL()){const b=extents(S.model.filter(visible));if(b)zoomBox(b)}});ro.observe(view);
   changed();setPrompt();
-  log('Draftline 2D. AutoCAD-style aliases and F-keys work here. Press F1 for the full list.');lispStartup();initDesktop();
+  log('Draftline 2D. Familiar CAD command aliases and F-keys work here. Press F1 for the full list.');lispStartup();initDesktop();renderMenubar();
   if(document.fonts)document.fonts.ready.then(()=>req());
   if(OPT.startup&&!(data&&data.docs))openStart();
   window.claude?.hot?.snapshot?.(()=>docsState());
