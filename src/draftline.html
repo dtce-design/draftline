@@ -436,7 +436,14 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 #startup h2{text-transform:none;letter-spacing:0;font-size:15px;font-weight:700;color:var(--ink)}
 .scards button{border-radius:var(--r-pan);overflow:hidden;border:.5px solid var(--line);transition:transform .15s ease,box-shadow .15s ease}.scards button:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .scredit{border-top:.5px solid var(--sep)}.scredit img,.about img{border-radius:10px}
-/* thin overlay scrollbars */
+/* icons: one SF Symbols-like style everywhere (same weight, round caps and joins); drawing thumbnails and logos keep their own strokes */
+svg[viewBox="0 0 24 24"]{stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+svg[viewBox="0 0 24 24"] :is(path,line,polyline,polygon,circle,ellipse,rect){stroke-width:1.75;vector-effect:none}
+.tb.big svg[viewBox="0 0 24 24"] :is(path,line,polyline,polygon,circle,ellipse,rect){stroke-width:1.45}
+.amc svg[viewBox="0 0 24 24"] :is(path,line,polyline,polygon,circle,ellipse,rect),.tgb svg :is(path,line,polyline,polygon,circle,ellipse,rect){stroke-width:1.6}
+svg[viewBox="0 0 24 24"] [stroke-dasharray]{stroke-width:1.5}
+.tb svg,.fb svg,.pbtns svg,.ic2 svg,.lr .ic svg,.navbar svg,.tgb svg,.amc svg{color:inherit}
+.tb.on svg{color:var(--acct)}/* thin overlay scrollbars */
 *{scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.45) transparent}
 /* light appearance: chrome and palettes follow the system, the drawing keeps its own background */
 @media(prefers-color-scheme:light){
