@@ -1756,8 +1756,7 @@ function renderProps(){
       <label class="kv"><span>Text height</span><input id="pTh" type="number" step="any" value="${fmt(S.textH,4)}"></label>
       <label class="kv"><span>Dim text height</span><input id="pDh" type="number" step="any" value="${fmt(dsty({ds:S.dstyle}).h,4)}"></label>
       <label class="kv"><span>Precision</span><select id="pPr">${[0,1,2,3,4,5,6].map(i=>`<option value="${i}" ${S.prec===i?'selected':''}>${i?'0.'+'0'.repeat(i):'0'}</option>`).join('')}</select></label>
-      <label class="kv"><span>Linetype scale</span><input id="pLs" type="number" step="any" value="${fmt(S.lts,4)}"></label>
-      <p class="hint">Type a command or alias: <b>L</b>, <b>C</b>, <b>TR</b>, <b>EX</b>, <b>F</b>, <b>O</b>, <b>H</b>, <b>DLI</b>… Space or Enter confirms, Enter on an empty line repeats, right-click is Enter, Esc cancels. Type sizes at the cursor and press <b>Tab</b> for the next box. After the first point, <b>100,50</b> is measured from the last point; use <b>#100,50</b> for an exact position. Press <b>F1</b> for every shortcut.</p>`;
+      <label class="kv"><span>Linetype scale</span><input id="pLs" type="number" step="any" value="${fmt(S.lts,4)}"></label>`;
     $('#pCur').onchange=e=>{S.cur=e.target.value;lay(S.cur).on=true;changed()};
     $('#pTh').onchange=e=>{const v=+e.target.value;if(v>0)S.textH=v;persist()};
     $('#pDh').onchange=e=>{const v=+e.target.value;if(v>0){save();dsty({ds:S.dstyle}).h=v;changed()}};
