@@ -353,6 +353,9 @@ body.hasleft:not(.clean) main{grid-template-columns:290px minmax(0,1fr) 290px}
 .plotd .pdinfo{margin:0;color:var(--mute)}
 .mbox{border-radius:2px}.fb.pri{background:var(--acc)}
 body{display:flex;flex-direction:column}main{flex:1 1 auto;min-height:0}
+.attg{display:flex;flex-direction:column;gap:8px}.attg label{display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-items:center}.attg small{grid-column:1;color:var(--mute);font-size:11px}.attg input{grid-column:2;grid-row:1/3}
+.attt{width:100%;border-collapse:collapse}.attt th{text-align:left;font-weight:600;color:var(--mute);padding:4px}.attt td{padding:3px 4px}.attt input:not([type=checkbox]){width:100%}
+.attg input,.attt input:not([type=checkbox]){background:var(--field,var(--chrome));border:.5px solid var(--line);border-radius:5px;padding:5px 7px;color:var(--ink)}
 .scredit{display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);line-height:1.4}.scredit img{width:46px;height:46px;background:#eef1f5;border-radius:4px;padding:3px}.scredit b{color:var(--ink)}
 .about{display:flex;gap:18px;align-items:center}.about img{width:120px;height:120px;flex:none;background:#eef1f5;border-radius:6px;padding:6px}.about h4{margin:0;font-size:18px}.about p{margin:6px 0;color:var(--mute)}.about b{color:var(--ink)}.about a{color:#8fc7ff}
 /* docked palettes share the dock height; only the palette body scrolls */
@@ -749,7 +752,7 @@ function agDraw(a){ctx.beginPath();a.lines.forEach(([p,q])=>{mvS(p);lnS(q)});ctx
 function leaderTxt(e){const ls=lsty(e),n=e.pts.length,L=e.pts[n-1],Pp=e.pts[n-2]||L,sg=L.x>=Pp.x?1:-1,h=ls.h>0?ls.h:(e.h||dsty(e).h),w=e.s?textW(e.s,h,ls.ts):0,land=P(L.x+sg*h*(ls.land??1),L.y);return{land,p:sg>0?P(land.x+h*.4,L.y-h*.45):P(land.x-h*.4-w,L.y-h*.45),h,w,ts:ls.ts}}
 const leaderArrowGeom=(e,t)=>arrowGeom(lsty(e).arrow,e.pts[0],ang(e.pts[1]||e.pts[0],e.pts[0]),t.h*(lsty(e).asz||1));
 function insM(e){const b=S.blocks[e.name],base=b?b.base:P(0,0),co=Math.cos(e.rot||0),si=Math.sin(e.rot||0),sx=e.sx??1,sy=e.sy??1;const M=[co*sx,si*sx,-si*sy,co*sy,0,0];M[4]=e.p.x-(M[0]*base.x+M[2]*base.y);M[5]=e.p.y-(M[1]*base.x+M[3]*base.y);return M}
-function blockEnts(e,depth=0){const b=S.blocks[e.name];if(!b||depth>8)return[];const M=insM(e);return b.ents.flatMap(c=>{const x=xform(c,M);if(!x.layer||x.layer==='0'){x.layer=e.layer;if(!x.color&&e.color)x.color=e.color}return x.t==='insert'?blockEnts(x,depth+1):[x]})}
+function blockEnts(e,depth=0){const b=S.blocks[e.name];if(!b||depth>8)return[];const M=insM(e);return b.ents.flatMap(c=>{if(c.t==='attdef'){if(c.inv)return[];const v=c.con?c.def:(e.att&&e.att[c.tag]!=null?e.att[c.tag]:c.def);if(!v)return[];const y=xform(c,M);c={t:'text',p:y.p,h:y.h,rot:y.rot,st:c.st,s:String(v),layer:c.layer,color:c.color};if(!c.layer||c.layer==='0'){c.layer=e.layer;if(!c.color&&e.color)c.color=e.color}return[c]}const x=xform(c,M);if(!x.layer||x.layer==='0'){x.layer=e.layer;if(!x.color&&e.color)x.color=e.color}return x.t==='insert'?blockEnts(x,depth+1):[x]})}
 const hcache=new Map();
 function hatchLines(e){
   if(e.pat==='SOLID')return[];const key=JSON.stringify([e.loops,e.pat,e.sc,e.ang]);if(hcache.has(key))return hcache.get(key);
@@ -770,6 +773,7 @@ function tess(e){
     case'point':case'xline':return[[e.p,e.p]];
     case'hatch':return e.loops.map(l=>[...l,l[0]]);
     case'text':{const b=textBox(e.p,e.h,dispS(e.s),e.rot,false,e.st);return[[...b,b[0]]]}
+    case'attdef':{const b=textBox(e.p,e.h,e.tag||'TAG',e.rot,false,e.st);return[[...b,b[0]]]}
     case'vport':{const R=vpRect(e);return[[P(R.x0,R.y0),P(R.x1,R.y0),P(R.x1,R.y1),P(R.x0,R.y1),P(R.x0,R.y0)]]}
     case'leader':{const o=[e.pts],t=leaderTxt(e);o.push(...agTess(leaderArrowGeom(e,t)));o.push([e.pts[e.pts.length-1],t.land]);if(e.s){const b=textBox(t.p,t.h,e.s,0,false,t.ts);o.push([...b,b[0]])}return o}
     case'insert':return blockEnts(e).flatMap(tess);
@@ -795,6 +799,7 @@ function hitDist(e,p){
   if(e.t==='point')return dist(p,e.p);
   if(e.t==='xline'){const s=prims(e)[0];return segDist(p,s.a,s.b)}
   if(e.t==='text'&&inPoly(p,textBox(e.p,e.h,dispS(e.s),e.rot,false,e.st)))return 0;
+  if(e.t==='attdef'&&inPoly(p,textBox(e.p,e.h,e.tag||'TAG',e.rot,false,e.st)))return 0;
   if(e.t==='hatch'){let c=false;for(const l of e.loops)if(inPoly(p,l))c=!c;if(c)return 0}
   if(e.t==='insert'){let m=1/0;for(const c of blockEnts(e))m=Math.min(m,hitDist(c,p));return m}
   if(e.t==='dim'){const g=dimGeom(e);if(inPoly(p,textBox(g.text.p,g.text.h,g.text.s,g.text.rot,true,dsty(e).ts)))return 0}
@@ -833,7 +838,7 @@ function xform(e,M){
     case'point':n.p=ap(M,e.p);break;
     case'xline':{n.p=ap(M,e.p);const v=lin(M,polar(P(0,0),1,e.a));n.a=Math.atan2(v.y,v.x);break}
     case'hatch':{n.loops=e.loops.map(l=>l.map(p=>ap(M,p)));n.sc=(e.sc||1)*k;const v=lin(M,P(1,0));n.ang=(e.ang||0)+Math.atan2(v.y,v.x);break}
-    case'text':{n.p=ap(M,e.p);n.h=e.h*k;const v=lin(M,P(Math.cos(e.rot),Math.sin(e.rot)));n.rot=Math.atan2(v.y,v.x);break}
+    case'text':case'attdef':{n.p=ap(M,e.p);n.h=e.h*k;const v=lin(M,P(Math.cos(e.rot),Math.sin(e.rot)));n.rot=Math.atan2(v.y,v.x);break}
     case'insert':{n.p=ap(M,e.p);const v=lin(M,P(Math.cos(e.rot||0),Math.sin(e.rot||0)));n.rot=Math.atan2(v.y,v.x);n.sx=(e.sx??1)*k;n.sy=(e.sy??1)*k*(det<0?-1:1);break}
     case'dim':n.a=ap(M,e.a);n.b=ap(M,e.b);n.p=ap(M,e.p);if(e.q)n.q=ap(M,e.q);if(Math.abs(k-1)>1e-9)n.h=(e.h||dsty(e).h)*k;break;
     case'vport':{const a=ap(M,e.p0),b=ap(M,e.p1);n.p0=P(Math.min(a.x,b.x),Math.min(a.y,b.y));n.p1=P(Math.max(a.x,b.x),Math.max(a.y,b.y));break}
@@ -850,7 +855,7 @@ function grips(e){
     case'circle':return[e.c,...[0,1,2,3].map(i=>polar(e.c,e.r,i*Math.PI/2))];
     case'arc':return[e.c,polar(e.c,e.r,e.a0),polar(e.c,e.r,e.a1),polar(e.c,e.r,e.a0+sweep(e.a0,e.a1)/2)];
     case'ellipse':return[e.c,polar(e.c,e.rx,e.rot),polar(e.c,e.ry,e.rot+Math.PI/2),polar(e.c,e.rx,e.rot+Math.PI),polar(e.c,e.ry,e.rot-Math.PI/2)];
-    case'text':case'insert':case'point':case'xline':return[e.p];
+    case'text':case'attdef':case'insert':case'point':case'xline':return[e.p];
     case'dim':return e.q?[e.a,e.b,e.q,e.p]:[e.a,e.b,e.p];
     case'vport':{const R=vpRect(e);return[P(R.x0,R.y0),P(R.x1,R.y0),P(R.x1,R.y1),P(R.x0,R.y1)]}
   }
@@ -863,7 +868,7 @@ function setGrip(e,i,p){
     case'circle':if(i===0)e.c=p;else e.r=Math.max(1e-6,dist(e.c,p));break;
     case'arc':if(i===0)e.c=p;else if(i===1)e.a0=ang(e.c,p);else if(i===2)e.a1=ang(e.c,p);else e.r=Math.max(1e-6,dist(e.c,p));break;
     case'ellipse':if(i===0)e.c=p;else if(i===1||i===3){e.rx=Math.max(1e-6,dist(e.c,p));e.rot=ang(e.c,p)+(i===3?Math.PI:0)}else e.ry=Math.max(1e-6,dist(e.c,p));break;
-    case'text':case'insert':case'point':case'xline':e.p=p;break;
+    case'text':case'attdef':case'insert':case'point':case'xline':e.p=p;break;
     case'dim':{const k=e.q?['a','b','q','p']:['a','b','p'];e[k[i]]=p;break}
     case'vport':{const R=vpRect(e),opp=[P(R.x1,R.y1),P(R.x0,R.y1),P(R.x0,R.y0),P(R.x1,R.y0)][i];e.p0=P(Math.min(p.x,opp.x),Math.min(p.y,opp.y));e.p1=P(Math.max(p.x,opp.x),Math.max(p.y,opp.y));break}
   }
@@ -880,7 +885,7 @@ function snapPts(e){
     case'spline':return e.closed?[]:[[e.pts[0],'end'],[e.pts[e.pts.length-1],'end']];
     case'point':case'xline':return[[e.p,'nod']];
     case'leader':return[[e.pts[0],'end'],[e.pts[e.pts.length-1],'end']];
-    case'text':return[[e.p,'ins']];
+    case'text':case'attdef':return[[e.p,'ins']];
     case'insert':return[[e.p,'ins'],...blockEnts(e).flatMap(snapPts)];
     case'dim':return[[e.a,'end'],[e.b,'end']];
     case'vport':return grips(e).map(p=>[p,'end']);
@@ -1055,7 +1060,7 @@ function explodeLeader(e){const t=leaderTxt(e),o=[{t:'pline',pts:[...e.pts,t.lan
 function flatten(e){switch(e.t){
   case'dim':case'leader':return(e.t==='dim'?explodeDim(e):explodeLeader(e)).flatMap(x=>x.t==='hatch'?flatten(x):[x]);case'insert':return blockEnts(e).flatMap(flatten);
   case'ellipse':return[{t:'pline',pts:ellPts(e).slice(0,-1),closed:true}];case'spline':return[{t:'pline',pts:splinePts(e),closed:false}];
-  case'hatch':return e.pat==='SOLID'?[{t:'solid',loops:e.loops}]:hatchLines(e).map(([a,b])=>({t:'line',a,b}));case'vport':return[];case'xline':return[{t:'line',a:e.ray?e.p:polar(e.p,-1e4,e.a),b:polar(e.p,1e4,e.a)}];case'text':return[{...e,s:dispS(e.s)}];default:return[e]}}
+  case'hatch':return e.pat==='SOLID'?[{t:'solid',loops:e.loops}]:hatchLines(e).map(([a,b])=>({t:'line',a,b}));case'vport':return[];case'xline':return[{t:'line',a:e.ray?e.p:polar(e.p,-1e4,e.a),b:polar(e.p,1e4,e.a)}];case'text':return[{...e,s:dispS(e.s)}];case'attdef':return[{t:'text',p:e.p,h:e.h,s:e.tag||'TAG',rot:e.rot||0,st:e.st,layer:e.layer,color:e.color}];default:return[e]}}
 
 /* ---------- rendering ---------- */
 const mvS=p=>{const q=W2S(p);ctx.moveTo(q.x,q.y)},lnS=p=>{const q=W2S(p);ctx.lineTo(q.x,q.y)};
@@ -1080,6 +1085,7 @@ function drawEnt(e,col,lw,dash,force){
   ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash);
   switch(e.t){
     case'text':drawTxt(dispS(e.s),e.p,e.h,e.rot,false,e.st);return;
+    case'attdef':drawTxt(e.tag||'TAG',e.p,e.h,e.rot,false,e.st);return;
     case'vport':{ctx.setLineDash([]);const R=vpRect(e),a=W2S(P(R.x0,R.y1)),b=W2S(P(R.x1,R.y0));ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);return}
     case'dim':{const g=dimGeom(e);ctx.setLineDash([]);ctx.beginPath();for(const[a,b]of g.lines){mvS(a);lnS(b)}ctx.stroke();for(const[c,r,a0,a1]of g.arcs)path({t:'arc',c,r,a0,a1}),ctx.stroke();dimArrows(e,g).forEach(agDraw);drawTxt(g.text.s,g.text.p,g.text.h,g.text.rot,true,dsty(e).ts);return}
     case'leader':{const t=leaderTxt(e),ag=leaderArrowGeom(e,t);ctx.setLineDash([]);ctx.beginPath();polyPath([...e.pts,t.land],false);ctx.stroke();agDraw(ag);
@@ -1409,7 +1415,7 @@ C.ID=function*(){const p=yield Q('pt','Specify point');if(!isPt(p))return;log(`X
 C.BLOCK=function*(){const name=(yield Q('str','Enter block name'))||'';const nm=name.trim();if(!nm)return;if(!/^[\w\- $.]+$/.test(nm)){log('Use letters, digits, spaces, - _ $ . in block names.');return}
   if(S.blocks[nm]){const q=yield Q('kw',`Block "${nm}" exists. Redefine it? <No>`,{kw:['Yes','No']});if(!q||q.kw!=='Yes')return}
   const base=yield Q('pt','Specify insertion base point');if(!isPt(base))return;const ids=yield*getSel();if(!ids)return;
-  save();S.blocks[nm]={base,ents:ids.map(id=>{return strip(clone(byId(id)))})};ids.forEach(remove);addE({t:'insert',name:nm,p:base,sx:1,sy:1,rot:0});log(`Block "${nm}" created from ${ids.length} objects.`);changed()};
+  save();S.blocks[nm]={base,ents:ids.map(id=>{return strip(clone(byId(id)))})};ids.forEach(remove);addE({t:'insert',name:nm,p:base,sx:1,sy:1,rot:0,...(attDefs(nm).length?{att:attDefaults(nm)}:{})});log(`Block "${nm}" created from ${ids.length} objects.`);changed()};
 C.INSERT=function*(pre){const names=Object.keys(S.blocks);if(!names.length){log('No blocks defined. Create one with BLOCK (B).');return}
   let name=pre;if(!name){log('Blocks in this drawing: '+names.join(', '));const s=yield Q('str',`Enter block name <${S.lastBlock&&S.blocks[S.lastBlock]?S.lastBlock:names[0]}>`);name=(s||'').trim()||(S.lastBlock&&S.blocks[S.lastBlock]?S.lastBlock:names[0])}
   if(!S.blocks[name]){log(`Block "${name}" not found.`);return}S.lastBlock=name;
@@ -1417,7 +1423,8 @@ C.INSERT=function*(pre){const names=Object.keys(S.blocks);if(!names.length){log(
   const p=yield Q('pt','Specify insertion point',{prev:q=>[mk(q)]});if(!isPt(p))return;
   let k=yield Q('num','Specify scale factor <1>',{base:p,prev:v=>v>0?[mk(p,v)]:[]});if(k==null)k=1;if(!(k>0))return;
   let r=yield Q('num','Specify rotation angle <0>',{base:p,angle:true,prev:a=>[mk(p,k,rad(a))]});if(r==null)r=0;
-  save();addE(mk(p,k,rad(r)));changed()};
+  const ad=attDefs(name).filter(a=>!a.con),att={};for(const a of ad){const v=yield Q('str',`${a.prompt||a.tag} <${a.def||''}>`);att[a.tag]=v==null||v===''?(a.def||''):v}
+  const ins=mk(p,k,rad(r));if(ad.length)ins.att=att;save();addE(ins);changed()};
 C.PASTECLIP=function*(){if(!clip){log('Clipboard is empty. Select objects and press Ctrl+C.');return}const mv=q=>clip.ents.map(e=>{return strip(xform(e,trM(sub(q,clip.base))))});
   const p=yield Q('pt','Specify insertion point',{prev:mv});if(!isPt(p))return;save();mv(p).forEach(addE);changed()};
 C.ZOOM=function*(){const v=yield Q('pt','Specify corner of window',{kw:['Extents','Previous','In','Out'],noSnap:true});if(v==null)return;
@@ -1498,6 +1505,8 @@ function click(s,shift){
 view.addEventListener('wheel',ev=>{ev.preventDefault();const s=screenXY(ev);zoomAt(s.x,s.y,Math.exp(-ev.deltaY*(ev.deltaMode?0.05:0.0015)))},{passive:false});
 view.addEventListener('auxclick',ev=>{if(ev.button===1&&ev.detail===2)zoomExt()});
 view.addEventListener('dblclick',ev=>{if(cmd&&cmd.name!=='GRIP')return;const s=screenXY(ev),e=pick(S2W(s.x,s.y));if(OPT.dblEdit&&e&&['text','leader','dim'].includes(e.t)){if(cmd)cancel(true);box=null;run('TEXTEDIT',e.id);return}
+  if(OPT.dblEdit&&e&&e.t==='insert'&&attDefs(e.name).some(a=>!a.con)){if(cmd)cancel(true);box=null;attEditDialog(e);return}
+  if(OPT.dblEdit&&e&&e.t==='attdef'){if(cmd)cancel(true);box=null;sel.clear();sel.add(e.id);changed();return}
   if(OPT.dblEdit&&e&&e.t==='insert'){if(cmd)cancel(true);box=null;enterBedit(e.name);return}
   const L=curL();if(L){const pp=paperPt(s.x,s.y),vp=[...L.ents].reverse().find(x=>x.t==='vport'&&inRect(pp,vpRect(x)));if(cmd)cancel(true);box=null;if(UIS.ms&&!vp){toPaper();log('Paper space');return}if(!UIS.ms&&vp){activateVP(vp.id);log('Model space inside viewport. Double-click outside it to return to paper.');return}}
   if(e)showSide()});
@@ -1585,7 +1594,7 @@ $('#blocks').addEventListener('click',ev=>{const t=ev.target.closest('[data-b],[
   if(t.dataset.b){run('INSERT',t.dataset.b);if(mob)document.body.classList.remove('side')}
   else if(t.dataset.be)enterBedit(t.dataset.be);else if(t.dataset.br)renameBlockAsk(t.dataset.br);else if(t.dataset.bd)deleteBlock(t.dataset.bd);
   else if(t.dataset.lib){const k=t.dataset.lib;if(!S.blocks[k]){save();const b=BLIB[k];S.blocks[k]={base:{...b.base},ents:clone(b.ents)};log(`Block "${k}" added from the library.`)}run('INSERT',k);if(mob)document.body.classList.remove('side')}});
-const TN={line:'Line',pline:'Polyline',circle:'Circle',arc:'Arc',text:'Text',dim:'Dimension',ellipse:'Ellipse',spline:'Spline',point:'Point',hatch:'Hatch',leader:'Leader',insert:'Block reference',vport:'Viewport',xline:'Construction line'};
+const TN={attdef:'Attribute definition',line:'Line',pline:'Polyline',circle:'Circle',arc:'Arc',text:'Text',dim:'Dimension',ellipse:'Ellipse',spline:'Spline',point:'Point',hatch:'Hatch',leader:'Leader',insert:'Block reference',vport:'Viewport',xline:'Construction line'};
 function vpLock(){const L=curL();if(!L){log('Viewports exist only in layouts.');return}const vps=[...sel].map(id=>vpOf(L,id)).filter(Boolean),list=vps.length?vps:activeVP()?[activeVP()]:[];if(!list.length){log('Select a viewport border (or work inside one) first.');return}save();const on=!list[0].lock;list.forEach(v=>v.lock=on);log(`Viewport display ${on?'locked':'unlocked'}`);changed()}
 function renderTabs(){const el=$('#ltabs');if(el.querySelector('input'))return;el.innerHTML=`<button class="lt ${UIS.tab<0?'on':''}" data-l="-1">Model</button>`+S.layouts.map((l,i)=>`<button class="lt ${UIS.tab===i?'on':''}" data-l="${i}" title="Double-click to rename, right-click for options">${esc(l.name)}</button>`).join('')+`<button class="lt add" data-l="new" title="New layout">+</button>`}
 $('#ltabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-l]');if(!b||b.querySelector('input'))return;if(b.dataset.l==='new'){layoutNew();return}const i=+b.dataset.l;if(i!==UIS.tab)setTab(i)});
@@ -1616,7 +1625,8 @@ function fields(e){
     case'hatch':return[n('Pattern',e.pat,v=>e.pat=v,HP),n('Scale',e.sc,v=>{if(v>0)e.sc=v}),n('Angle °',deg(e.ang||0),v=>e.ang=rad(v)),ro('Area',fmt(entArea(e).area,4)),ro('Loops',e.loops.length)];
     case'text':return[n('Contents',e.s,v=>e.s=v,'ta'),n('Text style',e.st||'Standard',v=>e.st=v,Object.keys(S.tstyles)),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot),v=>e.rot=rad(v)),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v)];
     case'leader':return[n('Contents',e.s,v=>e.s=v,'ta'),n('Leader style',e.ls||'Standard',v=>e.ls=v,Object.keys(S.lstyles)),n('Text height',e.h||dsty(e).h,v=>{if(v>0)e.h=v}),ro('Vertices',e.pts.length)];
-    case'insert':return[ro('Block',e.name),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v),n('Scale',e.sx??1,v=>{if(v>0){const s=Math.sign(e.sy??1)||1;e.sx=v;e.sy=v*s}}),n('Rotation °',deg(e.rot||0),v=>e.rot=rad(v)),ro('Objects',(S.blocks[e.name]||{ents:[]}).ents.length)];
+    case'attdef':return[n('Tag',e.tag,v=>{const s=v.trim().toUpperCase().replace(/\s+/g,'_');if(s)e.tag=s},'s'),n('Prompt',e.prompt||'',v=>e.prompt=v,'s'),n('Default',e.def||'',v=>e.def=v,'s'),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot||0),v=>e.rot=rad(v)),n('Invisible',e.inv?'Yes':'No',v=>{if(v==='Yes')e.inv=true;else delete e.inv},['Yes','No']),n('Constant',e.con?'Yes':'No',v=>{if(v==='Yes')e.con=true;else delete e.con},['Yes','No'])];
+    case'insert':return[...attDefs(e.name).filter(a=>!a.con).map(a=>n(a.prompt||a.tag,(e.att&&e.att[a.tag]!=null?e.att[a.tag]:a.def)||'',v=>{e.att=e.att||{};e.att[a.tag]=v},'s')),ro('Block',e.name),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v),n('Scale',e.sx??1,v=>{if(v>0){const s=Math.sign(e.sy??1)||1;e.sx=v;e.sy=v*s}}),n('Rotation °',deg(e.rot||0),v=>e.rot=rad(v)),ro('Objects',(S.blocks[e.name]||{ents:[]}).ents.length)];
     case'vport':{const R=vpRect(e);vpInit(e);const names=SCALES.map(s=>s[0]),cur=fmtScale(e.vs);return[n('Standard scale',cur,v=>{const s=SCALES.find(x=>x[0]===v);if(s)e.vs=s[1]},names.includes(cur)?names:[cur,...names]),n('Custom scale',e.vs,v=>{if(v>0)e.vs=v}),n('Display locked',e.lock?'Yes':'No',v=>e.lock=v==='Yes',['Yes','No']),n('View center X',e.cm.x,v=>e.cm.x=v),n('View center Y',e.cm.y,v=>e.cm.y=v),n('Width',R.x1-R.x0,v=>{if(v>0)e.p1=P(R.x0+v,R.y1)}),n('Height',R.y1-R.y0,v=>{if(v>0)e.p1=P(R.x1,R.y0+v)}),ro('Frozen layers',(e.frz||[]).join(', ')||'none')]}
     case'dim':return[ro('Type',{h:'Linear horizontal',v:'Linear vertical',al:'Aligned',r:'Radius',d:'Diameter',ang:'Angular'}[e.mode]),n('Dim style',e.ds||'Standard',v=>{e.ds=v;delete e.h},Object.keys(S.dstyles)),ro('Measurement',dimGeom(e).text.s),n('Text override',e.txt||'',v=>{if(v.trim())e.txt=v;else delete e.txt},'s'),n('Text height',e.h||dsty(e).h,v=>{if(v>0)e.h=v})];
   }
@@ -1726,6 +1736,7 @@ const TABS={
     ['Layers',[['PALLAYERS','Layer Properties','LA'],['LAYISO','Isolate','LAYISO'],['LAYUNISO','Unisolate','LAYUNISO'],['LAYOFF','Off','LAYOFF'],['LAYON','All on','LAYON'],['LAYFRZ','Freeze','LAYFRZ'],['LAYTHW','Thaw all','LAYTHW'],['LAYLCK','Lock','LAYLCK'],['LAYMCUR','Make current','LAYMCUR']]],
     ['Properties',[['MATCHPROP','Match Properties','MA'],['PALPROPS','Properties','Ctrl+1']]]],
   Insert:[['Block',[['INSERT','Insert','I'],['BLOCK','Create','B'],['BEDIT','Edit block','BE'],['PALBLOCKS','Blocks palette','BLOCKSPALETTE']]],
+    ['Block Definition',[['ATTDEF','Define Attributes','ATT'],['ATTEDIT','Edit Attributes','ATE'],['BATTMAN','Manage Attributes','BATTMAN'],['ATTSYNC','Synchronize','ATTSYNC']]],
     ['Import',[['OPEN','Open DWG/DXF','Ctrl+O'],['DWGINFO','DWG files','DWG']]],
     ['Draw extras',[['DONUT','Donut','DO'],['RAY','Ray','RAY'],['BOUNDARY','Boundary','BO'],['DIVIDE','Divide','DIV'],['MEASURE','Measure','ME'],['BREAKATPOINT','Break at point','BREAKATPOINT']]],
     ['Data',[['TABLE','Table','TB'],['FIND','Find, replace','FIND']]]],
@@ -2402,9 +2413,37 @@ const IMM={LAYISO:layCmd(L=>{S.layers.forEach(l=>{if(l.was==null)l.was=l.on;l.on
   OVERKILL:()=>{save();const seen=new Set(),n=S.ents.length;S.ents=S.ents.filter(e=>{const k=JSON.stringify({...strip(clone(e)),g:0});if(seen.has(k))return false;seen.add(k);return true});log(`${n-S.ents.length} duplicate object(s) deleted`);changed()},
   QSELECT:()=>showModal({title:'Quick select',html:`<div class="pform"><label>Object type<select id="qT"><option value="">Any</option>${Object.entries(TN).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><label>Layer<select id="qL"><option value="">Any</option>${S.layers.map(l=>`<option>${esc(l.name)}</option>`).join('')}</select></label></div>`,ok:{label:'Select',fn:()=>{const t=$('#qT').value,l=$('#qL').value;sel.clear();S.ents.forEach(e=>{if(editable(e)&&(!t||e.t===t)&&(!l||e.layer===l))sel.add(e.id)});log(`${sel.size} selected`);changed()}}}),
   FIND:()=>showModal({title:'Find and replace text',html:'<div class="pform"><label>Find<input type="text" id="fA"></label><label>Replace with<input type="text" id="fB"></label></div>',ok:{label:'Replace all',fn:()=>{const a=$('#fA').value;if(!a)return;let n=0;save();S.ents.forEach(e=>{if(typeof e.s==='string'&&e.s.includes(a)){e.s=e.s.split(a).join($('#fB').value);n++}});log(`${n} text object(s) changed`);changed()}}}),START:()=>openStart()};
+/* ---------- block attributes ---------- */
+const attDefs=n=>((S.blocks[n]||{}).ents||[]).filter(c=>c.t==='attdef');
+const attDefaults=n=>Object.fromEntries(attDefs(n).filter(a=>!a.con).map(a=>[a.tag,a.def||'']));
+C.ATTDEF=function*(){let tag=(yield Q('str','Enter attribute tag'))||'';tag=tag.trim().toUpperCase().replace(/\s+/g,'_');if(!tag){log('An attribute needs a tag.');return}
+  let prompt=yield Q('str',`Enter attribute prompt <${tag}>`);prompt=(prompt||'').trim()||tag;
+  const def=(yield Q('str','Enter default value'))||'';
+  const md=yield Q('kw','Mode [Invisible/Constant/Normal] <Normal>',{kw:['Invisible','Constant','Normal']});
+  const h0=tstyle(S.tstyle).h||S.textH||2.5;let h=yield Q('num',`Specify text height <${fmt(h0,3)}>`);if(h==null)h=h0;if(!(h>0))return;
+  const mk=p=>({t:'attdef',p,h,rot:0,tag,prompt,def,layer:S.cur,...(md&&md.kw==='Invisible'?{inv:true}:{}),...(md&&md.kw==='Constant'?{con:true}:{})});
+  const p=yield Q('pt','Specify start point',{prev:q=>[mk(q)]});if(!isPt(p))return;save();addE(mk(p));log(`Attribute definition ${tag} added. Include it when you create the block (B).`);changed()};
+function attEditDialog(e){const ad=attDefs(e.name).filter(a=>!a.con);if(!ad.length){log(`Block "${e.name}" has no editable attributes.`);return}
+  showModal({title:`Edit attributes: ${e.name}`,html:`<div class="attg">${ad.map((a,i)=>`<label>${esc(a.prompt||a.tag)}<small>${esc(a.tag)}</small><input data-att="${i}" value="${esc((e.att&&e.att[a.tag]!=null?e.att[a.tag]:a.def)||'')}"></label>`).join('')}</div>`,
+    ok:{label:'OK',fn:()=>{save();e.att=e.att||{};document.querySelectorAll('#mhtml [data-att]').forEach(inp=>{e.att[ad[+inp.dataset.att].tag]=inp.value});changed();log('Attributes updated.')}}});
+  setTimeout(()=>{const i=document.querySelector('#mhtml [data-att]');if(i){i.focus();i.select()}},0)}
+C.ATTEDIT=function*(){const pk=yield Q('pick','Select block reference',{filter:x=>x.t==='insert'});if(!pk)return;const e=byId(pk.id);if(!e||e.t!=='insert'){log('That is not a block reference.');return}attEditDialog(e)};
+function attSync(name,map){let n=0;for(const e of allEnts())if(e.t==='insert'&&e.name===name){const old=e.att||{},o={};for(const a of attDefs(name).filter(a=>!a.con)){const from=map&&map[a.tag]!=null?map[a.tag]:a.tag;o[a.tag]=old[from]!=null?old[from]:(a.def||'')}if(Object.keys(o).length)e.att=o;else delete e.att;n++}return n}
+C.ATTSYNC=function*(){const names=Object.keys(S.blocks).filter(n=>attDefs(n).length);if(!names.length){log('No block in this drawing has attributes.');return}log('Blocks with attributes: '+names.join(', '));
+  const s=((yield Q('str',`Enter block name <${names[0]}>`))||'').trim()||names[0];if(!S.blocks[s]){log(`Block "${s}" not found.`);return}save();const n=attSync(s);log(`${n} reference(s) of "${s}" synchronized.`);changed()};
+C.BATTMAN=function*(){const names=Object.keys(S.blocks).filter(n=>attDefs(n).length);if(!names.length){log('No block in this drawing has attributes. Use ATTDEF, then BLOCK.');return}
+  let name=null;const one=[...sel].map(byId).find(x=>x&&x.t==='insert'&&attDefs(x.name).length);if(one)name=one.name;
+  if(!name){log('Blocks with attributes: '+names.join(', '));name=((yield Q('str',`Enter block name <${names[0]}>`))||'').trim()||names[0]}
+  if(!S.blocks[name]||!attDefs(name).length){log(`Block "${name}" has no attributes.`);return}
+  const ad=attDefs(name),yn=(k,v)=>`<input type="checkbox" data-k="${k}" ${v?'checked':''}>`;
+  showModal({title:`Block Attribute Manager: ${name}`,text:'Edit the tag, prompt and default of each attribute. All references of the block are updated; values already typed in are kept.',
+    html:`<table class="attt"><tr><th>Tag</th><th>Prompt</th><th>Default</th><th>Invisible</th><th>Constant</th></tr>${ad.map((a,i)=>`<tr data-i="${i}"><td><input data-k="tag" value="${esc(a.tag)}"></td><td><input data-k="prompt" value="${esc(a.prompt||'')}"></td><td><input data-k="def" value="${esc(a.def||'')}"></td><td>${yn('inv',a.inv)}</td><td>${yn('con',a.con)}</td></tr>`).join('')}</table>`,
+    ok:{label:'OK',fn:()=>{save();const map={};document.querySelectorAll('#mhtml tr[data-i]').forEach(tr=>{const a=ad[+tr.dataset.i],g=k=>tr.querySelector(`[data-k="${k}"]`);const tag=g('tag').value.trim().toUpperCase().replace(/\s+/g,'_')||a.tag;map[tag]=a.tag;a.tag=tag;a.prompt=g('prompt').value;a.def=g('def').value;if(g('inv').checked)a.inv=true;else delete a.inv;if(g('con').checked)a.con=true;else delete a.con});
+      const n=attSync(name,map);log(`Attributes of "${name}" updated; ${n} reference(s) synchronized.`);changed()}}})};
+Object.assign(ALIAS,{ATT:'ATTDEF',DDATTDEF:'ATTDEF',ATE:'ATTEDIT',EATTEDIT:'ATTEDIT',DDATTE:'ATTEDIT'});
 Object.assign(ALIAS,{XL:'XLINE',DO:'DONUT',BO:'BOUNDARY',DIV:'DIVIDE',ME:'MEASURE',AL:'ALIGN',G:'GROUP',DR:'DRAWORDER',TB:'TABLE',DCE:'DIMCENTER'});
 Object.assign(IC,{XLINE:'<path d="M2 20 22 4"/><circle cx="12" cy="12" r="2"/>',RAY:'<path d="M5 18 21 5"/><circle cx="5" cy="18" r="2"/>',REVCLOUD:'<path d="M6 17a4 4 0 0 1 0-8 4 4 0 0 1 7-3 4 4 0 0 1 6 4 4 4 0 0 1-1 7 4 4 0 0 1-6 1 4 4 0 0 1-6-1z"/>',DONUT:'<circle cx="12" cy="12" r="6" stroke-width="5"/>',BOUNDARY:'<path d="M4 8 12 4l8 5-3 11H6z"/><path d="M10 12h4M12 10v4"/>',DIVIDE:'<path d="M3 12h18M9 9v6M15 9v6"/>',MEASURE:'<path d="M3 12h18M8 9v6M13 9v6M18 9v6"/>',DIMCENTER:'<circle cx="12" cy="12" r="6"/><path d="M12 2v20M2 12h20"/>',ALIGN:'<path d="M4 20V4M8 8h12v5H8zM8 16h7"/>',GROUP:'<path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4"/><rect x="7" y="7" width="6" height="6"/><circle cx="15" cy="15" r="3"/>',DRAWORDER:'<rect x="4" y="4" width="11" height="11" fill="currentColor"/><path d="M18 9h2v11H9v-2"/>',TABLE:'<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M9 5v14M15 5v14"/>',OVERKILL:'<path d="M4 8h16M4 12h16M15 15l5 5M20 15l-5 5"/>',FIND:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',QSELECT:'<path d="M5 3l6 15 2-6 6-2z"/>',ARRAY:IC.ARRAYRECT,
-  LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>',LAYFRZ:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/>',LAYTHW:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'});
+  LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>',ATTDEF:'<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/>',ATTEDIT:'<path d="M4 6h12v5M4 6v12h7"/><path d="M8 10h5M14 20l6-6-2-2-6 6v2z"/>',BATTMAN:'<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>',ATTSYNC:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2"/><path d="M19 5v4h-4M5 19v-4h4"/>',LAYFRZ:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/>',LAYTHW:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'});
 
 /* ---------- more everyday commands ---------- */
 const allEnts=()=>[...S.model,...S.layouts.flatMap(l=>l.ents||[]),...Object.values(S.blocks).flatMap(b=>b.ents||[])];
@@ -2804,6 +2843,8 @@ async function initDesktop(){let d=null;try{d=window.claude&&window.claude.use?a
       else if(r==='failed'||r==='unavailable')log('The app could not be '+(isOpen?'opened':'installed')+' here. In the Claude desktop app, use Install as app in this artifact\'s menu.')},e=>log('App: '+e.message))};
   try{offer(await d.install.state())}catch(e){b.hidden=true}}
 /* ---------- boot ---------- */
+/* ?debug exposes an evaluator for automated tests */
+if(/[?&]debug\b/.test(location.search))window.DL=s=>eval(s);
 function start(data){
   let d=data&&(data.S||data.docs)?data:null;
   if(!d){try{const t=localStorage.getItem(KEY);if(t)d=JSON.parse(t)}catch(e){}}
