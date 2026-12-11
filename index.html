@@ -790,6 +790,8 @@ function hatchLines(e){
 }
 function tess(e){e=annoE(e);
   switch(e.t){
+    case'image':{const q=imgPts(e);return[[...q,q[0]]]}
+    case'mline':return mlineTess(e);
     case'region':case'wipeout':return e.loops.map(l=>[...l,l[0]]);
     case'line':return[[e.a,e.b]];
     case'pline':return[e.closed?[...e.pts,e.pts[0]]:e.pts];
@@ -814,6 +816,7 @@ function prims(e){
   if(e.t==='circle')return[{k:'c',c:e.c,r:e.r,full:true}];
   if(e.t==='arc')return[{k:'c',c:e.c,r:e.r,a0:e.a0,a1:e.a1}];
   if(e.t==='xline')return[{k:'s',a:e.ray?e.p:polar(e.p,-1e6,e.a),b:polar(e.p,1e6,e.a)}];
+  if(e.t==='mline'){const o=[];for(const pl of tess(e))for(let i=0;i+1<pl.length;i++)o.push({k:'s',a:pl[i],b:pl[i+1]});return o}
   if(e.t==='ellipse'||e.t==='spline'){const pl=tess(e)[0],o=[];for(let i=0;i+1<pl.length;i++)o.push({k:'s',a:pl[i],b:pl[i+1]});return o}
   if(e.t==='insert')return blockEnts(e).flatMap(prims);
   return[];
@@ -821,6 +824,7 @@ function prims(e){
 function segDist(p,a,b){const ab=sub(b,a),l=dot(ab,ab);let t=l<EPS?0:dot(sub(p,a),ab)/l;t=clamp(t,0,1);return dist(p,lerp(a,b,t))}
 function inPoly(p,pl){let c=false;for(let i=0,j=pl.length-1;i<pl.length;j=i++){const a=pl[i],b=pl[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
 function hitDist(e,p){e=annoE(e);
+  if(e.t==='image'&&inPoly(p,imgPts(e)))return 0;
   if(e.t==='circle')return Math.abs(dist(p,e.c)-e.r);
   if(e.t==='arc')return inArc(ang(e.c,p),e.a0,e.a1)?Math.abs(dist(p,e.c)-e.r):Math.min(dist(p,polar(e.c,e.r,e.a0)),dist(p,polar(e.c,e.r,e.a1)));
   if(e.t==='point')return dist(p,e.p);
@@ -865,6 +869,8 @@ function xform(e,M){
     case'point':n.p=ap(M,e.p);break;
     case'xline':{n.p=ap(M,e.p);const v=lin(M,polar(P(0,0),1,e.a));n.a=Math.atan2(v.y,v.x);break}
     case'region':case'wipeout':n.loops=e.loops.map(l=>l.map(p=>ap(M,p)));break;
+    case'image':n.p=ap(M,e.p);n.u=lin(M,e.u);n.v=lin(M,e.v);break;
+    case'mline':n.pts=e.pts.map(p=>ap(M,p));n.sc=(e.sc||20)*k;if(M[0]*M[3]-M[1]*M[2]<0)n.flip=!e.flip;break;
     case'hatch':{n.loops=e.loops.map(l=>l.map(p=>ap(M,p)));n.sc=(e.sc||1)*k;const v=lin(M,P(1,0));n.ang=(e.ang||0)+Math.atan2(v.y,v.x);break}
     case'text':case'attdef':{n.p=ap(M,e.p);n.h=e.h*k;const v=lin(M,P(Math.cos(e.rot),Math.sin(e.rot)));n.rot=Math.atan2(v.y,v.x);break}
     case'insert':{n.p=ap(M,e.p);const v=lin(M,P(Math.cos(e.rot||0),Math.sin(e.rot||0)));n.rot=Math.atan2(v.y,v.x);n.sx=(e.sx??1)*k;n.sy=(e.sy??1)*k*(det<0?-1:1);break}
@@ -881,6 +887,8 @@ function grips(e){
     case'line':return[e.a,e.b,lerp(e.a,e.b,.5)];
     case'pline':case'spline':case'leader':return e.pts;
     case'region':case'wipeout':return e.loops[0];
+    case'image':return imgPts(e);
+    case'mline':return e.pts;
     case'circle':return[e.c,...[0,1,2,3].map(i=>polar(e.c,e.r,i*Math.PI/2))];
     case'arc':return[e.c,polar(e.c,e.r,e.a0),polar(e.c,e.r,e.a1),polar(e.c,e.r,e.a0+sweep(e.a0,e.a1)/2)];
     case'ellipse':return[e.c,polar(e.c,e.rx,e.rot),polar(e.c,e.ry,e.rot+Math.PI/2),polar(e.c,e.rx,e.rot+Math.PI),polar(e.c,e.ry,e.rot-Math.PI/2)];
@@ -895,6 +903,8 @@ function setGrip(e,i,p){
     case'line':if(i===0)e.a=p;else if(i===1)e.b=p;else{const d=sub(p,lerp(e.a,e.b,.5));e.a=add(e.a,d);e.b=add(e.b,d)}break;
     case'pline':case'spline':case'leader':e.pts[i]=p;break;
     case'region':case'wipeout':e.loops[0][i]=p;break;
+    case'mline':e.pts[i]=p;break;
+    case'image':if(i===0){e.p=p}else{const c=imgPts(e)[i],k=dist(p,e.p)/Math.max(dist(c,e.p),EPS);if(k>0){e.u=mul(e.u,k);e.v=mul(e.v,k)}}break;
     case'circle':if(i===0)e.c=p;else e.r=Math.max(1e-6,dist(e.c,p));break;
     case'arc':if(i===0)e.c=p;else if(i===1)e.a0=ang(e.c,p);else if(i===2)e.a1=ang(e.c,p);else e.r=Math.max(1e-6,dist(e.c,p));break;
     case'ellipse':if(i===0)e.c=p;else if(i===1||i===3){e.rx=Math.max(1e-6,dist(e.c,p));e.rot=ang(e.c,p)+(i===3?Math.PI:0)}else e.ry=Math.max(1e-6,dist(e.c,p));break;
@@ -1040,7 +1050,7 @@ function stretchEnt(e,R,d){
   const inR=p=>p.x>=R.x0&&p.x<=R.x1&&p.y>=R.y0&&p.y<=R.y1,mv=p=>inR(p)?add(p,d):p,n=clone(e);
   switch(e.t){
     case'line':n.a=mv(e.a);n.b=mv(e.b);return n;
-    case'pline':case'spline':case'leader':n.pts=e.pts.map(mv);return n;
+    case'pline':case'spline':case'leader':case'mline':n.pts=e.pts.map(mv);return n;
     case'dim':n.a=mv(e.a);n.b=mv(e.b);n.p=mv(e.p);if(e.q)n.q=mv(e.q);return n;
     case'hatch':case'region':case'wipeout':n.loops=e.loops.map(l=>l.map(mv));return n;
     default:{const key=e.c||e.p;if(tess(e).every(l=>l.every(inR))||(key&&inR(key)))return xform(e,trM(d));return n}
@@ -1089,6 +1099,8 @@ function explodeDim(e){const g=dimGeom(e),o=g.lines.map(([a,b])=>({t:'line',a,b}
   const w=textW(g.text.s,g.text.h,dsty(e).ts),u=P(Math.cos(g.text.rot),Math.sin(g.text.rot)),v=P(-u.y,u.x);o.push({t:'text',p:add(add(g.text.p,mul(u,-w/2)),mul(v,-g.text.h*.5)),h:g.text.h,s:g.text.s,rot:g.text.rot,st:dsty(e).ts});return o}
 function explodeLeader(e){const t=leaderTxt(e),o=[{t:'pline',pts:[...e.pts,t.land],closed:false},...agEnts(leaderArrowGeom(e,t))];if(e.s)o.push({t:'text',p:t.p,h:t.h,s:e.s,rot:0,st:t.ts});return o}
 function flatten(e){e=annoE(e);switch(e.t){
+  case'image':return e.frame===false?[]:[{t:'pline',pts:imgPts(e),closed:true,layer:e.layer,color:e.color}];
+  case'mline':return tess(e).map(pl=>({t:'pline',pts:pl,closed:false,layer:e.layer,color:e.color,lt:e.lt,lw:e.lw}));
   case'region':return e.loops.map(l=>({t:'pline',pts:l,closed:true}));case'wipeout':return S.wipeFrame===false?[]:e.loops.map(l=>({t:'pline',pts:l,closed:true}));
   case'dim':case'leader':return(e.t==='dim'?explodeDim(e):explodeLeader(e)).flatMap(x=>x.t==='hatch'?flatten(x):[x]);case'insert':return blockEnts(e).flatMap(flatten);
   case'ellipse':return[{t:'pline',pts:ellPts(e).slice(0,-1),closed:true}];case'spline':return[{t:'pline',pts:splinePts(e),closed:false}];
@@ -1125,6 +1137,9 @@ function drawEnt(e,col,lw,dash,force){e=annoE(e);
     case'xline':{const u=polar(P(0,0),1,e.a),t=dot(sub(P(V.cx,V.cy),e.p),u),R=(W+H)/V.s,a=e.ray?Math.max(0,t-R):t-R;if(t+R<a)return;ctx.beginPath();mvS(add(e.p,mul(u,a)));lnS(add(e.p,mul(u,t+R)));ctx.stroke();return}
     case'point':{const q=W2S(e.p);ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(q.x-4,q.y-4);ctx.lineTo(q.x+4,q.y+4);ctx.moveTo(q.x+4,q.y-4);ctx.lineTo(q.x-4,q.y+4);ctx.stroke();ctx.beginPath();ctx.arc(q.x,q.y,1.6,0,TAU);ctx.fill();return}
     case'region':ctx.beginPath();e.loops.forEach(l=>polyPath(l,true));ctx.stroke();return;
+    case'mline':ctx.beginPath();for(const pl of tess(e))polyPath(pl,false);ctx.stroke();return;
+    case'image':{const im=imgOf(e.img),q=imgPts(e);if(!force&&im&&im.complete&&im.naturalWidth){const o=W2S(q[3]),a=W2S(q[2]),b=W2S(q[0]),iw=im.naturalWidth,ih=im.naturalHeight;ctx.save();ctx.globalAlpha*=1-(e.fade||0)/100;ctx.transform((a.x-o.x)/iw,(a.y-o.y)/iw,(b.x-o.x)/ih,(b.y-o.y)/ih,o.x,o.y);ctx.drawImage(im,0,0);ctx.restore()}
+      if(force||(e.frame!==false&&!PLOTTING)){ctx.setLineDash([]);ctx.beginPath();polyPath(q,true);ctx.stroke()}return}
     case'wipeout':{ctx.setLineDash([]);ctx.beginPath();e.loops.forEach(l=>polyPath(l,true));if(!force){const fs=ctx.fillStyle,ga=ctx.globalAlpha;ctx.globalAlpha=1;ctx.fillStyle=(PLOTTING||curL())?'#ffffff':UIS.bedit?'#232a36':OPT.bgModel;ctx.fill('evenodd');ctx.fillStyle=fs;ctx.globalAlpha=ga}if(S.wipeFrame!==false&&!PLOTTING||force)ctx.stroke();return}
     case'hatch':{ctx.setLineDash([]);if(e.pat==='GRADIENT'){const b=extents([{t:'region',loops:e.loops}]);if(!b)return;const a=e.ang||0,c=P((b.x0+b.x1)/2,(b.y0+b.y1)/2),R=Math.max(Math.hypot(b.x1-b.x0,b.y1-b.y0)/2,EPS),p0=W2S(polar(c,-R,a)),p1=W2S(polar(c,R,a));let g;try{g=ctx.createLinearGradient(p0.x,p0.y,p1.x,p1.y);g.addColorStop(0,col);g.addColorStop(1,force?col:(e.c2||'#ffffff'))}catch(err){g=col}ctx.beginPath();e.loops.forEach(l=>polyPath(l,true));const ga=ctx.globalAlpha;if(force)ctx.globalAlpha=ga*.5;ctx.fillStyle=g;ctx.fill('evenodd');ctx.globalAlpha=ga;return}if(e.pat==='SOLID'){ctx.beginPath();e.loops.forEach(l=>polyPath(l,true));const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(MONO?1:.55);ctx.fill('evenodd');ctx.globalAlpha=ga;return}ctx.beginPath();for(const[a,b]of hatchLines(e)){mvS(a);lnS(b)}ctx.lineWidth=Math.min(lw,1.2);ctx.stroke();return}
     case'insert':for(const c of blockEnts(e))drawEnt(c,force?col:colOf(c),force?lw:lwPx(c),dashPx(c),force);return;
@@ -1408,7 +1423,7 @@ C.LENGTHEN=function*(){sel.clear();let mode='Delta';for(;;){const pk=yield Q('pi
 C.ERASE=function*(){const ids=yield*getSel();if(!ids)return;save();lastErased=ids.map(byId).filter(Boolean).map(clone);ids.forEach(remove);log(`${ids.length} erased`);changed()};
 C.EXPLODE=function*(){const ids=yield*getSel();if(!ids)return;save();let n=0;
   for(const id of ids){const e=byId(id);if(!e)continue;let r=null;
-    if(e.t==='pline')r=prims(e).map(s=>({t:'line',a:s.a,b:s.b}));else if(e.t==='dim')r=explodeDim(e);else if(e.t==='leader')r=explodeLeader(e);else if(e.t==='insert')r=blockEnts(e);else if(e.t==='hatch')r=flatten(e).filter(x=>x.t!=='solid');else if(e.t==='region'||e.t==='wipeout')r=e.loops.map(l=>({t:'pline',pts:l,closed:true}));
+    if(e.t==='pline')r=prims(e).map(s=>({t:'line',a:s.a,b:s.b}));else if(e.t==='dim')r=explodeDim(e);else if(e.t==='leader')r=explodeLeader(e);else if(e.t==='insert')r=blockEnts(e);else if(e.t==='hatch')r=flatten(e).filter(x=>x.t!=='solid');else if(e.t==='region'||e.t==='wipeout')r=e.loops.map(l=>({t:'pline',pts:l,closed:true}));else if(e.t==='mline')r=flatten(e).flatMap(x=>prims(x).map(s=>({t:'line',a:s.a,b:s.b})));
     if(r){replaceE(e,r);n++}}
   log(n?`${n} exploded`:'Nothing to explode (polylines, blocks, dimensions, leaders, hatches)');sel.clear();changed()};
 C.MATCHPROP=function*(){const src=yield Q('pick','Select source object',{filter:visible});if(src==null)return;const s=byId(src.id);if(!s)return;sel.clear();
@@ -1681,6 +1696,8 @@ function fields(e){
     case'spline':return[ro('Fit points',e.pts.length),n('Closed',e.closed?'Yes':'No',v=>e.closed=v==='Yes',['Yes','No']),ro('Length',fmt(polyLen(splinePts(e)),4))];
     case'xline':return[n('Through X',e.p.x,v=>e.p.x=v),n('Through Y',e.p.y,v=>e.p.y=v),n('Angle °',deg(e.a),v=>e.a=rad(v))];
     case'point':return[n('X',e.p.x,v=>e.p.x=v),n('Y',e.p.y,v=>e.p.y=v)];
+    case'image':return[ro('Name',e.name||''),n('Width',Math.hypot(e.u.x,e.u.y),v=>{if(v>0){const k=v/Math.hypot(e.u.x,e.u.y);e.u=mul(e.u,k);e.v=mul(e.v,k)}}),ro('Height',fmt(Math.hypot(e.v.x,e.v.y),4)),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v),n('Fade %',e.fade||0,v=>e.fade=clamp(v,0,90)),n('Show frame',e.frame===false?'No':'Yes',v=>e.frame=v==='Yes',['Yes','No'])];
+    case'mline':return[ro('Vertices',e.pts.length),n('Scale',e.sc||20,v=>{if(v>0)e.sc=v}),n('Justification',e.just||'Top',v=>e.just=v,['Top','Zero','Bottom']),n('Closed',e.closed?'Yes':'No',v=>e.closed=v==='Yes',['Yes','No'])];
     case'region':{const a=entArea(e);return[ro('Area',fmt(a.area,4)),ro('Perimeter',fmt(a.per,4)),ro('Loops',e.loops.length)]}
     case'wipeout':return[ro('Area',fmt(entArea(e).area,4)),n('Show frames (all wipeouts)',S.wipeFrame===false?'No':'Yes',v=>S.wipeFrame=v==='Yes',['Yes','No'])];
     case'hatch':return[n('Pattern',e.pat,v=>e.pat=v,HP),...(e.pat==='GRADIENT'?[n('Color 2',e.c2||'#ffffff',v=>e.c2=v,'s')]:[]),n('Scale',e.sc,v=>{if(v>0)e.sc=v}),n('Angle °',deg(e.ang||0),v=>e.ang=rad(v)),ro('Area',fmt(entArea(e).area,4)),ro('Loops',e.loops.length)];
@@ -1799,9 +1816,11 @@ const TABS={
     ['Properties',[['MATCHPROP','Match Properties','MA'],['PALPROPS','Properties','Ctrl+1']]]],
   Insert:[['Block',[['INSERT','Insert','I'],['BLOCK','Create','B'],['BEDIT','Edit block','BE'],['PALBLOCKS','Blocks palette','BLOCKSPALETTE']]],
     ['Block Definition',[['ATTDEF','Define Attributes','ATT'],['ATTEDIT','Edit Attributes','ATE'],['BATTMAN','Manage Attributes','BATTMAN'],['ATTSYNC','Synchronize','ATTSYNC']]],
+    ['Reference',[['IMAGEATTACH','Attach Image','IMAGEATTACH'],['PDFATTACH','Attach PDF','PDFATTACH'],['XATTACH','Attach Drawing','XA'],['XREF','External References','XR']]],
     ['Import',[['OPEN','Open DWG/DXF','Ctrl+O'],['DWGINFO','DWG files','DWG']]],
     ['Region',[['REGION','Region','REG'],['UNION','Union','UNI'],['SUBTRACT','Subtract','SU'],['INTERSECT','Intersect','IN'],['MASSPROP','Region properties','MASSPROP']]],
     ['Draw extras',[['DONUT','Donut','DO'],['RAY','Ray','RAY'],['BOUNDARY','Boundary','BO'],['DIVIDE','Divide','DIV'],['MEASURE','Measure','ME'],['BREAKATPOINT','Break at point','BREAKATPOINT']]],
+    ['Edit Objects',[['HATCHEDIT','Edit Hatch','HE'],['SPLINEDIT','Edit Spline','SPE'],['BLEND','Blend Curves','BLEND'],['MLINE','Multiline','ML']]],
     ['Data',[['TABLE','Table','TB'],['FIND','Find, replace','FIND']]]],
   Annotate:[['Text',[['MTEXT','Multiline Text','T'],['TEXT','Single line','DT'],['TEXTEDIT','Edit text','ED'],['FIND','Find text','FIND'],['STYLE','Text style','ST']]],
     ['Dimensions',[['DIMLINEAR','Linear','DLI'],['QDIM','Quick','QDIM'],['DIMALIGNED','Aligned','DAL'],['DIMANGULAR','Angular','DAN'],['DIMRADIUS','Radius','DRA'],['DIMDIAMETER','Diameter','DDI'],['DIMARC','Arc length','DAR'],['DIMJOGGED','Jogged','DJO'],['DIMORDINATE','Ordinate','DOR'],['DIMCONTINUE','Continue','DCO'],['DIMBASELINE','Baseline','DBA'],['DIMSPACE','Adjust space','DIMSPACE'],['DIMBREAK','Break','DIMBREAK'],['DIMCENTER','Center mark','DCE'],['DIMSTYLE','Dimension style','D']]],
@@ -2560,12 +2579,99 @@ C.CANNOSCALE=function*(){const cur=(SCALES.find(s=>Math.abs(s[1]-(S.ascale||1))<
   const s=SCALES.find(x=>x[0]===v.trim().replace(/\s/g,''));if(!s){log('Unknown scale. Use a value like 1:50.');return}S.ascale=s[1];log('Annotation scale '+s[0]);changed()};
 C.ANNOTATIVE=function*(){const ids=yield*getSel();if(!ids)return;const k=yield Q('kw','Make annotative? [Yes/No] <Yes>',{kw:['Yes','No']});const on=!(k&&k.kw==='No');let n=0;save();
   for(const id of ids){const e=byId(id);if(e&&['text','dim','leader'].includes(e.t)){setAnno(e,on);n++}}sel.clear();log(`${n} object(s) ${on?'now annotative':'no longer annotative'}.`);changed()};
+/* ---------- images, PDF underlays, external references ---------- */
+Object.assign(TN,{image:'Image',mline:'Multiline'});
+const IMGC=new Map();
+function imgOf(src){if(!src)return null;let im=IMGC.get(src);if(!im){im=new Image();im.onload=()=>req();im.src=src;IMGC.set(src,im)}return im}
+function imgPts(e){return[e.p,add(e.p,e.u),add(add(e.p,e.u),e.v),add(e.p,e.v)]}
+function pickFileOf(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.hidden=true;document.body.appendChild(i);i.onchange=()=>{res(i.files[0]||null);i.remove()};i.addEventListener('cancel',()=>{res(null);i.remove()});i.click()})}
+function fitImg(src,max=2400,type){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,max/Math.max(w,h));if(k>=1&&!type){res({src,w,h});return}w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,w,h)}x.drawImage(im,0,0,w,h);res({src:c.toDataURL(type||'image/png',.88),w,h})};im.onerror=()=>rej(new Error('That image could not be read.'));im.src=src})}
+const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(f)});
+async function imageAttach(){const f=await pickFileOf('image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml');if(!f)return;
+  try{const big=f.size>1.5e6&&!/png|svg/i.test(f.type),im=await fitImg(await readURL(f),2400,big?'image/jpeg':(/svg/i.test(f.type)?'image/png':null));run('_PLACEIMG',{src:im.src,w:im.w,h:im.h,name:f.name})}catch(err){log('Could not attach image: '+err.message)}}
+let pdfjsP=null;
+function pdfjs(){if(!pdfjsP)pdfjsP=import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';return m}).catch(err=>{pdfjsP=null;throw err});return pdfjsP}
+async function pdfAttach(){const f=await pickFileOf('application/pdf,.pdf');if(!f)return;log('Reading '+f.name+'…');
+  try{const lib=await pdfjs().catch(()=>{throw new Error('The PDF reader needs an internet connection the first time.')});const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+    let pg=1;if(doc.numPages>1){const v=prompt(`Page to attach (1 to ${doc.numPages})`,'1');if(v==null)return;pg=clamp(Math.round(+v)||1,1,doc.numPages)}
+    const page=await doc.getPage(pg),vp1=page.getViewport({scale:1}),k=Math.min(4,3000/Math.max(vp1.width,vp1.height)),vp=page.getViewport({scale:k}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await page.render({canvasContext:x,viewport:vp}).promise;
+    run('_PLACEIMG',{src:c.toDataURL('image/png'),w:vp1.width*25.4/72,h:vp1.height*25.4/72,name:`${f.name} (page ${pg})`,real:true})}catch(err){log('Could not attach PDF: '+err.message)}}
+C._PLACEIMG=function*(d){if(!d)return;let w=d.real?d.w:1,h=d.real?d.h:d.h/d.w;
+  const p=yield Q('pt','Specify insertion point (lower-left corner)',{prev:p=>[{t:'pline',pts:[p,add(p,P(w*(d.real?1:100),0)),add(p,P(w*(d.real?1:100),h*(d.real?1:100))),add(p,P(0,h*(d.real?1:100)))],closed:true}]});if(!isPt(p))return;
+  const s=yield Q('num',d.real?'Specify scale factor <1>':`Specify width <${fmt(100)}>`,{base:p,prev:v=>{const k=v>0?v:(d.real?1:100);return[{t:'pline',pts:[p,add(p,P(w*k,0)),add(p,P(w*k,h*k)),add(p,P(0,h*k))],closed:true}]}});if(s===undefined)return;
+  const k=s>0?+s:(d.real?1:100);save();addE({t:'image',p,u:P(w*k,0),v:P(0,h*k),img:d.src,name:d.name});log(`Attached ${d.name}.`);changed()};
+/* external references: another drawing kept as a block named after the file */
+async function readDrawing(f){const isDwg=/\.dwg$/i.test(f.name),txt=isDwg?await dwgToDxf(f):await f.text();
+  if(isDwg||/\.dxf$/i.test(f.name)){const r=fromDXF(txt),o=blank();o.layers=[{name:'0',color:7,on:true,lock:false,lt:'Continuous',lw:-1}];dxfLayers(o,r);return{ents:r.ents,blocks:r.blocks,layers:o.layers}}
+  const d=JSON.parse(txt);if(!(d.ents||d.model)||!d.layers)throw new Error('Not a drawing');return{ents:(d.model||d.ents).map(e=>strip?strip(e):e),blocks:d.blocks||{},layers:d.layers}}
+function xrefLoad(nm,file,data){const pre=nm+'|',ren=e=>{const n={...e};delete n.id;if(n.layer&&n.layer!=='0')n.layer=pre+n.layer;if(n.t==='insert')n.name=pre+n.name;return n};
+  for(const L of data.layers)if(L.name!=='0'&&!S.layers.some(x=>x.name===pre+L.name))S.layers.push({...L,name:pre+L.name,xr:nm});
+  for(const k of Object.keys(S.blocks))if(k.startsWith(pre))delete S.blocks[k];
+  for(const[b,B]of Object.entries(data.blocks||{}))S.blocks[pre+b]={...B,base:B.base||P(0,0),ents:(B.ents||[]).map(ren),xr:nm};
+  S.blocks[nm]={base:P(0,0),ents:data.ents.map(ren),xref:{file,loaded:new Date().toISOString()}}}
+async function xattach(reloadName){const f=await pickFileOf('.dwg,.dxf,.json');if(!f)return;
+  try{const data=await readDrawing(f);let nm=reloadName||f.name.replace(/\.(dwg|dxf|json)$/i,'').replace(/[^\w\- $.]/g,'_');
+    if(!reloadName&&S.blocks[nm]&&!S.blocks[nm].xref){nm+='_xref'}save();xrefLoad(nm,f.name,data);
+    if(reloadName){log(`Reloaded ${nm} from ${f.name}.`);changed();return}run('_PLACEXREF',nm)}catch(err){log('Could not attach drawing: '+err.message)}}
+C._PLACEXREF=function*(nm){if(!nm||!S.blocks[nm])return;const mk=p=>({t:'insert',name:nm,p,sx:1,sy:1,rot:0});
+  const p=yield Q('pt','Specify insertion point',{prev:p=>[mk(p)]});if(!isPt(p)){log(`${nm} is loaded but not placed. Use INSERT ${nm} to place it.`);changed();return}addE(mk(p));log(`Attached ${nm} as an external reference.`);changed()};
+function xrefDialog(){const xs=Object.entries(S.blocks).filter(([,b])=>b.xref);
+  const rows=xs.map(([n,b])=>`<tr><td>${esc(n)}</td><td>${esc(b.xref.file)}</td><td>${S.ents.concat(S.model||[]).filter(e=>e.t==='insert'&&e.name===n).length}</td><td><button class="fb" data-xa="reload" data-n="${esc(n)}">Reload</button> <button class="fb" data-xa="bind" data-n="${esc(n)}">Bind</button> <button class="fb" data-xa="detach" data-n="${esc(n)}">Detach</button></td></tr>`).join('');
+  showModal({title:'External References',html:`<p>Drawings attached with XATTACH. Reload asks for the file again; Bind makes it an ordinary block; Detach removes it.</p>${xs.length?`<table class="attt"><tr><th>Name</th><th>File</th><th>Uses</th><th></th></tr>${rows}</table>`:'<p><b>No external references in this drawing.</b></p>'}<p><button class="fb pri" data-xa="attach">Attach drawing…</button></p>`,ok:{label:'Close',fn:()=>{}}});
+  setTimeout(()=>document.querySelectorAll('[data-xa]').forEach(b=>b.onclick=()=>{const n=b.dataset.n,a=b.dataset.xa;closeModal&&closeModal();
+    if(a==='attach'){xattach();return}if(a==='reload'){xattach(n);return}
+    save();if(a==='bind'){delete S.blocks[n].xref;S.layers.forEach(l=>{if(l.xr===n){delete l.xr}});Object.values(S.blocks).forEach(B=>{if(B.xr===n)delete B.xr});log(`${n} bound into the drawing.`)}
+    else{for(const L of allLists())for(let i=L.length-1;i>=0;i--)if(L[i].t==='insert'&&L[i].name===n)L.splice(i,1);delete S.blocks[n];for(const k of Object.keys(S.blocks))if(S.blocks[k].xr===n)delete S.blocks[k];S.layers=S.layers.filter(l=>l.xr!==n||S.ents.some(e=>e.layer===l.name));log(`${n} detached.`)}
+    changed()}),50)}
+Object.assign(IMM,{IMAGEATTACH:imageAttach,IMAGE:imageAttach,ATTACH:imageAttach,PDFATTACH:pdfAttach,XATTACH:()=>xattach(),XREF:xrefDialog,EXTERNALREFERENCES:xrefDialog});
+Object.assign(ALIAS,{XA:'XATTACH',XR:'XREF',IM:'IMAGEATTACH',HE:'HATCHEDIT',SPE:'SPLINEDIT',ML:'MLINE'});
+/* ---------- HATCHEDIT, SPLINEDIT, MLINE, BLEND ---------- */
+C.HATCHEDIT=function*(){const pk=yield Q('pick','Select hatch object',{filter:e=>e.t==='hatch'});if(pk==null)return;const e=byId(pk.id);if(!e)return;
+  const v=yield Q('form','Hatch Edit',{f:[['pat','Pattern',e.pat,{opts:HP}],['sc','Scale',e.sc||1,{min:0}],['ang','Angle °',deg(e.ang||0)]],prev:v=>[{...e,pat:v.pat,sc:v.sc>0?v.sc:e.sc,ang:rad(v.ang)}],hl:e.id});if(!v)return;
+  save();e.pat=v.pat;if(v.sc>0)e.sc=v.sc;e.ang=rad(v.ang);log('Hatch updated.');changed()};
+C.SPLINEDIT=function*(){const pk=yield Q('pick','Select spline',{filter:e=>e.t==='spline'||(e.t==='pline'&&e.pts.length>1)});if(pk==null)return;let e=byId(pk.id);if(!e)return;
+  if(e.t==='pline'){save();e.t='spline';log('Polyline converted to a spline through its vertices.');changed()}
+  const near=p=>{let k=0,m=1/0;e.pts.forEach((q,i)=>{const d=dist(p,q);if(d<m){m=d;k=i}});return k};
+  for(;;){const o=yield Q('kw',`Enter an option [${e.closed?'Open':'Close'}/Add/Delete/Move/Reverse/Polyline/eXit] <eXit>`,{kw:[e.closed?'Open':'Close','Add','Delete','Move','Reverse','Polyline','eXit'],hl:e.id});if(!o||!o.kw||o.kw==='eXit'){sel.clear();return}
+    if(o.kw==='Close'||o.kw==='Open'){save();e.closed=o.kw==='Close';changed();continue}
+    if(o.kw==='Reverse'){save();e.pts.reverse();log('Spline direction reversed.');changed();continue}
+    if(o.kw==='Polyline'){save();const pl=splinePts(e);e.t='pline';e.pts=e.closed?pl.slice(0,-1):pl;log(`Converted to a polyline with ${e.pts.length} vertices.`);changed();return}
+    if(o.kw==='Add'){const p=yield Q('pt','Specify new fit point',{prev:p=>{let k=0,m=1/0;for(let i=0;i+1<e.pts.length;i++){const d=segDist(p,e.pts[i],e.pts[i+1]);if(d<m){m=d;k=i}}const pts=e.pts.slice();pts.splice(k+1,0,p);return[{...e,pts}]}});if(!isPt(p))continue;
+      let k=0,m=1/0;for(let i=0;i+1<e.pts.length;i++){const d=segDist(p,e.pts[i],e.pts[i+1]);if(d<m){m=d;k=i}}if(e.pts.length>1&&dist(p,e.pts[0])<m&&k===0&&segDist(p,e.pts[0],e.pts[1])>dist(p,e.pts[0])*0.99)k=-1;save();e.pts.splice(k+1,0,p);changed();continue}
+    if(o.kw==='Delete'){if(e.pts.length<=2){log('A spline needs at least two fit points.');continue}const p=yield Q('pt','Specify fit point to delete',{hl:e.id});if(!isPt(p))continue;save();e.pts.splice(near(p),1);changed();continue}
+    if(o.kw==='Move'){const p=yield Q('pt','Specify fit point to move',{hl:e.id});if(!isPt(p))continue;const k=near(p),q=yield Q('pt','Specify new location',{base:e.pts[k],prev:q=>{const pts=e.pts.slice();pts[k]=q;return[{...e,pts}]}});if(!isPt(q))continue;save();e.pts[k]=q;changed()}}};
+function mlOffs(e){const s=e.sc||20;return e.just==='Zero'?[s/2,-s/2]:e.just==='Bottom'?[s,0]:[0,-s]}
+function offPoly(pts,d,closed){const n=pts.length,o=[];for(let i=0;i<n;i++){const a=pts[i],pr=closed?pts[(i-1+n)%n]:pts[i-1],nx=closed?pts[(i+1)%n]:pts[i+1];
+    const n1=pr?((u)=>P(-u.y,u.x))(unit(sub(a,pr))):null,n2=nx?((u)=>P(-u.y,u.x))(unit(sub(nx,a))):null;
+    if(n1&&n2){const m=add(n1,n2),ml=Math.hypot(m.x,m.y);if(ml<1e-9){o.push(add(a,mul(n1,d)));continue}const mu=mul(m,1/ml),c=Math.max(dot(mu,n1),.2);o.push(add(a,mul(mu,d/c)))}else o.push(add(a,mul(n1||n2,d)))}
+  return closed?[...o,o[0]]:o}
+function mlineTess(e){if(!e.pts||e.pts.length<2)return[];const[o1,o2]=mlOffs(e).map(d=>e.flip?-d:d),A=offPoly(e.pts,o1,e.closed),B=offPoly(e.pts,o2,e.closed);
+  return e.closed?[A,B]:[A,B,[A[0],B[0]],[A[A.length-1],B[B.length-1]]]}
+C.MLINE=function*(){if(S.mlSc==null)S.mlSc=20;if(!S.mlJ)S.mlJ='Top';
+  log(`Current settings: Justification = ${S.mlJ}, Scale = ${fmt(S.mlSc)}`);let first;
+  for(;;){const v=yield Q('pt','Specify start point',{kw:['Justification','Scale']});if(v==null)return;
+    if(v.kw==='Justification'){const k=yield Q('kw',`Enter justification type [Top/Zero/Bottom] <${S.mlJ}>`,{kw:['Top','Zero','Bottom']});if(k&&k.kw)S.mlJ=k.kw;continue}
+    if(v.kw==='Scale'){const s=yield Q('num',`Enter mline scale <${fmt(S.mlSc)}>`);if(s>0)S.mlSc=+s;continue}if(!isPt(v))return;first=v;break}
+  const pts=[first],mk=(ps,closed)=>({t:'mline',pts:ps,sc:S.mlSc,just:S.mlJ,closed:!!closed});
+  for(;;){const q=yield Q('pt','Specify next point',{base:pts[pts.length-1],kw:pts.length>2?['Close','Undo']:['Undo'],prev:p=>[mk([...pts,p])]});
+    if(q&&q.kw==='Undo'){if(pts.length>1)pts.pop();continue}if(q&&q.kw==='Close'){save();addE(mk(pts,true));changed();return}if(!isPt(q))break;pts.push(q)}
+  if(pts.length<2)return;save();addE(mk(pts));changed()};
+function endInfo(e,pk){
+  if(e.t==='line'){const s=dist(pk,e.a)<dist(pk,e.b);const p=s?e.a:e.b,q=s?e.b:e.a;return{p,t:unit(sub(p,q)),start:s}}
+  if(e.t==='arc'){const p0=polar(e.c,e.r,e.a0),p1=polar(e.c,e.r,e.a1);return dist(pk,p1)<dist(pk,p0)?{p:p1,t:P(-Math.sin(e.a1),Math.cos(e.a1)),start:false}:{p:p0,t:P(Math.sin(e.a0),-Math.cos(e.a0)),start:true}}
+  const pl=tess(e)[0];if(!pl||pl.length<2)return null;const n=pl.length;return dist(pk,pl[0])<=dist(pk,pl[n-1])?{p:pl[0],t:unit(sub(pl[0],pl[1])),start:true}:{p:pl[n-1],t:unit(sub(pl[n-1],pl[n-2])),start:false}}
+const isOpenCurve=e=>e.t==='line'||e.t==='arc'||((e.t==='pline'||e.t==='spline')&&!e.closed);
+C.BLEND=function*(){const k1=yield Q('pick','Select first object',{filter:isOpenCurve});if(k1==null)return;const k2=yield Q('pick','Select second object',{filter:isOpenCurve,hl:k1.id});if(k2==null)return;
+  const A=endInfo(byId(k1.id),k1.p),B=endInfo(byId(k2.id),k2.p);if(!A||!B)return;const L=dist(A.p,B.p);if(L<EPS){log('The ends already meet.');return}
+  const c1=add(A.p,mul(A.t,L/3)),c2=add(B.p,mul(B.t,L/3)),bz=t=>{const u=1-t;return P(u*u*u*A.p.x+3*u*u*t*c1.x+3*u*t*t*c2.x+t*t*t*B.p.x,u*u*u*A.p.y+3*u*u*t*c1.y+3*u*t*t*c2.y+t*t*t*B.p.y)};
+  save();addE({t:'spline',pts:[0,.1,.25,.4,.5,.6,.75,.9,1].map(bz),closed:false});log('Blend curve created (tangent).');changed()};
 Object.assign(ALIAS,{REG:'REGION',UNI:'UNION',SU:'SUBTRACT',IN:'INTERSECT',GD:'GRADIENT'});
 Object.assign(ALIAS,{DOR:'DIMORDINATE',DIMORD:'DIMORDINATE',DAR:'DIMARC',DJO:'DIMJOGGED',JOG:'DIMJOGGED',DIMJOG:'DIMJOGGED'});
 Object.assign(ALIAS,{ATT:'ATTDEF',DDATTDEF:'ATTDEF',ATE:'ATTEDIT',EATTEDIT:'ATTEDIT',DDATTE:'ATTEDIT'});
 Object.assign(ALIAS,{XL:'XLINE',DO:'DONUT',BO:'BOUNDARY',DIV:'DIVIDE',ME:'MEASURE',AL:'ALIGN',G:'GROUP',DR:'DRAWORDER',TB:'TABLE',DCE:'DIMCENTER'});
 Object.assign(IC,{XLINE:'<path d="M2 20 22 4"/><circle cx="12" cy="12" r="2"/>',RAY:'<path d="M5 18 21 5"/><circle cx="5" cy="18" r="2"/>',REVCLOUD:'<path d="M6 17a4 4 0 0 1 0-8 4 4 0 0 1 7-3 4 4 0 0 1 6 4 4 4 0 0 1-1 7 4 4 0 0 1-6 1 4 4 0 0 1-6-1z"/>',DONUT:'<circle cx="12" cy="12" r="6" stroke-width="5"/>',BOUNDARY:'<path d="M4 8 12 4l8 5-3 11H6z"/><path d="M10 12h4M12 10v4"/>',DIVIDE:'<path d="M3 12h18M9 9v6M15 9v6"/>',MEASURE:'<path d="M3 12h18M8 9v6M13 9v6M18 9v6"/>',DIMCENTER:'<circle cx="12" cy="12" r="6"/><path d="M12 2v20M2 12h20"/>',ALIGN:'<path d="M4 20V4M8 8h12v5H8zM8 16h7"/>',GROUP:'<path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4"/><rect x="7" y="7" width="6" height="6"/><circle cx="15" cy="15" r="3"/>',DRAWORDER:'<rect x="4" y="4" width="11" height="11" fill="currentColor"/><path d="M18 9h2v11H9v-2"/>',TABLE:'<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M9 5v14M15 5v14"/>',OVERKILL:'<path d="M4 8h16M4 12h16M15 15l5 5M20 15l-5 5"/>',FIND:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',QSELECT:'<path d="M5 3l6 15 2-6 6-2z"/>',ARRAY:IC.ARRAYRECT,
-  LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>',CANNOSCALE:'<path d="M5 18L18 5M14 5h4v4"/><path d="M5 9h5M5 13h3"/>',MASSPROP:'<path d="M5 19l7-14 7 14z"/><circle cx="12" cy="14" r="1.6"/>',REGION:'<path d="M4 8l6-4 10 5-2 11H6z"/>',SUBTRACT:'<circle cx="9" cy="12" r="6"/><path d="M15 6a6 6 0 0 1 0 12" stroke-dasharray="2 2"/>',ANNOTATIVE:'<path d="M6 18L11 6h2l5 12M8 14h8"/><path d="M18 3l2 2-2 2"/>',UNION:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',WIPEOUT:'<rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2"/><path d="M8 15l8-6"/>',GRADIENT:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M12 4v16" opacity=".35"/><path d="M16 4v16" opacity=".7"/>',INTERSECT:'<path d="M12 7a6 6 0 0 1 0 10a6 6 0 0 1 0-10z"/><circle cx="9" cy="12" r="6" opacity=".4"/><circle cx="15" cy="12" r="6" opacity=".4"/>',QDIM:'<path d="M3 9h18M3 6v6M9 6v6M15 6v6M21 6v6"/><path d="M5 18l3-3 3 3 3-3 3 3"/>',DIMARC:'<path d="M5 17a9 9 0 0 1 14 0"/><path d="M3 10a12 12 0 0 1 18 0"/>',DIMJOGGED:'<circle cx="12" cy="12" r="8"/><path d="M6 18l4-4 1 2 4-4 3-3"/>',DIMORDINATE:'<path d="M4 20V4M8 20V8M14 20v-6M8 8h4M14 14h4"/>',DIMSPACE:'<path d="M4 6h16M4 12h16M4 18h16"/><path d="M20 4v16"/>',DIMBREAK:'<path d="M3 12h6M15 12h6M12 4v16"/><path d="M8 9l-2 6M18 9l-2 6"/>',ATTDEF:'<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/>',ATTEDIT:'<path d="M4 6h12v5M4 6v12h7"/><path d="M8 10h5M14 20l6-6-2-2-6 6v2z"/>',BATTMAN:'<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>',ATTSYNC:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2"/><path d="M19 5v4h-4M5 19v-4h4"/>',LAYFRZ:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/>',LAYTHW:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'});
+  LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>',CANNOSCALE:'<path d="M5 18L18 5M14 5h4v4"/><path d="M5 9h5M5 13h3"/>',MASSPROP:'<path d="M5 19l7-14 7 14z"/><circle cx="12" cy="14" r="1.6"/>',REGION:'<path d="M4 8l6-4 10 5-2 11H6z"/>',SUBTRACT:'<circle cx="9" cy="12" r="6"/><path d="M15 6a6 6 0 0 1 0 12" stroke-dasharray="2 2"/>',ANNOTATIVE:'<path d="M6 18L11 6h2l5 12M8 14h8"/><path d="M18 3l2 2-2 2"/>',UNION:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',WIPEOUT:'<rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2"/><path d="M8 15l8-6"/>',GRADIENT:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M12 4v16" opacity=".35"/><path d="M16 4v16" opacity=".7"/>',INTERSECT:'<path d="M12 7a6 6 0 0 1 0 10a6 6 0 0 1 0-10z"/><circle cx="9" cy="12" r="6" opacity=".4"/><circle cx="15" cy="12" r="6" opacity=".4"/>',IMAGEATTACH:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l6-5 4 3 3-2 4 3"/>',PDFATTACH:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 13h6M9 17h4"/>',XATTACH:'<path d="M10 14a4 4 0 0 1 0-6l3-3a4 4 0 0 1 6 6l-2 2"/><path d="M14 10a4 4 0 0 1 0 6l-3 3a4 4 0 0 1-6-6l2-2"/>',XREF:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/>',HATCHEDIT:'<path d="M4 20l7-7M4 15l7-7M9 20l3-3"/><path d="M14 13l6-6-3-3-6 6v3z"/>',SPLINEDIT:'<path d="M3 17c4-10 8 4 12-6 2-4 4-4 6-4"/><rect x="10" y="10" width="3" height="3"/>',BLEND:'<path d="M3 6h6M15 18h6"/><path d="M9 6c5 0 1 12 6 12" stroke-dasharray="2 2"/>',MLINE:'<path d="M3 9h12l4 6M3 13h10l3 4"/>',QDIM:'<path d="M3 9h18M3 6v6M9 6v6M15 6v6M21 6v6"/><path d="M5 18l3-3 3 3 3-3 3 3"/>',DIMARC:'<path d="M5 17a9 9 0 0 1 14 0"/><path d="M3 10a12 12 0 0 1 18 0"/>',DIMJOGGED:'<circle cx="12" cy="12" r="8"/><path d="M6 18l4-4 1 2 4-4 3-3"/>',DIMORDINATE:'<path d="M4 20V4M8 20V8M14 20v-6M8 8h4M14 14h4"/>',DIMSPACE:'<path d="M4 6h16M4 12h16M4 18h16"/><path d="M20 4v16"/>',DIMBREAK:'<path d="M3 12h6M15 12h6M12 4v16"/><path d="M8 9l-2 6M18 9l-2 6"/>',ATTDEF:'<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/>',ATTEDIT:'<path d="M4 6h12v5M4 6v12h7"/><path d="M8 10h5M14 20l6-6-2-2-6 6v2z"/>',BATTMAN:'<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>',ATTSYNC:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2"/><path d="M19 5v4h-4M5 19v-4h4"/>',LAYFRZ:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/>',LAYTHW:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'});
 
 /* ---------- more everyday commands ---------- */
 const allEnts=()=>[...S.model,...S.layouts.flatMap(l=>l.ents||[]),...Object.values(S.blocks).flatMap(b=>b.ents||[])];
