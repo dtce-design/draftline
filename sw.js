@@ -1,5 +1,5 @@
 // Draftline offline cache. Bump VERSION whenever index.html changes.
-const VERSION = 'draftline-20261212073306';
+const VERSION = 'draftline-20261212083937';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './privacy.html',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png', './icons/favicon-32.png', './icons/apple-touch-icon.png'];
 

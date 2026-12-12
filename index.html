@@ -118,6 +118,11 @@ body.bighist #hist{height:240px}
 #ctxm{position:fixed;z-index:30;background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:4px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 #ctxm button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:6px 10px;border-radius:4px;cursor:pointer}
 #ctxm button:hover{background:var(--pan2)}
+#rtip{position:fixed;z-index:29;pointer-events:none;background:var(--pan);border:1px solid var(--line);border-radius:4px;padding:6px 10px;box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:12px;display:grid;grid-template-columns:auto auto;gap:2px 12px;max-width:340px}
+#rtip b{grid-column:1/-1;font-weight:600;margin-bottom:2px}#rtip span:nth-of-type(odd){color:var(--mute)}#rtip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rtip i{grid-column:1/-1;color:var(--mute);font-size:11px;margin-top:2px}
+#qprops{position:fixed;z-index:28;width:260px;background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:6px 8px 8px;box-shadow:0 10px 28px rgba(0,0,0,.5);font-size:12px}
+#qprops .qph{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}#qprops .qpx{border:0;background:transparent;color:var(--mute);font-size:16px;line-height:1;padding:2px 6px;cursor:pointer;border-radius:3px}#qprops .qpx:hover{background:var(--pan2);color:var(--ink)}
+#qprops .kv{display:grid;grid-template-columns:95px 1fr;align-items:center;gap:6px;margin:2px 0}#qprops input,#qprops select,#qprops .dd{width:100%}
 .navbar{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:2px;background:rgba(31,37,45,.92);border:1px solid var(--line);border-radius:6px;padding:3px;cursor:default}
 .navbar button{width:30px;height:30px;border:0;background:transparent;border-radius:4px;cursor:pointer;display:grid;place-items:center;color:var(--ink)}
 .navbar button:hover{background:var(--pan2)}
@@ -627,7 +632,7 @@ select option,select optgroup{background:var(--pan);color:var(--ink)}
     <label><input type="checkbox" id="stShow"> Show at startup</label>
     <div class="scredit"><img src="icons/dtce-logo.png" alt="DTCE logo"><div>Developed by <b>DTCE</b><br>Engr. Daryl Obra Tomaneng</div></div></section>
   <section class="sr"><h2>Open drawings</h2><div class="scards" id="stDocs"></div><h2>Templates</h2><div class="scards" id="stTpl"></div></section>
-</div><div id="ctxm" hidden></div>
+</div><div id="rtip" hidden role="tooltip"></div><div id="ctxm" hidden></div>
 <div id="appm" hidden role="menu" aria-label="Application menu"><div class="amc" id="amCmds"></div><div class="amr"><h4>Open documents</h4><div id="amDocs"></div><div class="amf"><button class="fb" data-am="OPTIONS">Options</button><button class="fb" data-am="START">Start page</button></div></div></div>
 <div id="dockzone" class="dz" hidden>Drop here to dock</div>
 <div id="dockzoneL" class="dz" hidden>Drop here to dock</div>
@@ -1351,7 +1356,7 @@ function render(){
     if(r.prev&&(mscr||r.k==='form')){const v=r.k==='num'?(isN(ci.value.trim())?+ci.value:numFromPt(r,cp)):r.k==='form'?formVals():cp;if(v!=null){let list=[];try{list=r.prev(v)||[]}catch(err){}for(const e of list)drawEnt(e,'#a8d4ff',1.4,[],true)}}
   }
   if((!cmd||cmd.name==='GRIP')&&!isLocked()){ctx.setLineDash([]);for(const id of sel){const e=byId(id);if(!e||!visible(e))continue;grips(e).forEach((g,i)=>{const q=W2S(g),hot=cmd&&cmd.gi===i&&cmd.gid===id;const gz=OPT.grip,g2=gz/2;ctx.fillStyle=hot?'#ff4d4d':OPT.gripCol;ctx.strokeStyle='#0b1a2b';ctx.lineWidth=1;ctx.fillRect(q.x-g2,q.y-g2,gz,gz);ctx.strokeRect(q.x-g2,q.y-g2,gz,gz)})}}
-  if(box&&box.end){const a=box.s,b=box.end,win=b.x>=a.x;ctx.fillStyle=win?'rgba(61,155,255,.12)':'rgba(80,220,120,.12)';ctx.strokeStyle=win?'#3d9bff':'#50dc78';ctx.lineWidth=1;ctx.setLineDash(win?[]:[6,4]);ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y))}
+  if(box&&box.lasso&&box.lasso.length>1)drawLasso(ctx);else if(box&&box.end){const a=box.s,b=box.end,win=b.x>=a.x;ctx.fillStyle=win?'rgba(61,155,255,.12)':'rgba(80,220,120,.12)';ctx.strokeStyle=win?'#3d9bff':'#50dc78';ctx.lineWidth=1;ctx.setLineDash(win?[]:[6,4]);ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y))}
   if(snapInfo)marker(snapInfo);
   if(mscr&&mscr.mouse){const isP=r&&(r.k==='pt'||r.k==='num'),{x,y}=isP?W2S(cp):mscr;ctx.setLineDash([]);ctx.strokeStyle=OPT.crossCol||((!curL()&&!UIS.bedit&&isLight(OPT.bgModel))?'#1c2128':'#e9eef4');ctx.lineWidth=1;ctx.beginPath();const L=Math.max(8,Math.max(W,H)*OPT.cross/200);ctx.moveTo(x-L,y+.5);ctx.lineTo(x+L,y+.5);ctx.moveTo(x+.5,y-L);ctx.lineTo(x+.5,y+L);ctx.stroke();if(!r||r.k==='sel'||r.k==='pick'){const pb=Math.max(2,Math.round(OPT.pickbox*.7));ctx.strokeRect(x-pb+.5,y-pb+.5,pb*2,pb*2)}}
 }
@@ -1689,7 +1694,7 @@ function pickG(e,on){(e.g?S.ents.filter(x=>x.g===e.g):[e]).forEach(x=>on?sel.add
 function clickSelect(p,shift){const e=pick(p);if(e){pickG(e,!shift);changed();return true}return false}
 view.addEventListener('contextmenu',ev=>ev.preventDefault());
 view.addEventListener('pointerdown',ev=>{
-  view.setPointerCapture(ev.pointerId);const s=screenXY(ev);ptrs.set(ev.pointerId,s);
+  view.setPointerCapture(ev.pointerId);const s=screenXY(ev);ptrs.set(ev.pointerId,s);rtipHide();
   if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),c:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};down=null;box=null;return}
   const r=cmd&&cmd.req;
   if(ev.button===1||(ev.button===0&&(spaceDown||(r&&r.k==='pan')))){pan={x:s.x,y:s.y};ev.preventDefault();return}
@@ -1697,6 +1702,7 @@ view.addEventListener('pointerdown',ev=>{
   if(ev.button!==0)return;
   mscr={...s,mouse:ev.pointerType==='mouse'};mouse=S2W(s.x,s.y);cp=curPt();
   if(!cmd&&UIS.ms){const L=curL(),pp=paperPt(s.x,s.y),vp=activeVP();if(vp&&!inRect(pp,vpRect(vp))){const o=[...L.ents].reverse().find(e=>e.t==='vport'&&e.id!==vp.id&&inRect(pp,vpRect(e)));if(o){activateVP(o.id);return}}}
+  if(!cmd&&(ev.ctrlKey||ev.metaKey)){const le=pick(mouse);if(le&&le.url&&followLink(le))return}
   down={x:s.x,y:s.y,t:ev.pointerType};
   if(!cmd)for(const id of sel){const e=byId(id);if(!e||!editable(e))continue;const gs=grips(e);for(let i=0;i<gs.length;i++){const q=W2S(gs[i]);if(Math.abs(q.x-s.x)<=OPT.grip/2+3&&Math.abs(q.y-s.y)<=OPT.grip/2+3){if(isLocked()){lockMsg();return}down.grip=true;cmd={name:'GRIP',g:gripCmd(e,i),gid:id,gi:i};cmd.req=null;step(undefined);return}}}
   if(!cmd&&pick(mouse))down.onEnt=true;
@@ -1710,8 +1716,9 @@ view.addEventListener('pointermove',ev=>{
   mscr={...s,mouse:ev.pointerType==='mouse'};mouse=S2W(s.x,s.y);cp=curPt();
   const r=cmd&&cmd.req;
   if(!r||r.k==='sel'||r.k==='pick'){const e=pick(mouse,OPT.pickbox,r&&r.filter?(x=>editable(x)&&r.filter(x)):editable);hover=e&&OPT.hover&&S.ents.length<=(OPT.hoverMax||20000)?e.id:null}else hover=null;
-  if(box)box.end=s;
-  if(down&&!box&&Math.hypot(s.x-down.x,s.y-down.y)>6&&(!cmd||r.k==='sel')&&!down.grip&&down.t==='mouse'&&!down.onEnt){box={s:{x:down.x,y:down.y},end:s,drag:true}}
+  if(ev.pointerType==='mouse'){gripHover(s,ev.clientX,ev.clientY);rollTip(ev.clientX,ev.clientY)}
+  if(box){box.end=s;if(box.lasso){const l=box.lasso[box.lasso.length-1];if(Math.hypot(s.x-l.x,s.y-l.y)>3)box.lasso.push(s)}}
+  if(down&&!box&&Math.hypot(s.x-down.x,s.y-down.y)>6&&(!cmd||r.k==='sel')&&!down.grip&&down.t==='mouse'&&!down.onEnt){box={s:{x:down.x,y:down.y},end:s,drag:true,lasso:OPT.lasso===false?null:[{x:down.x,y:down.y},s],lm:0};rtipHide()}
   $('#xy').textContent=(q=>`${fmt(q.x,S.prec)}, ${fmt(q.y,S.prec)}`)(toUcs(cp));renderDyn();req();
 });
 function endPtr(ev){
@@ -1719,14 +1726,14 @@ function endPtr(ev){
   if(pan){pan=null;persist();return}
   const s=screenXY(ev),d=down;down=null;if(!d)return;
   const moved=Math.hypot(s.x-d.x,s.y-d.y)>6;
-  if(box&&box.drag){boxSelect(box.s,s,!ev.shiftKey);box=null;changed();return}
+  if(box&&box.drag){if(box.lasso)lassoSelect(box,!ev.shiftKey);else boxSelect(box.s,s,!ev.shiftKey);box=null;changed();if(cmd&&cmd.req&&cmd.req.k==='sel')$('#prm').textContent=`Select objects (${sel.size} selected, Enter to finish):`;return}
   if(d.grip){if(moved)click(s,false);return}
   click(s,ev.shiftKey);
 }
 view.addEventListener('pointerup',endPtr);
 view.addEventListener('pointerup',ev=>{if(ev.pointerType==='mouse'&&!IPE&&$('#fpanel').hidden)ci.focus({preventScroll:true})});
 view.addEventListener('pointercancel',ev=>{ptrs.delete(ev.pointerId);pinch=null;pan=null;down=null});
-view.addEventListener('pointerleave',()=>{if(mscr)mscr.mouse=false;renderDyn();req()});
+view.addEventListener('pointerleave',()=>{rtipHide();if(mscr)mscr.mouse=false;renderDyn();req()});
 function click(s,shift){
   mouse=S2W(s.x,s.y);cp=curPt();const r=cmd&&cmd.req;
   if(box){boxSelect(box.s,s,!shift);box=null;changed();if(r&&r.k==='sel')$('#prm').textContent=`Select objects (${sel.size} selected, Enter to finish):`;return}
@@ -1739,7 +1746,7 @@ function click(s,shift){
   }
   if(!clickSelect(mouse,shift))box={s,end:s};
 }
-view.addEventListener('wheel',ev=>{ev.preventDefault();const s=screenXY(ev);zoomAt(s.x,s.y,Math.exp(-ev.deltaY*(ev.deltaMode?0.05:0.0015)))},{passive:false});
+view.addEventListener('wheel',ev=>{ev.preventDefault();rtipHide();const s=screenXY(ev);zoomAt(s.x,s.y,Math.exp(-ev.deltaY*(ev.deltaMode?0.05:0.0015)))},{passive:false});
 view.addEventListener('auxclick',ev=>{if(ev.button===1&&ev.detail===2)zoomExt()});
 view.addEventListener('dblclick',ev=>{if(cmd&&cmd.name!=='GRIP')return;const s=screenXY(ev),e=pick(S2W(s.x,s.y));if(OPT.dblEdit&&e&&['text','leader','dim'].includes(e.t)){if(cmd)cancel(true);box=null;if(e.t!=='dim'){sel.clear();sel.add(e.id)}run('TEXTEDIT',e.id);ribSync();renderProps();return}
   {const w=S2W(s.x,s.y);if(OPT.dblEdit&&(!e||!['text','leader','dim','insert','hatch'].includes(e.t))&&(!e||hitSafe(e,w)*V.s>2)){const hh=S.ents.slice().reverse().find(x=>x.t==='hatch'&&visible(x)&&editable(x)&&hitSafe(x,w)===0);if(hh){if(cmd)cancel(true);box=null;sel.clear();sel.add(hh.id);changed();return}}}
@@ -1748,7 +1755,95 @@ view.addEventListener('dblclick',ev=>{if(cmd&&cmd.name!=='GRIP')return;const s=s
   if(OPT.dblEdit&&e&&e.t==='attdef'){if(cmd)cancel(true);box=null;sel.clear();sel.add(e.id);changed();return}
   if(OPT.dblEdit&&e&&e.t==='insert'){if(cmd)cancel(true);box=null;enterBedit(e.name);return}
   const L=curL();if(L){const pp=paperPt(s.x,s.y),vp=[...L.ents].reverse().find(x=>x.t==='vport'&&inRect(pp,vpRect(x)));if(cmd)cancel(true);box=null;if(UIS.ms&&!vp){toPaper();log('Paper space');return}if(!UIS.ms&&vp){activateVP(vp.id);log('Model space inside viewport. Double-click outside it to return to paper.');return}}
+  if(e&&OPT.qprops!==false&&matchMedia('(pointer:fine)').matches&&editable(e)){qProps(e,ev.clientX,ev.clientY);return}
   if(e)showSide()});
+/* ---------- multi-function grips: rest the pointer on a grip of a selected object to see what else it can do ---------- */
+function gripAt(s){for(const id of sel){const e=byId(id);if(!e||!editable(e))continue;let gs;try{gs=grips(e)}catch(x){continue}for(let i=0;i<gs.length;i++){const q=W2S(gs[i]);if(Math.abs(q.x-s.x)<=OPT.grip/2+3&&Math.abs(q.y-s.y)<=OPT.grip/2+3)return{e,i}}}return null}
+function startGrip(e,i,gen){if(!byId(e.id))return;if(isLocked()){lockMsg();return}if(cmd)cancel(true);cmd={name:'GRIP',g:gen(e,i),gid:e.id,gi:i};cmd.req=null;step(undefined)}
+function gripOpts(e,i){
+  const st=l=>[l||'Stretch',()=>startGrip(e,i,gripCmd)],vx=(min,noun)=>[st('Stretch '+noun),['Add '+noun,()=>startGrip(e,i,gripAddV)],...(e.pts.length>min?[['Remove '+noun,()=>{save();e.pts.splice(i,1);changed();log(noun+' removed')}]]:[])];
+  switch(e.t){
+    case'line':return i<2?[st(),['Lengthen',()=>startGrip(e,i,gripLen)]]:[st()];
+    case'arc':return i===0?[st()]:i===3?[['Stretch',()=>startGrip(e,i,gripArc)],['Radius',()=>startGrip(e,i,gripCmd)]]:[['Stretch',()=>startGrip(e,i,gripArc)],['Lengthen',()=>startGrip(e,i,gripCmd)]];
+    case'pline':return vx(e.closed?3:2,'Vertex');
+    case'mline':return vx(2,'Vertex');
+    case'leader':return vx(2,'Vertex');
+    case'spline':return vx(e.closed?3:2,'Fit Point');
+  }
+  return[];
+}
+function* gripLen(e,i){const fix=i?e.a:e.b,mv=i?e.b:e.a,dir=unit(sub(mv,fix)),set=(x,p)=>{const q=add(fix,mul(dir,Math.max(1e-6,dot(sub(p,fix),dir))));if(i)x.b=q;else x.a=q};
+  const v=yield Q('pt','Specify end point to lengthen to',{base:mv,prev:p=>{const c=clone(e);set(c,p);return[c]}});if(!isPt(v))return;save();set(e,v);changed()}
+function* gripArc(e,i){const P0=polar(e.c,e.r,e.a0),P1=polar(e.c,e.r,e.a1),M=polar(e.c,e.r,e.a0+sweep(e.a0,e.a1)/2),base=i===1?P0:i===2?P1:M;
+  const set=(x,p)=>{const a=i===1?arc3(p,M,P1):i===2?arc3(P0,M,p):arc3(P0,p,P1);if(a){x.c=a.c;x.r=a.r;x.a0=a.a0;x.a1=a.a1}};
+  const v=yield Q('pt','Specify stretch point',{base,prev:p=>{const c=clone(e);set(c,p);return[c]}});if(!isPt(v))return;save();set(e,v);changed()}
+function* gripAddV(e,i){const v=yield Q('pt','Specify new vertex point',{base:e.pts[i],prev:p=>{const c=clone(e);c.pts.splice(i+1,0,p);return[c]}});if(!isPt(v))return;save();e.pts.splice(i+1,0,v);changed()}
+const GH={t:0,k:'',open:false,at:null};
+function gripHover(s,cx,cy){if(cmd||down||box||OPT.gripMenu===false){clearTimeout(GH.t);GH.k='';return}
+  const g=gripAt(s),k=g?g.e.id+':'+g.i:'';
+  if(GH.open&&GH.at&&Math.hypot(s.x-GH.at.x,s.y-GH.at.y)>60){$('#ctxm').hidden=true;GH.open=false}
+  if(k===GH.k)return;GH.k=k;clearTimeout(GH.t);if(!g)return;
+  const o=gripOpts(g.e,g.i);if(o.length<2)return;
+  GH.t=setTimeout(()=>{if(GH.k!==k||cmd)return;rtipHide();GH.at={...s};GH.open=true;showCtx(cx+10,cy+8,o)},350)}
+
+/* ---------- rollover tooltip: rest the pointer on an object to see its type, colour, layer and linetype ---------- */
+const RT={id:null,t:0,x:0,y:0};
+function rtipHide(){clearTimeout(RT.t);RT.id=null;const el=$('#rtip');if(el)el.hidden=true}
+function rollTip(cx,cy){RT.x=cx;RT.y=cy;const id=!cmd&&!down&&!box&&OPT.rollTip!==false&&hover!=null&&$('#ctxm').hidden?hover:null;
+  if(id===RT.id)return;rtipHide();if(id==null)return;RT.id=id;
+  RT.t=setTimeout(()=>{const e=byId(id),el=$('#rtip');if(!e||RT.id!==id||!el)return;
+    const rows=[['Colour',e.color?colName(e.color):'ByLayer'],['Layer',e.layer],['Linetype',e.lt?(LTN[e.lt]||e.lt):'ByLayer']];if(e.url)rows.push(['Link',e.url]);
+    el.innerHTML=`<b>${esc(TN[e.t]||e.t)}${e.t==='insert'?': '+esc(e.name):''}</b>`+rows.map(([a,b])=>`<span>${a}</span><span>${esc(b)}</span>`).join('')+(e.url?'<i>Ctrl+click to follow link</i>':'');
+    el.hidden=false;el.style.left=Math.min(RT.x+16,innerWidth-el.offsetWidth-8)+'px';el.style.top=Math.min(RT.y+18,innerHeight-el.offsetHeight-8)+'px'},600)}
+const linkOk=u=>/^(https?:\/\/|mailto:)/i.test(String(u||'').trim());
+function followLink(e){if(!e||!e.url)return false;if(!linkOk(e.url)){log('Only web (http, https) and e-mail links can be opened.');return true}window.open(e.url.trim(),'_blank','noopener');return true}
+
+/* ---------- quick properties: double-click an object for a small panel of its main properties beside the pointer ---------- */
+const QPK=['Length','Angle °','Radius','Diameter','Circumference','Arc length','Area','Perimeter','Major radius','Minor radius','Closed','Contents','Height','Text height','Measurement','Scale','Rotation °'];
+function qpClose(){const p=$('#qprops');if(p)p.remove();document.removeEventListener('pointerdown',qpOut,true);removeEventListener('keydown',qpKey,true)}
+function qpOut(ev){if(!ev.target.closest('#qprops,#ddpop,#modal'))qpClose()}
+function qpKey(ev){if(ev.key==='Escape'&&$('#modal').hidden&&!$('#ddpop')){ev.preventDefault();ev.stopPropagation();qpClose()}}
+function qProps(e,x,y){qpClose();if(cmd)cancel(true);box=null;sel.clear();sel.add(e.id);changed();
+  const p=document.createElement('div');p.id='qprops';p.setAttribute('role','dialog');p.setAttribute('aria-label','Quick properties');document.body.appendChild(p);
+  const draw=()=>{if(!byId(e.id)){qpClose();return}let F=[];try{F=fields(e)}catch(x){}const idx=F.map((f,i)=>i).filter(i=>QPK.includes(F[i][0])).slice(0,4);
+    p.innerHTML=`<div class="qph"><b>${esc(TN[e.t]||e.t)}</b><button type="button" class="qpx" aria-label="Close" title="Close (Esc)">×</button></div>
+      <label class="kv"><span>Colour</span>${propColour([e])}</label><label class="kv"><span>Layer</span><select data-q="lay">${layerOpts(e.layer)}</select></label><label class="kv"><span>Linetype</span>${propLt([e])}</label>`+
+      idx.map(i=>{const[l,v,s,kind]=F[i],val=typeof v==='number'?fmt(v,4):v;
+        if(Array.isArray(kind))return`<label class="kv"><span>${esc(l)}</span><select data-f="${i}" ${s?'':'disabled'}>${kind.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+        return`<label class="kv"><span>${esc(l)}</span><input data-f="${i}" ${kind==='s'||kind==='ta'?'':'type="number" step="any"'} value="${esc(val)}" ${s?'':'readonly tabindex="-1"'}></label>`}).join('');
+    const up=fn=>{save();fn();changed();draw()};
+    p.querySelector('.qpx').onclick=qpClose;
+    p.querySelector('[data-q="lay"]').onchange=ev=>up(()=>e.layer=ev.target.value);
+    p.querySelector('#pColD').onclick=ev=>{ev.preventDefault();pickColour(ev.currentTarget,e.color??'',lay(e.layer).color||'#ffffff',true,c=>up(()=>{if(c==='')delete e.color;else e.color=c}))};
+    p.querySelector('#pLtD').onclick=ev=>{ev.preventDefault();ddOpen(ev.currentTarget,ltItems(e.lt??'',lay(e.layer).lt||'cont'),v=>v==='__load'?ltManager():up(()=>{if(v==='')delete e.lt;else e.lt=v}))};
+    p.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{const f=F[+inp.dataset.f];if(!f[2])return;const str=f[3]==='s'||f[3]==='ta'||Array.isArray(f[3]),v=str?inp.value:parseFloat(inp.value);if(!str&&!isFinite(v))return draw();up(()=>f[2](v))});
+    const w=p.offsetWidth,h=p.offsetHeight;p.style.left=Math.max(8,Math.min(x+14,innerWidth-w-8))+'px';p.style.top=Math.max(8,Math.min(y+14,innerHeight-h-8))+'px'};
+  draw();setTimeout(()=>{document.addEventListener('pointerdown',qpOut,true);addEventListener('keydown',qpKey,true)},0)}
+
+/* ---------- lasso selection: press and drag on an empty spot; Space switches window, crossing and fence ---------- */
+const LMN=['','Window lasso','Crossing lasso','Fence lasso'];
+function lassoMode(b){if(b.lm)return b.lm;const f=b.lasso.find(q=>Math.abs(q.x-b.lasso[0].x)>4);return!f||f.x>b.lasso[0].x?1:2}
+function segsHit(pl,W,closed){const E=[];for(let i=0;i+1<W.length;i++)E.push({k:'s',a:W[i],b:W[i+1]});if(closed&&W.length>2)E.push({k:'s',a:W[W.length-1],b:W[0]});
+  return pl.some(l=>l.some((p,i)=>i>0&&E.some(s=>inter({k:'s',a:l[i-1],b:p},s).length)))}
+function lassoSelect(b,addIt){const m=lassoMode(b),W=b.lasso.map(q=>S2W(q.x,q.y));if(W.length<(m===3?2:3)){boxSelect(b.s,b.end,addIt);return}
+  const R={x0:Math.min(...W.map(p=>p.x)),y0:Math.min(...W.map(p=>p.y)),x1:Math.max(...W.map(p=>p.x)),y1:Math.max(...W.map(p=>p.y))};
+  for(const e of S.ents){if(!editable(e))continue;let ok=false;try{
+    if(m===1){ok=insideR(e,R)&&tess(e).every(l=>l.every(p=>inPoly(p,W)))}
+    else{if(!crossesR(e,R)&&!insideR(e,R))continue;const pl=e.t==='xline'?prims(e).map(s=>[s.a,s.b]):tess(e);ok=m===2?(pl.some(l=>l.some(p=>inPoly(p,W)))||segsHit(pl,W,true)):segsHit(pl,W,false)}}catch(x){}
+    if(ok)pickG(e,addIt)}}
+function drawLasso(ctx){const b=box,m=lassoMode(b),L=b.lasso,col=m===1?'#3d9bff':m===2?'#50dc78':'#ffb02e';ctx.save();ctx.beginPath();L.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
+  if(m!==3){ctx.closePath();ctx.fillStyle=m===1?'rgba(61,155,255,.12)':'rgba(80,220,120,.12)';ctx.fill()}ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(m===1?[]:[6,4]);ctx.stroke();ctx.setLineDash([]);
+  const e=L[L.length-1];ctx.font='12px system-ui,sans-serif';const t=LMN[m]+'  ·  Space to switch',w=ctx.measureText(t).width;ctx.fillStyle='rgba(15,18,22,.88)';ctx.fillRect(e.x+14,e.y+14,w+10,18);ctx.fillStyle='#e9eef4';ctx.fillText(t,e.x+19,e.y+27);ctx.restore()}
+document.addEventListener('keydown',ev=>{if(box&&box.lasso&&ev.key===' '){ev.preventDefault();ev.stopImmediatePropagation();box.lm=lassoMode(box)%3+1;req()}},true);
+
+/* ---------- hyperlinks on objects (Ctrl+K) ---------- */
+C.HYPERLINK=function*(){const ids=yield*getSel();if(!ids||!ids.length)return;const es=ids.map(byId).filter(Boolean),cur=[...new Set(es.map(e=>e.url||''))],cd=[...new Set(es.map(e=>e.urlText||''))];
+  showModal({title:'Insert hyperlink',text:`${es.length} object${es.length>1?'s':''} selected, ${es.filter(e=>e.url).length} with hyperlinks.`,
+    html:`<div class="pform"><label>Text to display<input id="hlT" type="text" value="${esc(cd.length===1?cd[0]:'')}" placeholder="Shown in the tooltip"></label><label>Web page or e-mail address<input id="hlU" type="text" value="${esc(cur.length===1?cur[0]:'')}" placeholder="https://… or mailto:…" spellcheck="false"></label></div>`,
+    ok:{label:'OK',fn:()=>{const u=$('#hlU').value.trim(),t=$('#hlT').value.trim();if(u&&!linkOk(u)){log('A hyperlink must start with http://, https:// or mailto:');return}save();es.forEach(e=>{if(u)e.url=u;else delete e.url;if(t&&u)e.urlText=t;else delete e.urlText});changed();log(u?`Hyperlink set on ${es.length} object(s).`:'Hyperlink removed.')}}});
+  setTimeout(()=>$('#hlU')?.focus(),0);sel.clear()};
+C.DETACHURL=function*(){const ids=yield*getSel();if(!ids)return;save();let n=0;ids.map(byId).forEach(e=>{if(e&&e.url){delete e.url;delete e.urlText;n++}});sel.clear();changed();log(`${n} hyperlink(s) removed.`)};
+
 $('#navbar').addEventListener('pointerdown',ev=>ev.stopPropagation());
 $('#navbar').addEventListener('click',ev=>{const b=ev.target.closest('[data-n]');if(!b)return;const c=b.dataset.n;if(C[c])run(c);else{if(cmd)cancel(true);immediate(c)}});
 function renderDyn(){
@@ -1774,7 +1869,7 @@ document.addEventListener('keydown',ev=>{
   if(inOther)return;
   if(ev.ctrlKey||ev.metaKey){const l=k.toLowerCase(),sh=ev.shiftKey,map={z:()=>{if(cmd)cancel(true);undo()},y:redo,a:()=>{if(tgt!==ci||!ci.value)selAll()},c:()=>{if(tgt===ci&&ci.selectionStart!==ci.selectionEnd)return'pass';copyClip()},x:()=>{if(tgt===ci&&ci.value)return'pass';immediate('CUTCLIP')},v:()=>{if(tgt===ci&&(ci.value||!clip))return'pass';run('PASTECLIP')},
       p:plotDialog,s:()=>{qsave()},n:()=>newDoc(),f4:()=>closeDoc(DCUR),pageup:()=>setTab(Math.max(-1,UIS.tab-1)),pagedown:()=>setTab(Math.min(S.layouts.length-1,UIS.tab+1)),o:()=>{openPicker()},'1':()=>togglePal('palProps'),'9':()=>document.body.classList.toggle('nocmd'),'0':()=>document.body.classList.toggle('clean'),
-      g:()=>tog('grid'),b:()=>tog('snap'),l:()=>tog('ortho'),u:()=>tog('polar'),f:()=>tog('osnap'),w:()=>log('<Selection cycling not available>'),r:()=>{}};
+      g:()=>tog('grid'),b:()=>tog('snap'),l:()=>tog('ortho'),u:()=>tog('polar'),f:()=>tog('osnap'),w:()=>log('<Selection cycling not available>'),r:()=>{},k:()=>{if(cmd)cancel(true);run('HYPERLINK')}};
     if(sh&&l==='c'){ev.preventDefault();run('COPYBASE');return}
     if(sh&&l==='s'){ev.preventDefault();saveAs();return}
     if(map[l]){if(map[l]()==='pass')return;ev.preventDefault()}return}
@@ -1860,11 +1955,11 @@ function pageSetup(){const L=curL();if(!L){log('Page setup applies to layouts. S
 function fields(e){
   const n=(l,g,s,k)=>[l,g,s,k],ro=(l,v)=>[l,v,null];
   switch(e.t){
-    case'line':return[n('Start X',e.a.x,v=>e.a.x=v),n('Start Y',e.a.y,v=>e.a.y=v),n('End X',e.b.x,v=>e.b.x=v),n('End Y',e.b.y,v=>e.b.y=v),n('Length',dist(e.a,e.b),v=>{if(v>0)e.b=polar(e.a,v,ang(e.a,e.b))}),n('Angle °',deg(normA(ang(e.a,e.b))),v=>e.b=polar(e.a,dist(e.a,e.b),rad(v)))];
+    case'line':return[n('Start X',e.a.x,v=>e.a.x=v),n('Start Y',e.a.y,v=>e.a.y=v),n('End X',e.b.x,v=>e.b.x=v),n('End Y',e.b.y,v=>e.b.y=v),n('Length',dist(e.a,e.b),v=>{if(v>0)e.b=polar(e.a,v,ang(e.a,e.b))}),n('Angle °',deg(normA(ang(e.a,e.b))),v=>e.b=polar(e.a,dist(e.a,e.b),rad(v))),ro('Delta X',fmt(e.b.x-e.a.x,4)),ro('Delta Y',fmt(e.b.y-e.a.y,4))];
     case'pline':return[ro('Vertices',e.pts.length),n('Closed',e.closed?'Yes':'No',v=>e.closed=v==='Yes',['Yes','No']),ro('Length',fmt(polyLen(e.pts,e.closed),4)),...(e.closed?[ro('Area',fmt(polyArea(e.pts),4))]:[])];
     case'circle':return[n('Center X',e.c.x,v=>e.c.x=v),n('Center Y',e.c.y,v=>e.c.y=v),n('Radius',e.r,v=>{if(v>0)e.r=v}),n('Diameter',e.r*2,v=>{if(v>0)e.r=v/2}),ro('Circumference',fmt(TAU*e.r,4)),ro('Area',fmt(Math.PI*e.r*e.r,4))];
-    case'arc':return[n('Center X',e.c.x,v=>e.c.x=v),n('Center Y',e.c.y,v=>e.c.y=v),n('Radius',e.r,v=>{if(v>0)e.r=v}),n('Start angle °',deg(normA(e.a0)),v=>e.a0=rad(v)),n('End angle °',deg(normA(e.a1)),v=>e.a1=rad(v)),ro('Total angle',fmt(deg(sweep(e.a0,e.a1)),3)+'°'),ro('Arc length',fmt(e.r*sweep(e.a0,e.a1),4))];
-    case'ellipse':return[n('Center X',e.c.x,v=>e.c.x=v),n('Center Y',e.c.y,v=>e.c.y=v),n('Major radius',e.rx,v=>{if(v>0)e.rx=v}),n('Minor radius',e.ry,v=>{if(v>0)e.ry=v}),n('Rotation °',deg(e.rot),v=>e.rot=rad(v)),ro('Area',fmt(entArea(e).area,4))];
+    case'arc':return[n('Center X',e.c.x,v=>e.c.x=v),n('Center Y',e.c.y,v=>e.c.y=v),n('Radius',e.r,v=>{if(v>0)e.r=v}),n('Start angle °',deg(normA(e.a0)),v=>e.a0=rad(v)),n('End angle °',deg(normA(e.a1)),v=>e.a1=rad(v)),ro('Total angle',fmt(deg(sweep(e.a0,e.a1)),3)+'°'),ro('Arc length',fmt(e.r*sweep(e.a0,e.a1),4)),ro('Start X',fmt(e.c.x+e.r*Math.cos(e.a0),4)),ro('Start Y',fmt(e.c.y+e.r*Math.sin(e.a0),4)),ro('End X',fmt(e.c.x+e.r*Math.cos(e.a1),4)),ro('End Y',fmt(e.c.y+e.r*Math.sin(e.a1),4)),ro('Area',fmt(e.r*e.r/2*(sweep(e.a0,e.a1)-Math.sin(sweep(e.a0,e.a1))),4))];
+    case'ellipse':return[n('Center X',e.c.x,v=>e.c.x=v),n('Center Y',e.c.y,v=>e.c.y=v),n('Major radius',e.rx,v=>{if(v>0)e.rx=v}),n('Minor radius',e.ry,v=>{if(v>0)e.ry=v}),n('Rotation °',deg(e.rot),v=>e.rot=rad(v)),ro('Radius ratio',fmt(Math.min(e.rx,e.ry)/Math.max(e.rx,e.ry,1e-12),4)),ro('Area',fmt(entArea(e).area,4))];
     case'spline':return[ro('Fit points',e.pts.length),n('Closed',e.closed?'Yes':'No',v=>e.closed=v==='Yes',['Yes','No']),ro('Length',fmt(polyLen(splinePts(e)),4))];
     case'xline':return[n('Through X',e.p.x,v=>e.p.x=v),n('Through Y',e.p.y,v=>e.p.y=v),n('Angle °',deg(e.a),v=>e.a=rad(v))];
     case'point':return[n('X',e.p.x,v=>e.p.x=v),n('Y',e.p.y,v=>e.p.y=v)];
@@ -1963,7 +2058,8 @@ function renderProps(){
     <label class="kv"><span>Colour</span>${propColour(ents)}</label>
     <label class="kv"><span>Linetype</span>${propLt(ents)}</label>
     <label class="kv"><span>Lineweight</span><select id="pLw">${common(ents,'lw',LWS,v=>(isFinite(+v)?(+v).toFixed(2):v)+' mm')}</select></label>
-    <label class="kv"><span>Transparency</span><select id="pTr">${common(ents,'tr',TRS,v=>v+'%')}</select></label>`;
+    <label class="kv"><span>Transparency</span><select id="pTr">${common(ents,'tr',TRS,v=>v+'%')}</select></label>
+    <label class="kv"><span>Hyperlink</span><input id="pUrl" type="text" spellcheck="false" placeholder="${new Set(ents.map(e=>e.url||'')).size>1?'*varies*':'https://…'}" value="${esc(new Set(ents.map(e=>e.url||'')).size===1?ents[0].url||'':'')}"></label>`;
   /* one object, or several of one type (up to 500): show its own fields; values that differ show *varies* and a change goes to all of them */
   const sameT=ents.length>1&&ents.length<=500&&ents.every(e=>e.t===ents[0].t),Fs=sameT?ents.map(e=>{try{return fields(e)}catch(x){return[]}}):null;
   const F=ents.length===1?fields(ents[0]):sameT?Fs[0]:[];
@@ -1976,7 +2072,7 @@ function renderProps(){
   const setAll=(k,v,num)=>{save();ents.forEach(x=>{if(v==='')delete x[k];else x[k]=num?+v:v});changed()};
   $('#pLay').onchange=e=>{save();ents.forEach(x=>x.layer=e.target.value);[...sel].forEach(id=>{if(!editable(byId(id)))sel.delete(id)});changed()};
   {const vc=[...new Set(ents.map(e=>e.color??''))],oc=vc.length===1?vc[0]:null;$('#pColD').onclick=ev=>{ev.preventDefault();pickColour(ev.currentTarget,oc,lay(ents[0].layer).color||'#ffffff',true,c=>setAll('color',c))}}
-  {const vl=[...new Set(ents.map(e=>e.lt??''))],ol=vl.length===1?vl[0]:null;$('#pLtD').onclick=ev=>{ev.preventDefault();ddOpen(ev.currentTarget,ltItems(ol,lay(ents[0].layer).lt||'cont'),v=>v==='__load'?ltManager():setAll('lt',v))}}$('#pLw').onchange=e=>setAll('lw',e.target.value,true);$('#pTr').onchange=e=>setAll('tr',e.target.value,true);
+  {const vl=[...new Set(ents.map(e=>e.lt??''))],ol=vl.length===1?vl[0]:null;$('#pLtD').onclick=ev=>{ev.preventDefault();ddOpen(ev.currentTarget,ltItems(ol,lay(ents[0].layer).lt||'cont'),v=>v==='__load'?ltManager():setAll('lt',v))}}$('#pLw').onchange=e=>setAll('lw',e.target.value,true);$('#pTr').onchange=e=>setAll('tr',e.target.value,true);$('#pUrl').onchange=e=>{const u=e.target.value.trim();if(u&&!linkOk(u)){log('A hyperlink must start with http://, https:// or mailto:');renderProps();return}save();ents.forEach(x=>{if(u)x.url=u;else{delete x.url;delete x.urlText}});changed()};
   el.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{const i=+inp.dataset.f,f=F[i];if(!f[2])return;const str=f[3]==='s'||f[3]==='ta'||Array.isArray(f[3]),v=str?inp.value:parseFloat(inp.value);if(!str&&!isFinite(v))return renderProps();save();
     if(Fs)Fs.forEach(g=>{if(g[i]&&g[i][0]===f[0]&&g[i][2])g[i][2](v)});else f[2](v);changed()});
   {const pt=$('#pType');if(pt)pt.onchange=e=>{PTF.t=e.target.value;renderProps()}}
@@ -2704,7 +2800,7 @@ function optBody(){const t=optTab,B={
   snap:()=>oRow('Snap (F9)',oChk('t','snap',T.snap))+oRow('Snap spacing',oNum('o','snapX',OPT.snapX,0,1e6),'0 follows the visible grid.')+oRow('Grid (F7)',oChk('t','grid',T.grid))+oRow('Grid spacing',oNum('o','gridX',OPT.gridX,0,1e6),'0 adapts the grid as you zoom.')+oRow('Major line every',oNum('o','gridMaj',OPT.gridMaj,1,100,1))+oRow('Ortho (F8)',oChk('t','ortho',T.ortho)),
   polar:()=>oRow('Polar tracking (F10)',oChk('t','polar',T.polar))+oRow('Increment angle',oSel('s','pinc',S.pinc,[90,60,45,30,22.5,18,15,10,5].map(a=>[a,a+'°']),1))+oRow('Additional angles',oTxt('s','polarAdd',(S.polarAdd||[]).join(', '),'12, 33.5'),'Separate with commas. The opposite of each angle is tracked too.')+oRow('Tolerance (°)',oNum('o','polarTol',OPT.polarTol,.5,15,.5))+oRow('Object snap tracking (F11)',oChk('t','otrack',T.otrack),'Pause on a snap point, then move away to line up with it.'),
   osnap:()=>oRow('Object snap (F3)',oChk('t','osnap',T.osnap))+`<div class="snapg">${Object.keys(SNAPN).map(k=>`<label>${oChk('snap',k,OPT.snaps[k])}${SNAPN[k]}</label>`).join('')}</div><div class="sbtns"><button class="fb" data-act="all">Select all</button><button class="fb" data-act="none">Clear all</button></div>`+oRow('Aperture size (px)',oNum('o','aperture',OPT.aperture,3,50,1))+oRow('Marker size (px)',oNum('o','markerSz',OPT.markerSz,3,20,1))+oRow('Marker colour',oCol('markerCol',OPT.markerCol))+'<p>For one point only: type END, MID, CEN, TAN and so on, or Shift + right-click.</p>',
-  selection:()=>oRow('Pickbox size (px)',oNum('o','pickbox',OPT.pickbox,2,30,1))+oRow('Grip size (px)',oNum('o','grip',OPT.grip,5,24,1))+oRow('Grip colour',oCol('gripCol',OPT.gripCol))+oRow('Highlight under cursor',oChk('o','hover',OPT.hover)),
+  selection:()=>oRow('Pickbox size (px)',oNum('o','pickbox',OPT.pickbox,2,30,1))+oRow('Grip size (px)',oNum('o','grip',OPT.grip,5,24,1))+oRow('Grip colour',oCol('gripCol',OPT.gripCol))+oRow('Highlight under cursor',oChk('o','hover',OPT.hover))+oRow('Rollover tooltips',oChk('o','rollTip',OPT.rollTip!==false),'Rest the pointer on an object to see its type, colour, layer and linetype.')+oRow('Grip menus',oChk('o','gripMenu',OPT.gripMenu!==false),'Rest the pointer on a grip for options such as Lengthen, Add vertex or Radius.')+oRow('Lasso when dragging',oChk('o','lasso',OPT.lasso!==false),'Press and drag on an empty spot to draw a free-form selection. Space switches window, crossing and fence.')+oRow('Quick properties on double-click',oChk('o','qprops',OPT.qprops!==false),'Double-click an object for a small panel of its main properties.'),
   user:()=>oRow('Right-click',oSel('o','rclick',OPT.rclick,[['enter','Enter, or repeat last command'],['none','Does nothing']]))+oRow('Double-click to edit',oChk('o','dblEdit',OPT.dblEdit))+oRow('Dynamic input (F12)',oChk('t','dyn',T.dyn))+oRow('Command history fades after (s)',oNum('o','histFade',OPT.histFade,0,120,1),'0 keeps it on screen.'),
   units:()=>oRow('Unit label',oSel('s','unitName',S.unitName,['mm','cm','m','in','ft'].map(u=>[u,u])),'A label only. It does not rescale the drawing.')+oRow('Length precision',oSel('s','prec',S.prec,precs(6),1))+oRow('Angle precision',oSel('s','aprec',S.aprec,precs(4,'°'),1))};
   return`<div class="otabs">${Object.entries(OTABS).map(([k,l])=>`<button class="otab ${k===t?'on':''}" data-ot="${k}">${l}</button>`).join('')}</div><div class="pform wide">${B[t]()}</div><div class="sbtns" style="margin-top:14px"><button class="fb" data-act="reset">Reset options</button><button class="fb" data-act="export">Export settings</button><button class="fb" data-act="import">Import settings</button></div>`}
