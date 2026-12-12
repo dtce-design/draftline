@@ -110,6 +110,8 @@ body.bighist #hist{height:240px}
 #ctxm{position:fixed;z-index:30;background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:4px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 #ctxm button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:6px 10px;border-radius:4px;cursor:pointer}
 #ctxm button:hover{background:var(--pan2)}
+#pexp{position:fixed;z-index:25;background:var(--chrome);border:1px solid var(--line);border-top:0;border-radius:0 0 4px 4px;padding:4px 6px 6px;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.grp h3.pexp{cursor:pointer;user-select:none}.grp h3.pexp:hover,.grp h3.pexp[aria-expanded="true"]{color:var(--ink);background:var(--pan2)}.grp h3.pexp i{font-style:normal;font-size:9px;margin-left:2px}
 #rtip{position:fixed;z-index:29;pointer-events:none;background:var(--pan);border:1px solid var(--line);border-radius:4px;padding:6px 10px;box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:12px;display:grid;grid-template-columns:auto auto;gap:2px 12px;max-width:340px}
 #rtip b{grid-column:1/-1;font-weight:600;margin-bottom:2px}#rtip span:nth-of-type(odd){color:var(--mute)}#rtip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rtip i{grid-column:1/-1;color:var(--mute);font-size:11px;margin-top:2px}
 #qprops{position:fixed;z-index:28;width:260px;background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:6px 8px 8px;box-shadow:0 10px 28px rgba(0,0,0,.5);font-size:12px}
@@ -250,6 +252,9 @@ body.hasleft.noside:not(.clean) main{grid-template-columns:var(--wL) minmax(0,1f
 .mbox{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:18px;width:min(720px,100%);display:flex;flex-direction:column;gap:10px;max-height:92vh;overflow:auto}
 .mbox h3{margin:0;font-size:18px}
 .mbox p{margin:0;color:var(--mute)}
+/* windows with tabs keep one size whichever tab is open; only the inside scrolls */
+.mbox:has(.otabs),.mbox:has(.ost){width:min(860px,100%);height:min(680px,92vh);overflow:hidden}.mbox:has(.otabs) #mhtml,.mbox:has(.ost) #mhtml{flex:1 1 auto;min-height:0;overflow:auto}
+
 #mx{width:100%;height:240px;background:#0f1216;color:#cfd8e2;border:1px solid var(--line);border-radius:4px;font:14px 'IBM Plex Mono',monospace;padding:8px;resize:vertical}
 #mimg{width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff}
 .mbtn{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
@@ -669,7 +674,7 @@ const HP=['SOLID','GRADIENT','ANSI31','ANSI37','NET','LINE'];
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.2.1';
+const APPVER='1.3.0';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',fx=j==='C'||j==='M'?.5:j==='R'?1:0;return add(mul(u,-w*fx),mul(v,j==='M'?-e.h/2:0))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -2015,7 +2020,7 @@ function selectColour(cur,done,byLayer=true){let val=(cur||'').toLowerCase();con
   q('#scHex').addEventListener('input',e=>{let s=e.target.value.trim();if(s[0]!=='#')s='#'+s;if(/^#[0-9a-f]{6}$/i.test(s)){val=s.toLowerCase();show('hex')}});
   q('#scPick').addEventListener('input',e=>{val=e.target.value.toLowerCase();show('pick')});
   q('#scTxt').addEventListener('change',e=>{const c=parseColour(e.target.value,byLayer);if(c!=null)val=c;show()});
-  show()}
+  show();{const ps=[...m.querySelectorAll('[data-scp]')],hs=ps.map(p=>{const h=p.hidden;p.hidden=false;const v=p.offsetHeight;p.hidden=h;return v});ps.forEach(p=>p.style.minHeight=Math.max(...hs)+'px')}}
 function ltItems(cur,layerLt){return[{v:'',html:ltSvg(layerLt)+'ByLayer',on:cur===''},'-',...ltKeys().map(k=>({v:k,html:ltSvg(k)+LTN[k],on:cur===k})),'-',{v:'__load',html:'<span class="ltp" style="display:inline-block;width:60px"></span>Other…'}]}
 function propColour(ents){const vals=[...new Set(ents.map(e=>e.color??''))],one=vals.length===1?vals[0]:null,eff=one==null?null:one===''?(lay(ents[0].layer).color||'#ffffff'):one;
   return`<button type="button" class="dd" id="pColD" aria-haspopup="listbox">${eff?swH(eff):'<span class="sw sw-var"></span>'}<span class="ddl">${one==null?'*varies*':one===''?'ByLayer':esc(colName(one))}</span></button>`}
@@ -2147,10 +2152,10 @@ const IC={
   DWGINFO:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 13h6M9 17h4"/><circle cx="18" cy="18" r="4" fill="currentColor" stroke="none"/><path d="M18 16.5v2M18 20h.01" stroke="#1f252d"/>',MODELTAB:'<path d="M3 8h18v12H3z"/><path d="M3 8l3-4h6l2 4"/>',LAYOUT:'<rect x="3" y="5" width="18" height="14"/><path d="M3 9h18"/>'
 };
 const TABS={
-  Home:[['Draw',[['LINE','Line','L'],['PLINE','Polyline','PL'],['CIRCLE','Circle','C'],['ARC','Arc','A'],['RECTANG','Rectangle','REC'],['POLYGON','Polygon','POL'],['ELLIPSE','Ellipse','EL'],['SPLINE','Spline','SPL'],['HATCH','Hatch','H'],['GRADIENT','Gradient','GD'],['REGION','Region','REG'],['WIPEOUT','Wipeout','WIPEOUT'],['XLINE','Constr. line','XL'],['REVCLOUD','Rev cloud','REVCLOUD'],['POINT','Point','PO']]],
-    ['Modify',[['MOVE','Move','M'],['ROTATE','Rotate','RO'],['TRIM','Trim','TR'],['ERASE','Erase','E'],['COPY','Copy','CO'],['MIRROR','Mirror','MI'],['FILLET','Fillet','F'],['EXPLODE','Explode','X'],['STRETCH','Stretch','S'],['SCALE','Scale','SC'],['ARRAY','Array','AR'],['OFFSET','Offset','O'],['EXTEND','Extend','EX'],['CHAMFER','Chamfer','CHA'],['BREAK','Break','BR'],['JOIN','Join','J'],['LENGTHEN','Lengthen','LEN'],['PEDIT','Edit polyline','PE'],['ALIGN','Align','AL'],['DRAWORDER','Draw order','DR']]],
+  Home:[['Draw',[['LINE','Line','L'],['PLINE','Polyline','PL'],['CIRCLE','Circle','C'],['ARC','Arc','A'],['RECTANG','Rectangle','REC'],['POLYGON','Polygon','POL'],['ELLIPSE','Ellipse','EL'],['SPLINE','Spline','SPL'],['HATCH','Hatch','H'],],[['GRADIENT','Gradient','GD'],['REGION','Region','REG'],['WIPEOUT','Wipeout','WIPEOUT'],['XLINE','Constr. line','XL'],['REVCLOUD','Rev cloud','REVCLOUD'],['POINT','Point','PO']]],
+    ['Modify',[['MOVE','Move','M'],['ROTATE','Rotate','RO'],['TRIM','Trim','TR'],['ERASE','Erase','E'],['COPY','Copy','CO'],['MIRROR','Mirror','MI'],['FILLET','Fillet','F'],['EXPLODE','Explode','X'],['STRETCH','Stretch','S'],['SCALE','Scale','SC'],['ARRAY','Array','AR'],['OFFSET','Offset','O']],[['EXTEND','Extend','EX'],['CHAMFER','Chamfer','CHA'],['BREAK','Break','BR'],['JOIN','Join','J'],['LENGTHEN','Lengthen','LEN'],['PEDIT','Edit polyline','PE'],['ALIGN','Align','AL'],['DRAWORDER','Draw order','DR']]],
     ['Annotation',[['MTEXT','Text','T'],['DIMLINEAR','Dimension','DLI']]],
-    ['Layers',[['PALLAYERS','Layer Properties','LA'],['LAYISO','Isolate','LAYISO'],['LAYUNISO','Unisolate','LAYUNISO'],['LAYOFF','Off','LAYOFF'],['LAYON','All on','LAYON'],['LAYFRZ','Freeze','LAYFRZ'],['LAYTHW','Thaw all','LAYTHW'],['LAYLCK','Lock','LAYLCK'],['LAYMCUR','Make current','LAYMCUR']]],
+    ['Layers',[['PALLAYERS','Layer Properties','LA'],['LAYISO','Isolate','LAYISO'],['LAYOFF','Off','LAYOFF'],['LAYFRZ','Freeze','LAYFRZ'],['LAYLCK','Lock','LAYLCK'],['LAYMCUR','Make current','LAYMCUR']],[['LAYUNISO','Unisolate','LAYUNISO'],['LAYON','All on','LAYON'],['LAYTHW','Thaw all','LAYTHW']]],
     ['Properties',[['MATCHPROP','Match Properties','MA'],['PALPROPS','Properties','Ctrl+1']]]],
   Insert:[['Block',[['INSERT','Insert','I'],['BLOCK','Create','B'],['BEDIT','Edit block','BE'],['PALBLOCKS','Blocks palette','BLOCKSPALETTE']]],
     ['Block Definition',[['WBLOCK','Write Block','W'],['ATTDEF','Define Attributes','ATT'],['ATTEDIT','Edit Attributes','ATE'],['BATTMAN','Manage Attributes','BATTMAN'],['ATTSYNC','Synchronize','ATTSYNC']]],
@@ -2275,13 +2280,27 @@ function renderRibbon(){
   $('#tabs').innerHTML=Object.keys(TABS).map(t=>`<button class="tab ${t===curTab?'on':''}" data-tab="${t}">${t}</button>`).join('')+(ribCtx?`<button class="tab ctx ${curTab===ribCtx?'on':''}" data-tab="${ribCtx}">${ribCtx}</button>`:'');tabShow($('#tabs'));
   if(ribCtx&&curTab===ribCtx){$('#ribbon').innerHTML=ctxRibbon(ctxEnt());setPrompt();return}
   const btn=([c,l,k],big)=>`<button class="tb${big?' big':''}" data-c="${c}" title="${l} (${k})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${big?1.4:1.6}" stroke-linecap="round" stroke-linejoin="round">${IC[c]||''}</svg><span>${l}</span>${FLY[c]?`<i data-fly="${c}" title="${l} options">▾</i>`:''}</button>`;
-  $('#ribbon').innerHTML=TABS[curTab].map(([g,bs])=>{if(g==='Styles')return`<div class="grp"><div class="bt">${styMini()}</div><h3>Styles</h3></div>`;const XM=curTab==='Home'&&g==='Annotation'?styMini():curTab==='Home'&&g==='Properties'?propMini():'';const B=bs.filter(b=>BIG.has(b[0])),R=bs.filter(b=>!BIG.has(b[0]));return`<div class="grp"><div class="bt">${B.map(b=>btn(b,1)).join('')}${R.length?`<div class="sm">${R.map(b=>btn(b)).join('')}</div>`:''}${XM}</div><h3>${g}</h3></div>`}).join('');
+  $('#ribbon').innerHTML=TABS[curTab].map(([g,bs,more],gi)=>{if(g==='Styles')return`<div class="grp"><div class="bt">${styMini()}</div><h3>Styles</h3></div>`;const XM=curTab==='Home'&&g==='Annotation'?styMini():curTab==='Home'&&g==='Properties'?propMini():'';const B=bs.filter(b=>BIG.has(b[0])),R=bs.filter(b=>!BIG.has(b[0]));return`<div class="grp"><div class="bt">${B.map(b=>btn(b,1)).join('')}${R.length?`<div class="sm">${R.map(b=>btn(b)).join('')}</div>`:''}${XM}</div><h3${more&&more.length?` class="pexp" data-pexp="${gi}" title="More ${esc(g.toLowerCase())} tools" role="button" tabindex="0" aria-expanded="false"`:''}>${g}${more&&more.length?' <i>▾</i>':''}</h3></div>`}).join('');
+  RIBBTN=btn;
   setPrompt();
 }
 $('#tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(b){curTab=b.dataset.tab;document.body.classList.remove('ribpop');renderRibbon();if(document.body.classList.contains('ribmin'))document.body.classList.add('ribpop')}});
 $('#tabs').addEventListener('dblclick',ev=>{if(ev.target.closest('[data-tab]')){document.body.classList.toggle('ribmin');document.body.classList.remove('ribpop')}});
 $('#ribbon').addEventListener('click',()=>document.body.classList.remove('ribpop'));
 $('#ribbon').addEventListener('click',ev=>{const b=ev.target.closest('.tb[data-c]');if(!b)return;const c=b.dataset.c,fl=ev.target.closest('[data-fly]');if(fl){const q=b.getBoundingClientRect();showCtx(q.left,q.bottom+2,FLY[c].map(([l,a,n])=>[l,()=>{run(n||c,a);ci.focus()}]));return}if(C[c])run(c);else{if(cmd)cancel(true);immediate(c)}if(matchMedia('(any-pointer:fine)').matches&&!IPE&&$('#fpanel').hidden&&$('#modal').hidden)ci.focus()});
+/* expandable ribbon panels: the panel title with ▾ opens the panel's less-used tools, as in CAD programs */
+var RIBBTN=null,PEXP=null;
+function pexpClose(){const p=$('#pexp');if(p)p.remove();document.querySelectorAll('.pexp[aria-expanded="true"]').forEach(h=>h.setAttribute('aria-expanded','false'));PEXP=null;document.removeEventListener('pointerdown',pexpOut,true)}
+function pexpOut(ev){if(!ev.target.closest('#pexp,.pexp'))pexpClose()}
+function pexpOpen(h){const gi=+h.dataset.pexp,key=curTab+':'+gi;if(PEXP===key){pexpClose();return}pexpClose();const more=(TABS[curTab]||[])[gi]?.[2];if(!more||!RIBBTN)return;
+  const grp=h.closest('.grp'),r=grp.getBoundingClientRect(),p=document.createElement('div');p.id='pexp';p.setAttribute('role','group');p.setAttribute('aria-label',TABS[curTab][gi][0]+' (more)');
+  p.innerHTML=`<div class="sm">${more.map(b=>RIBBTN(b)).join('')}</div>`;document.body.appendChild(p);
+  p.style.left=Math.max(4,Math.min(r.left,innerWidth-p.offsetWidth-4))+'px';p.style.top=(r.bottom-1)+'px';p.style.minWidth=r.width+'px';
+  h.setAttribute('aria-expanded','true');PEXP=key;setTimeout(()=>document.addEventListener('pointerdown',pexpOut,true),0);
+  p.addEventListener('click',ev=>{const b=ev.target.closest('.tb[data-c]');if(!b)return;const c=b.dataset.c,fl=ev.target.closest('[data-fly]');if(fl){const q=b.getBoundingClientRect();pexpClose();showCtx(q.left,q.bottom+2,FLY[c].map(([l,a,n])=>[l,()=>{run(n||c,a);ci.focus()}]));return}pexpClose();if(C[c])run(c);else{if(cmd)cancel(true);immediate(c)}if(matchMedia('(any-pointer:fine)').matches&&$('#modal').hidden)ci.focus()})}
+$('#ribbon').addEventListener('click',ev=>{const h=ev.target.closest('.pexp');if(h){ev.stopPropagation();pexpOpen(h)}},true);
+$('#ribbon').addEventListener('keydown',ev=>{const h=ev.target.closest('.pexp');if(h&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();pexpOpen(h)}});
+$('#tabs').addEventListener('click',pexpClose);addEventListener('resize',pexpClose);
 
 /* ---------- modal ---------- */
 let modalOk=null,modalCancelFn=null;
