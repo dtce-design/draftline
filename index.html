@@ -558,6 +558,7 @@ select option,select optgroup{background:var(--pan);color:var(--ink)}
 /* one ribbon height for every tab (with or without the scroll bar) */
 #ribbon{height:110px;box-sizing:border-box;overflow-y:hidden;align-items:flex-start}#ribbon .grp{height:93px;box-sizing:border-box}#ribbon .grp>.bt{flex:1 1 auto;min-height:0}#ribbon .grp>h3{flex:none}
 .sth{margin:12px 0 6px;padding-bottom:3px;font-size:12px;font-weight:600;border-bottom:1px solid var(--line);opacity:.85}.sth:first-child{margin-top:2px}.arrsel{display:flex;align-items:center;gap:6px;width:100%}.arrsel select{flex:1;min-width:0}.arri{flex:none;color:var(--ink)}
+.dclov{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:60}.dclbox{background:var(--panel,#1d232b);color:var(--fg,#e9eef4);border:1px solid var(--line,#3a4452);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5);min-width:260px;max-width:min(92vw,900px);max-height:88vh;overflow:auto;font-size:13px}.dclt{padding:10px 14px;font-weight:600;border-bottom:1px solid var(--line,#3a4452)}.dclb{padding:12px 14px}.dclbox .dr{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}.dclbox .dc{display:flex;flex-direction:column;gap:6px}.dclbox fieldset{border:1px solid var(--line,#3a4452);border-radius:6px;padding:6px 8px;margin:0}.dclbox legend{padding:0 4px;opacity:.85}.dclbox .dfield{display:flex;gap:6px;align-items:center}.dclbox .dfield.dcol{flex-direction:column;align-items:stretch}.dclbox input[type=text],.dclbox select{background:var(--bg,#13171c);color:inherit;border:1px solid var(--line,#3a4452);border-radius:4px;padding:3px 6px}.dclbox button{background:var(--btn,#2a323d);color:inherit;border:1px solid var(--line,#3a4452);border-radius:5px;padding:4px 14px;cursor:pointer}.dclbox button[data-def]{background:#1769ff;border-color:#1769ff;color:#fff}.dclbox button:disabled,.dclbox input:disabled,.dclbox select:disabled{opacity:.45}.dclbox .dchk{display:flex;gap:5px;align-items:center}.dclbox .dimg{background:#000;border:1px solid var(--line,#3a4452)}.dclbox .dimgb{cursor:pointer}.dclbox .dsp{width:6px;height:6px}
 </style>
 
 <header class="top">
@@ -697,9 +698,9 @@ const annoF=e=>['Annotative',e.anno?'Yes':'No',v=>setAnno(e,v==='Yes'),['Yes','N
 const FS=1.4,LS=1.6;
 const FONTS={shx:"'ISOCPEUR','Arial Narrow','IBM Plex Sans',sans-serif",sans:"'IBM Plex Sans',Arial,sans-serif",mono:"'IBM Plex Mono','Courier New',monospace",serif:"Georgia,'Times New Roman',serif",narrow:"'Arial Narrow','IBM Plex Sans',sans-serif"};
 const FONTN={sans:'Sans (IBM Plex Sans)',shx:'CAD stroke look (for SHX fonts)',mono:'Mono (IBM Plex Mono)',serif:'Serif (Georgia)',narrow:'Narrow (Arial Narrow)'};
-const TSDEF={font:'sans',h:0,wf:1,obl:0,fs:'n',ud:false,bk:false},LSDEF={arrow:'closed',asz:1,h:0,land:1,ts:'Standard',type:'straight',lcol:'',tcol:'',landon:true,lgap:.4,attach:'mid',tframe:false,llt:'',llw:'',maxp:3,a1:0,a2:0,lsc:1,ctype:'mtext',dtext:'',blk:'circle',bsc:1,bcol:''},
+const TSDEF={font:'sans',h:0,wf:1,obl:0,fs:'n',ud:false,bk:false,vt:false},LSDEF={arrow:'closed',asz:1,h:0,land:1,ts:'Standard',type:'straight',lcol:'',tcol:'',landon:true,lgap:.4,attach:'mid',tframe:false,llt:'',llw:'',maxp:3,a1:0,a2:0,lsc:1,ctype:'mtext',dtext:'',blk:'circle',bsc:1,bcol:''},
   DSDEF={h:4,ts:'Standard',arrow:'closed',asz:1,exo:.3,exe:.5,gap:.75,prec:2,aprec:0,pre:'',suf:'',lf:1,arrow2:'',dlc:'',elc:'',tc:'',tfill:'',tframe:false,tv:'above',ta:'aligned',sd1:false,sd2:false,se1:false,se2:false,efl:false,efll:5,dsc:1,arcs:'before',
-    uf:'dec',dsep:'.',rnd:0,zl:false,zt:true,afmt:'deg',alt:false,altf:.0393701,altp:2,altpre:'',altsuf:'',altpos:'after',tol:'none',tp:0,tm:0,tolp:2,
+    uf:'dec',dsep:'.',rnd:0,zl:false,zt:true,afmt:'deg',alt:false,altf:.0393701,altp:2,altpre:'',altsuf:'',altpos:'after',tol:'none',tp:0,tm:0,tolp:2,tolh:1,tolj:'middle',
     dlt:'',dlw:'',elt1:'',elt2:'',elw:'',dle:0,dli:2.4,cen:'mark',cens:.5,brks:.5,jang:45,th:'c',tvd:'lr',fit:'best',tix:false,soxd:false,tmove:'beside',tofl:true,azl:false,azt:true,altuf:'dec',altrnd:0,altzl:false,altzt:false};
 let IPE=null,editingId=null;
 
@@ -726,7 +727,7 @@ function setS(o){const d=Object.getOwnPropertyDescriptor(o,'ents');if(d){if('val
 function fixUI(){if(UIS.bedit&&!S.blocks[UIS.bedit])UIS.bedit=null;if(UIS.tab>=S.layouts.length)UIS.tab=-1;const L=curL();if(!L||!UIS.ms||!vpOf(L,UIS.ms))UIS.ms=null}
 function addTo(list,e){e.id=S.nid++;list.push(e);return e}
 function ensureLayer(name,color,lw=.25){if(!S.layers.some(l=>l.name===name))S.layers.push({name,color,on:true,lock:false,lt:'cont',lw})}
-function paperWH(L){const p=PAPERS[L.paper]||[420,297],a=Math.max(...p),b=Math.min(...p);return L.land?[a,b]:[b,a]}
+function paperWH(L){if(L.pw&&L.ph)return[L.pw,L.ph];const p=PAPERS[L.paper]||[420,297],a=Math.max(...p),b=Math.min(...p);return L.land?[a,b]:[b,a]}
 function titleBlock(pw,ph){const tw=Math.min(180,pw-20),x0=pw-10-tw,x1=pw-10,y0=10,ym=28,y1=46,o=[],TL='Title',tx=(p,h,s)=>o.push({t:'text',layer:TL,p,h,s,rot:0,tb:true}),ln=(a,b)=>o.push({t:'line',layer:TL,a,b,tb:true});
   o.push({t:'pline',layer:TL,pts:[P(10,10),P(pw-10,10),P(pw-10,ph-10),P(10,ph-10)],closed:true,lw:.5,tb:true});
   o.push({t:'pline',layer:TL,pts:[P(x0,y0),P(x1,y0),P(x1,y1),P(x0,y1)],closed:true,lw:.5,tb:true});
@@ -751,7 +752,7 @@ function dispS(s){if(s)s=cadCodes(s);if(!s||s.indexOf('{')<0)return s;const L=CU
   const u=L?[...new Set(L.ents.filter(e=>e.t==='vport'&&e.vs).map(v=>fmtScale(v.vs)))]:[];return u.length===1?u[0]:u.length?'AS SHOWN':'1:1'})}
 function tstyle(n){const ts=S&&S.tstyles||{};return{...TSDEF,...(ts[n]||ts.Standard||{})}}
 function lsty(e){const L=S&&S.lstyles||{};return{...LSDEF,...(L[e.ls]||L.Standard||{})}}
-function dsty(e){const D=S&&S.dstyles||{};return{...DSDEF,...(D[e.ds]||D.Standard||{})}}
+function dsty(e){const D=S&&S.dstyles||{};return{...DSDEF,...(D[e.ds]||D.Standard||{}),...(e.dov||{})}}
 const fsCss=y=>y.fs==='b'?'bold ':y.fs==='i'?'italic ':y.fs==='bi'?'italic bold ':'';
 function blank(){return{tstyles:{Standard:{...TSDEF}},tstyle:'Standard',lstyles:{Standard:{...LSDEF}},lstyle:'Standard',dimTs:'Standard',polarAdd:[],aprec:0,unitName:'mm',dimAsz:1,dimExo:.3,dimExe:.5,dimGap:.75,model:[],layouts:[],mview:null,layers:[{name:'0',color:'#ffffff',on:true,lock:false,lt:'cont',lw:.25}],blocks:{},cur:'0',nid:1,textH:5,dimH:4,off:10,lastR:10,fr:0,cd1:5,cd2:5,hsc:1,hang:0,hpat:'ANSI31',prec:2,lts:1,pinc:45,pn:6,len:10,name:'Untitled'}}
 function sample(){
@@ -826,7 +827,7 @@ function reassoc(){let M=null;const get=id=>(M=M||new Map(S.ents.map(e=>[e.id,e]
     if(e.t==='dim'){if(e.rc){const c=get(e.rc);if(c&&c.c&&c.r){e.a=c.c;e.b=polar(c.c,c.r,ang(c.c,e.p))}else delete e.rc}
       for(const k of['a','b']){const r=e['r'+k];if(!r)continue;const o=get(r[0]),s=o&&snapPts(o);if(s&&s.length===r[2])e[k]=s[r[1]][0];else delete e['r'+k]}}
     else if(e.t==='hatch'&&e.src){const l=e.src.map(id=>{const o=get(id);return o&&loopOf(o)});if(l.every(Boolean))e.loops=l;else delete e.src}}}
-function changed(){DBC.clear();SNB=new WeakMap();solveCons();reassoc();if(UIS.ms){const vp=activeVP();if(vp)V=vpView(vp,curL().view);else bindView()}$('#dname').value=S.name;renderProps();renderLayers();renderBlocks();renderStatus();renderTabs();renderFTabs();req();persist()}
+function changed(){DBC.clear();PBB=new WeakMap();PBE=new WeakMap();SNB=new WeakMap();solveCons();reassoc();if(UIS.ms){const vp=activeVP();if(vp)V=vpView(vp,curL().view);else bindView()}$('#dname').value=S.name;renderProps();renderLayers();renderBlocks();renderStatus();renderTabs();renderFTabs();req();persist()}
 function fitPaperView(L){const[pw,ph]=paperWH(L),pad=cmdPad(),s=Math.min(W/(pw*1.08),(H-pad)/(ph*1.08));return{cx:pw/2,cy:ph/2-pad/2/s,s}}
 function bindView(){fixUI();if(UIS.bedit){V=UIS.bview||(UIS.bview={cx:0,cy:0,s:3});return}const L=curL();if(!L){if(!S.mview)S.mview={cx:0,cy:0,s:3};V=S.mview;return}if(!L.view){if(!W){V={cx:0,cy:0,s:1};return}L.view=fitPaperView(L)}const vp=activeVP();V=vp?vpView(vp,L.view):L.view}
 function setTab(i){if(UIS.bedit)closeBedit(true);if(cmd)cancel(true);sel.clear();box=null;hover=null;zoomHist=[];UIS.tab=i;UIS.ms=null;bindView();changed();log(i<0?'Model space':`Layout: ${curL().name}  (double-click inside a viewport to work in model space)`)}
@@ -860,8 +861,9 @@ addEventListener('error',ev=>reportErr(ev.error||ev.message));addEventListener('
 /* ---------- geometry ---------- */
 const mctx=document.createElement('canvas').getContext('2d');
 const tLines=s=>String(s).split('\n');
-function textW(s,h,st){const y=tstyle(st);mctx.font=`${fsCss(y)}100px ${fontCss(y)}`;return Math.max(...tLines(s).map(l=>mctx.measureText(l).width))/100*h*FS*(y.wf||1)}
-function textBox(p,h,s,rot,center,st){const n=tLines(s).length,w=textW(s,h,st),y=tstyle(st);let u=P(Math.cos(rot),Math.sin(rot)),v=P(-u.y,u.x);if(y.bk)u=mul(u,-1);if(y.ud)v=mul(v,-1);const o=center?add(p,mul(u,-w/2)):p;const dy0=center?-h*.6-(n-1)*h*LS:-h*.3-(n-1)*h*LS,dy1=center?h*.6:h*1.05;return[add(o,mul(v,dy0)),add(add(o,mul(u,w)),mul(v,dy0)),add(add(o,mul(u,w)),mul(v,dy1)),add(o,mul(v,dy1))]}
+const VTS=1.25,vtCols=s=>tLines(s),vtLen=s=>Math.max(1,...tLines(s).map(l=>[...l].length));
+function textW(s,h,st){const y=tstyle(st);if(y.vt){const n=vtCols(s).length;return n*h*(y.wf||1)+(n-1)*h*.4}mctx.font=`${fsCss(y)}100px ${fontCss(y)}`;return Math.max(...tLines(s).map(l=>mctx.measureText(l).width))/100*h*FS*(y.wf||1)}
+function textBox(p,h,s,rot,center,st){const n=tLines(s).length,w=textW(s,h,st),y=tstyle(st);if(y.vt){const u=P(Math.cos(rot),Math.sin(rot)),v=P(-u.y,u.x),T=(vtLen(s)-1)*h*VTS+h,o=center?add(p,mul(u,-w/2)):p,d0=center?-T/2-h*.1:h*1.05-T-h*.35,d1=center?T/2+h*.1:h*1.05;return[add(o,mul(v,d0)),add(add(o,mul(u,w)),mul(v,d0)),add(add(o,mul(u,w)),mul(v,d1)),add(o,mul(v,d1))]}let u=P(Math.cos(rot),Math.sin(rot)),v=P(-u.y,u.x);if(y.bk)u=mul(u,-1);if(y.ud)v=mul(v,-1);const o=center?add(p,mul(u,-w/2)):p;const dy0=center?-h*.6-(n-1)*h*LS:-h*.3-(n-1)*h*LS,dy1=center?h*.6:h*1.05;return[add(o,mul(v,dy0)),add(add(o,mul(u,w)),mul(v,dy0)),add(add(o,mul(u,w)),mul(v,dy1)),add(o,mul(v,dy1))]}
 function arcPts(c,r,a0,a1,full){const sw=full?TAU:sweep(a0,a1),n=Math.max(8,Math.ceil(sw/TAU*96)),o=[];for(let i=0;i<=n;i++)o.push(polar(c,r,a0+sw*i/n));return o}
 function ellPts(e,n=96){const co=Math.cos(e.rot),si=Math.sin(e.rot),o=[];for(let i=0;i<=n;i++){const t=TAU*i/n,x=e.rx*Math.cos(t),y=e.ry*Math.sin(t);o.push(P(e.c.x+x*co-y*si,e.c.y+x*si+y*co))}return o}
 function splinePts(e){const Q=e.pts,n=Q.length;if(n<3)return e.closed&&n>1?[...Q,Q[0]]:Q.slice();const segs=e.closed?n:n-1,g=i=>e.closed?Q[((i%n)+n)%n]:Q[clamp(i,0,n-1)],o=[];
@@ -869,7 +871,33 @@ function splinePts(e){const Q=e.pts,n=Q.length;if(n<3)return e.closed&&n>1?[...Q
   o.push(e.closed?Q[0]:Q[n-1]);return o}
 function polyArea(pts){let a=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];a+=p.x*q.y-q.x*p.y}return Math.abs(a/2)}
 function polyLen(pts,closed){let s=0;for(let i=0;i+1<pts.length;i++)s+=dist(pts[i],pts[i+1]);if(closed&&pts.length>1)s+=dist(pts[pts.length-1],pts[0]);return s}
-function dimDir(e){const d=e.mode==='h'?P(1,0):e.mode==='v'?P(0,1):unit(sub(e.b,e.a));return{d,n:P(-d.y,d.x)}}
+function dimDir(e){const d=e.mode==='h'?P(1,0):e.mode==='v'?P(0,1):e.mode==='rot'?P(Math.cos(e.ang||0),Math.sin(e.ang||0)):unit(sub(e.b,e.a));return{d,n:P(-d.y,d.x)}}
+/* imported dimensions keep their DWG/DXF block picture until they are edited */
+const dimSig=e=>JSON.stringify([e.mode,e.a,e.b,e.p,e.q||0,e.txt||'',e.ds||'',e.h||0,e.ang||0,e.dov||0,e.ax||0]);
+function dimBlk(e){return!!(e.blk&&S.blocks[e.blk]&&e._bs===dimSig(e))}
+function dimBlkEnts(e){const L=blockEnts({t:'insert',name:e.blk,p:P(0,0),sx:1,sy:1,rot:0,layer:e.layer,color:e.color});return e.bm?L.map(c=>xform(c,e.bm)):L}
+const DXARR={'':'closed',_CLOSEDFILLED:'closed',_CLOSEDBLANK:'closedb',_CLOSED:'closedl',_DOT:'dot',_ARCHTICK:'tick',_OBLIQUE:'oblique',_OPEN:'open',_ORIGIN:'origin',_ORIGIN2:'origin2',_OPEN90:'right',_OPEN30:'open30',_DOTSMALL:'dotsm',_DOTBLANK:'dotb',_SMALL:'dotsmb',_BOXBLANK:'box',_BOXFILLED:'boxf',_DATUMBLANK:'datum',_DATUMFILLED:'datumf',_INTEGRAL:'integral',_NONE:'none'};
+function dxfColor(v){v=+v;if(!isFinite(v))return'';if(v>=0&&v<=256)return v>0&&v<256?aciHex(v):'';const u=v>>>0,m=u>>>24;if(m===0xC3){const i=u&255;return i>0&&i<256?aciHex(i):''}if(m===0xC2)return'#'+(u&0xffffff).toString(16).padStart(6,'0');return''}
+function dxfDimOv(g){const o=new Map(),i=g.findIndex(x=>x[0]===1000&&/^DSTYLE$/i.test(x[1]));if(i<0)return o;for(let j=i+2;j+1<g.length;j+=2){if(g[j][0]!==1070)break;o.set(+g[j][1],g[j+1][1])}return o}
+function dxfDimStyle(r,ov,sth,brh){const m=new Map();for(const[c,v]of r.g){if(c>=1000)break;if(!m.has(c))m.set(c,v)}if(ov)for(const[c,v]of ov)m.set(c,v);
+  const n=(c,d)=>{const v=parseFloat(m.get(c));return isFinite(v)?v:d},H=n(140,.18)||.18,k=v=>v/H,an=h=>{const s=(h&&brh[h]||'').toUpperCase();return DXARR[s]??'closed'},tsz=n(142,0),sah=n(173,0)===1;
+  const y={h:H,dsc:n(40,1)||1,asz:k(tsz>0?tsz:n(41,.18)),arrow:tsz>0?'tick':sah?an(m.get(343)):an(m.get(342)),arrow2:tsz>0?'':sah?an(m.get(344)):'',exo:k(n(42,.0625)),exe:k(n(44,.18)),dli:k(n(43,.38)),dle:k(n(46,0)),
+    gap:k(Math.abs(n(147,.09))),tframe:n(147,.09)<0,cen:n(141,.09)<0?'line':n(141,.09)===0?'none':'mark',cens:k(Math.abs(n(141,.09)))||.5,prec:n(271,0)|0,aprec:n(179,0)|0,lf:n(144,1)||1,
+    tv:['centered','above','outside','jis','below'][n(77,0)]||'centered',ta:n(73,1)&&n(74,1)?'horizontal':!n(73,1)&&!n(74,1)?'aligned':'iso',th:['c','e1','e2'][n(280,0)]||'c',dsep:n(278,46)===44?',':'.',
+    zl:!!(n(78,0)&4),zt:!!(n(78,0)&8),uf:{1:'sci',3:'eng',4:'arch',5:'frac'}[n(277,2)]||'dec',sd1:n(281,0)===1,sd2:n(282,0)===1,se1:n(75,0)===1,se2:n(76,0)===1,tix:n(174,0)===1,soxd:n(175,0)===1,tofl:n(172,1)===1,
+    tmove:['beside','leader','over'][n(279,0)]||'beside',dlc:dxfColor(m.get(176)),elc:dxfColor(m.get(177)),tc:dxfColor(m.get(178)),lf2:0};
+  delete y.lf2;{const tp=n(47,0),tm=n(48,0);y.tol=n(72,0)===1?'lim':n(71,0)===1?(Math.abs(tp-tm)<1e-12?'sym':'dev'):'none';y.tp=tp;y.tm=tm;y.tolp=n(272,4)|0;y.tolh=n(146,1)||1;y.tolj=['bottom','middle','top'][n(283,1)]||'middle'}const pst=m.get(3)||'';if(pst&&pst!=='.'){const i=pst.indexOf('<>');y.pre=i>=0?pst.slice(0,i):'';y.suf=i>=0?pst.slice(i+2):pst}
+  const ts=sth[m.get(340)];if(ts)y.ts=/^standard$/i.test(ts)?'Standard':ts;return y}
+function dxfDim(get,num){const P2=c=>P(num(c),num(c+10)),fl=num(70)|0,ty=fl&7;let d=null;
+  if(ty===0){const an=rad(num(50)),s=Math.sin(an),c=Math.cos(an),m=Math.abs(s)<1e-9?'h':Math.abs(c)<1e-9?'v':'rot';d={mode:m,a:P2(13),b:P2(14),p:P2(10)};if(m==='rot')d.ang=an}
+  else if(ty===1)d={mode:'al',a:P2(13),b:P2(14),p:P2(10)};
+  else if(ty===4)d={mode:'r',a:P2(10),b:P2(15),p:P2(11)};
+  else if(ty===3){const b=P2(15),o=P2(10);d={mode:'d',a:P((b.x+o.x)/2,(b.y+o.y)/2),b,p:P2(11)}}
+  else if(ty===5)d={mode:'ang',a:P2(15),b:P2(13),q:P2(14),p:P2(10)};
+  else if(ty===2){const p1=P2(13),p2=P2(14),p3=P2(10),p4=P2(15),r=sub(p2,p1),s=sub(p4,p3),dn=r.x*s.y-r.y*s.x;if(Math.abs(dn)<1e-12)return null;const t=((p3.x-p1.x)*s.y-(p3.y-p1.y)*s.x)/dn,X=add(p1,mul(r,t));
+    d={mode:'ang',a:X,b:dist(X,p2)>=dist(X,p1)?p2:p1,q:dist(X,p4)>=dist(X,p3)?p4:p3,p:P2(16)}}
+  else if(ty===6){const a=P2(13);d={mode:'ord',ax:fl&64?'x':'y',a,b:a,p:P2(14),org:P2(10)}}
+  if(!d)return null;const tx=get(1,'');if(tx&&tx!=='<>'){const c=mtxtClean(tx);if(c!=='<>')d.txt=c}return d}
 /* dimension numbers: unit format, precision, separator, round off, zero suppression, alternate units and tolerances from the dimension style */
 function dimNum(v,D,alt){const p=clamp((alt?D.altp:D.prec)|0,0,8),uf=alt?(D.altuf||'dec'):D.uf,rd=alt?D.altrnd:D.rnd,ZT=alt?D.altzt:D.zt,ZL=alt?D.altzl:D.zl;if(rd>0)v=Math.round(v/rd)*rd;
   const num=x=>{let t=x.toFixed(p);if(ZT&&t.includes('.'))t=t.replace(/0+$/,'').replace(/\.$/,'');if(ZL)t=t.replace(/^(-?)0\./,'$1.');if(/^-0?$/.test(t)||t==='-.')t='0';return t.replace('.',D.dsep||'.')};
@@ -986,7 +1014,8 @@ function leaderBlk(b){const{c,R,k}=b;if(k==='box')return[P(c.x-R,c.y-R),P(c.x+R,
 function leaderPath(e,t){const L=lsty(e);if(L.type==='none')return null;const tail=L.landon===false?[]:[t.land];return L.type==='spline'&&e.pts.length>2?[...splinePts({pts:e.pts,closed:false}),...tail]:[...e.pts,...tail]}
 const leaderArrowGeom=(e,t)=>arrowGeom(lsty(e).arrow,e.pts[0],ang(e.pts[1]||e.pts[0],e.pts[0]),t.h*(lsty(e).asz||1));
 function insM(e){const b=S.blocks[e.name],base=b?b.base:P(0,0),co=Math.cos(e.rot||0),si=Math.sin(e.rot||0),sx=e.sx??1,sy=e.sy??1;const M=[co*sx,si*sx,-si*sy,co*sy,0,0];M[4]=e.p.x-(M[0]*base.x+M[2]*base.y);M[5]=e.p.y-(M[1]*base.x+M[3]*base.y);return M}
-function blockEnts(e,depth=0,stk){const b=S.blocks[e.name];if(!b||depth>8||(stk&&stk.has(e.name)))return[];const st=new Set(stk);st.add(e.name);const M=insM(e);return b.ents.flatMap(c=>{if(c.t==='attdef'){if(c.inv)return[];const v=c.con?c.def:(e.att&&e.att[c.tag]!=null?e.att[c.tag]:c.def);if(!v)return[];const y=xform(c,M);c={t:'text',p:y.p,h:y.h,rot:y.rot,st:c.st,s:String(v),layer:c.layer,color:c.color};if(!c.layer||c.layer==='0'){c.layer=e.layer;if(!c.color&&e.color)c.color=e.color}return[c]}const x=xform(c,M);if(!x.layer||x.layer==='0'){x.layer=e.layer;if(!x.color&&e.color)x.color=e.color}return x.t==='insert'?blockEnts(x,depth+1,st):[x]})}
+function blockEnts(e,depth=0,stk){const b=S.blocks[e.name];if(!b||depth>8||(stk&&stk.has(e.name)))return[];const st=new Set(stk);st.add(e.name);const M=insM(e);return b.ents.flatMap(c=>{if(c.t==='attdef'){if(c.inv||(!c.con&&e.atx&&e.atx[c.tag]))return[];const v=c.con?c.def:(e.att&&e.att[c.tag]!=null?e.att[c.tag]:c.def);if(!v)return[];const y=xform(c,M);c={t:'text',p:y.p,h:y.h,rot:y.rot,st:c.st,s:String(v),layer:c.layer,color:c.color,...(y.jst?{jst:y.jst}:{})};if(!c.layer||c.layer==='0'){c.layer=e.layer;if(!c.color&&e.color)c.color=e.color}return[c]}const x=xform(c,M);if(!x.layer||x.layer==='0'){x.layer=e.layer;if(!x.color&&e.color)x.color=e.color}return x.t==='insert'?blockEnts(x,depth+1,st):[x]}).concat(freeAtts(e,b,M))}
+function freeAtts(e,b,M){if(!e.atx)return[];const out=[];for(const[tag,g]of Object.entries(e.atx)){if(g.inv)continue;const v=e.att&&e.att[tag];if(v==null||v==='')continue;const y=xform({t:'text',p:g.p,h:g.h,rot:g.rot||0,st:g.st,s:String(v),...(g.jst?{jst:g.jst}:{})},M);y.layer=g.layer&&g.layer!=='0'?g.layer:e.layer;if(g.color)y.color=g.color;else if(y.layer===e.layer&&e.color)y.color=e.color;out.push(y)}return out}
 const hcache=new Map();
 function hatchLines(e){
   if(e.pat==='SOLID'||e.pat==='GRADIENT')return[];const key=JSON.stringify([e.loops,e.pat,e.sc,e.ang]);if(hcache.has(key))return hcache.get(key);
@@ -1062,7 +1091,7 @@ function tess(e){e=annoE(e);
     case'vport':{const R=vpRect(e);return[[P(R.x0,R.y0),P(R.x1,R.y0),P(R.x1,R.y1),P(R.x0,R.y1),P(R.x0,R.y0)]]}
     case'leader':{const t=leaderTxt(e),o=[leaderPath(e,t)||[e.pts[0]]];o.push(...agTess(leaderArrowGeom(e,t)));o.push([e.pts[e.pts.length-1],t.land]);if(t.blk){const q=leaderBlk(t.blk);o.push([...q,q[0]])}if(t.s){const b=textBox(t.p,t.h,t.s,0,false,t.ts);o.push([...b,b[0]])}return o}
     case'insert':return blockEnts(e).flatMap(tess);
-    case'dim':{const g=dimGeom(e),b=textBox(g.text.p,g.text.h,g.text.s,g.text.rot,true,dsty(e).ts);return[...g.lines,...g.arcs.map(([c,r,a0,a1])=>arcPts(c,r,a0,a1)),...dimArrows(e,g).flatMap(agTess),[...b,b[0]]]}
+    case'dim':{if(dimBlk(e))return dimBlkEnts(e).flatMap(tess);const g=dimGeom(e),b=textBox(g.text.p,g.text.h,g.text.s,g.text.rot,true,dsty(e).ts);return[...g.lines,...g.arcs.map(([c,r,a0,a1])=>arcPts(c,r,a0,a1)),...dimArrows(e,g).flatMap(agTess),[...b,b[0]]]}
   }
   return[];
 }
@@ -1089,7 +1118,7 @@ function hitDist(e,p){e=annoE(e);
   if(e.t==='text'&&inPoly(p,textBox(e.p,e.h,dispS(e.s),e.rot,false,e.st)))return 0;
   if(e.t==='attdef'&&inPoly(p,textBox(e.p,e.h,e.tag||'TAG',e.rot,false,e.st)))return 0;
   if(e.t==='hatch'){let c=false;for(const l of e.loops)if(inPoly(p,l))c=!c;if(c)return 0}
-  if(e.t==='insert'){let m=1/0;for(const c of blockEnts(e))m=Math.min(m,hitDist(c,p));return m}
+  if(e.t==='insert'){let m=1/0;for(const c of pbEnts(e)){m=Math.min(m,hitDist(c,p));if(m===0)break}return m}
   if(e.t==='dim'){const g=dimGeom(e);if(inPoly(p,textBox(g.text.p,g.text.h,g.text.s,g.text.rot,true,dsty(e).ts)))return 0}
   if(e.t==='leader'&&e.s){const t=leaderTxt(e);if(inPoly(p,textBox(t.p,t.h,e.s,0,false,t.ts)))return 0}
   let m=1/0;for(const pl of tess(e))for(let i=0;i+1<pl.length;i++)m=Math.min(m,segDist(p,pl[i],pl[i+1]));return m;
@@ -1098,7 +1127,10 @@ const hitSafe=(e,p)=>{try{return hitDist(e,p)}catch(x){return 1/0}};
 const segD=(p,a,b)=>{const ab=sub(b,a),l=dot(ab,ab),t=l<EPS?0:clamp(dot(sub(p,a),ab)/l,0,1);return dist(p,lerp(a,b,t))};
 function nearPrims(near,p,tol){let tot=0;return near.map(e=>{let a;try{a=prims(e)}catch(x){return[]}if(a.length>150)a=a.filter(q=>q.k!=='s'||segD(p,q.a,q.b)<tol*4);if(tot>1500)return[];tot+=a.length;return a})}
 function findSnap(p,base){try{return findSnap0(p,base)}catch(e){console.error(e);return null}}
-function pick(p,tolPx=OPT.pickbox,filter=editable){let best=null,bd=tolPx/V.s+1e-12;for(let i=S.ents.length-1;i>=0;i--){const e=S.ents[i];if(!filter(e))continue;let d=hitSafe(e,p);if(e.t==='hatch')d=Math.max(d,tolPx/V.s*.95);if(d<bd-1e-9*(1+bd)){bd=d;best=e}}return best}
+let PBB=new WeakMap(),PBE=new WeakMap();
+function pbb(e){let b=PBB.get(e);if(b===undefined){b=null;if(e.t!=='xline')try{const x=extents([e]);if(x&&isFinite(x.x0)&&isFinite(x.y1))b=x}catch(err){}PBB.set(e,b)}return b}
+function pbEnts(e){let a=PBE.get(e);if(!a){a=blockEnts(e);PBE.set(e,a)}return a}
+function pick(p,tolPx=OPT.pickbox,filter=editable){let best=null;const tol=tolPx/V.s;let bd=tol+1e-12;for(let i=S.ents.length-1;i>=0;i--){const e=S.ents[i];if(!filter(e))continue;const b=pbb(e);if(b&&(p.x<b.x0-bd||p.x>b.x1+bd||p.y<b.y0-bd||p.y>b.y1+bd))continue;let d=hitSafe(e,p);if(e.t==='hatch')d=Math.max(d,tol*.95);if(d<bd-1e-9*(1+bd)){bd=d;best=e;if(d===0&&e.t!=='hatch'&&e.t!=='image')break}}return best}
 
 /* intersections */
 function lineCircT(a,b,c,r){const d=sub(b,a),f=sub(a,c),A=dot(d,d),B=2*dot(f,d),C=dot(f,f)-r*r,D=B*B-4*A*C;if(A<EPS||D<0)return[];const s=Math.sqrt(D);return D<EPS?[-B/(2*A)]:[(-B-s)/(2*A),(-B+s)/(2*A)]}
@@ -1115,6 +1147,8 @@ function lineLine(a,b,c,d){const r=sub(b,a),s=sub(d,c),den=cross(r,s);if(Math.ab
 /* affine transforms [a,b,c,d,e,f] */
 const ap=(M,p)=>P(M[0]*p.x+M[2]*p.y+M[4],M[1]*p.x+M[3]*p.y+M[5]);
 const lin=(M,v)=>P(M[0]*v.x+M[2]*v.y,M[1]*v.x+M[3]*v.y);
+const invM=M=>{const d=M[0]*M[3]-M[1]*M[2]||1e-12;return[M[3]/d,-M[1]/d,-M[2]/d,M[0]/d,(M[2]*M[5]-M[3]*M[4])/d,(M[1]*M[4]-M[0]*M[5])/d]};
+const mulM=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
 const trM=d=>[1,0,0,1,d.x,d.y];
 const rotM=(c,t)=>{const co=Math.cos(t),si=Math.sin(t);return[co,si,-si,co,c.x-co*c.x+si*c.y,c.y-si*c.x-co*c.y]};
 const sclM=(c,k)=>[k,0,0,k,c.x*(1-k),c.y*(1-k)];
@@ -1135,7 +1169,7 @@ function xform(e,M){
     case'hatch':{n.loops=e.loops.map(l=>l.map(p=>ap(M,p)));n.sc=(e.sc||1)*k;const v=lin(M,P(1,0));n.ang=(e.ang||0)+Math.atan2(v.y,v.x);break}
     case'text':case'attdef':{n.p=ap(M,e.p);n.h=e.h*k;const v=lin(M,P(Math.cos(e.rot),Math.sin(e.rot)));n.rot=Math.atan2(v.y,v.x);break}
     case'insert':{n.p=ap(M,e.p);const v=lin(M,P(Math.cos(e.rot||0),Math.sin(e.rot||0)));n.rot=Math.atan2(v.y,v.x);n.sx=(e.sx??1)*k;n.sy=(e.sy??1)*k*(det<0?-1:1);break}
-    case'dim':n.a=ap(M,e.a);n.b=ap(M,e.b);n.p=ap(M,e.p);if(e.q)n.q=ap(M,e.q);if(e.mode==='arc'&&n.q&&(M[0]*M[3]-M[1]*M[2])<0){const t=n.b;n.b=n.q;n.q=t}if(Math.abs(k-1)>1e-9)n.h=(e.h||dsty(e).h)*k;break;
+    case'dim':n.a=ap(M,e.a);n.b=ap(M,e.b);n.p=ap(M,e.p);if(e.q)n.q=ap(M,e.q);if(e.mode==='arc'&&n.q&&(M[0]*M[3]-M[1]*M[2])<0){const t=n.b;n.b=n.q;n.q=t}if(Math.abs(k-1)>1e-9)n.h=(e.h||dsty(e).h)*k;if(['h','v','rot'].includes(e.mode)){const a0=e.mode==='h'?0:e.mode==='v'?Math.PI/2:e.ang||0,v=lin(M,P(Math.cos(a0),Math.sin(a0))),an=Math.atan2(v.y,v.x);if(Math.abs(Math.sin(an))<1e-9){n.mode='h';delete n.ang}else if(Math.abs(Math.cos(an))<1e-9){n.mode='v';delete n.ang}else{n.mode='rot';n.ang=an}}if(dimBlk(e)){n.bm=mulM(M,e.bm||[1,0,0,1,0,0]);n._bs=dimSig(n)}break;
     case'vport':{const a=ap(M,e.p0),b=ap(M,e.p1);n.p0=P(Math.min(a.x,b.x),Math.min(a.y,b.y));n.p1=P(Math.max(a.x,b.x),Math.max(a.y,b.y));break}
   }
   return n;
@@ -1318,7 +1352,7 @@ function stretchEnt(e,R,d){
   switch(e.t){
     case'line':n.a=mv(e.a);n.b=mv(e.b);return n;
     case'pline':case'spline':case'leader':case'mline':n.pts=e.pts.map(mv);return n;
-    case'dim':n.a=mv(e.a);n.b=mv(e.b);n.p=mv(e.p);if(e.q)n.q=mv(e.q);return n;
+    case'dim':n.a=mv(e.a);n.b=mv(e.b);n.p=mv(e.p);if(e.q)n.q=mv(e.q);if(dimBlk(e)&&[e.a,e.b,e.p,...(e.q?[e.q]:[])].every(inR)){n.bm=mulM(trM(d),e.bm||[1,0,0,1,0,0]);n._bs=dimSig(n)}return n;
     case'hatch':case'region':case'wipeout':n.loops=e.loops.map(l=>l.map(mv));return n;
     default:{const key=e.c||e.p;if(tess(e).every(l=>l.every(inR))||(key&&inR(key)))return xform(e,trM(d));return n}
   }
@@ -1362,15 +1396,24 @@ function entArea(e){
   if(e.t==='hatch'){const a=e.loops.map(polyArea);return{area:a[0]-a.slice(1).reduce((s,x)=>s+x,0),per:e.loops.reduce((s,l)=>s+polyLen(l,true),0)}}
   return null;
 }
+/* tolerance drawn as smaller stacked text beside the dimension value */
+function dimTolPieces(g,D){if(D.tol!=='sym'&&D.tol!=='dev')return null;const s=g.text.s;if(!s||s.includes('\n'))return null;
+  const tf=x=>Math.abs(x).toFixed(clamp(D.tolp|0,0,8)).replace('.',D.dsep||'.'),suf=D.tol==='sym'?' ±'+tf(D.tp):` +${tf(D.tp)}/-${tf(D.tm)}`,i=s.indexOf(suf);if(i<0)return null;
+  const main=s.slice(0,i),rest=s.slice(i+suf.length),h=g.text.h,th=h*(+D.tolh>0?+D.tolh:1),j=D.tolj||'middle',ts=D.ts,rot=g.text.rot;
+  const L=D.tol==='sym'?['±'+tf(D.tp)]:['+'+tf(D.tp),'-'+tf(D.tm)],w1=textW(main,h,ts),gap=h*.2,wt=Math.max(...L.map(x=>textW(x,th,ts))),w3=rest?textW(rest,h,ts):0,W=w1+gap+wt+w3;
+  const u=P(Math.cos(rot),Math.sin(rot)),v=P(-u.y,u.x),L0=add(add(g.text.p,mul(u,-W/2)),mul(v,-h*.5)),at=(x,y)=>add(add(L0,mul(u,x)),mul(v,y)),out=[{s:main,p:L0,h}];
+  if(L.length===1){const y=j==='bottom'?0:j==='top'?h-th:(h-th)/2;out.push({s:L[0],p:at(w1+gap,y),h:th})}
+  else{const g2=th*.3,yu=j==='bottom'?th+g2:j==='top'?h-th:h/2+g2/2,yl=yu-th-g2;out.push({s:L[0],p:at(w1+gap,yu),h:th},{s:L[1],p:at(w1+gap,yl),h:th})}
+  if(rest)out.push({s:rest.replace(/^\s+/,''),p:at(w1+gap+wt+gap,0),h});return out.map(o=>({...o,rot}))}
 function explodeDim(e){const g=dimGeom(e),D=dsty(e),kc=i=>((g.lk&&g.lk[i])||'d')[0]==='e'?D.elc:D.dlc,dc=D.dlc?{color:D.dlc}:{},o=g.lines.map(([a,b],i)=>{const k=(g.lk&&g.lk[i])||'d',lt=k==='e2'?D.elt2:k[0]==='e'?D.elt1:k==='d'?D.dlt:'',lw=k[0]==='e'?D.elw:D.dlw;return{t:'line',a,b,...(kc(i)?{color:kc(i)}:{}),...(lt?{lt}:{}),...(lw!==''&&lw!=null?{lw}:{})}});g.arcs.forEach(([c,r,a0,a1])=>o.push({t:'arc',c,r,a0,a1,...dc}));o.push(...dimArrows(e,g).flatMap(agEnts).map(x=>({...x,...dc})));
-  const w=textW(g.text.s,g.text.h,dsty(e).ts),u=P(Math.cos(g.text.rot),Math.sin(g.text.rot)),v=P(-u.y,u.x);o.push({t:'text',p:add(add(g.text.p,mul(u,-w/2)),mul(v,-g.text.h*.5)),h:g.text.h,s:g.text.s,rot:g.text.rot,st:dsty(e).ts,...(D.tc?{color:D.tc}:{})});if(D.tframe||D.tol==='basic')o.push({t:'pline',pts:dimTB(g,D),closed:true,...(D.tc?{color:D.tc}:{})});return o}
+  const w=textW(g.text.s,g.text.h,dsty(e).ts),u=P(Math.cos(g.text.rot),Math.sin(g.text.rot)),v=P(-u.y,u.x);{const tp=dimTolPieces(g,D);if(tp)tp.forEach(x=>o.push({t:'text',p:x.p,h:x.h,s:x.s,rot:x.rot,st:D.ts,...(D.tc?{color:D.tc}:{})}));else o.push({t:'text',p:add(add(g.text.p,mul(u,-w/2)),mul(v,-g.text.h*.5)),h:g.text.h,s:g.text.s,rot:g.text.rot,st:dsty(e).ts,...(D.tc?{color:D.tc}:{})})}if(D.tframe||D.tol==='basic')o.push({t:'pline',pts:dimTB(g,D),closed:true,...(D.tc?{color:D.tc}:{})});return o}
 function explodeLeader(e){const t=leaderTxt(e),L=lsty(e),lc=L.lcol?{color:L.lcol}:{},tc=L.tcol?{color:L.tcol}:{},lp=leaderPath(e,t),o=lp?[{t:'pline',pts:lp,closed:false,...lc,...(L.llt?{lt:L.llt}:{}),...(L.llw!==''&&L.llw!=null?{lw:L.llw}:{})},...agEnts(leaderArrowGeom(e,t)).map(x=>({...x,...lc}))]:[];
   if(t.ul)o.push({t:'line',a:t.ul[0],b:t.ul[1],...lc});if(t.blk)o.push({t:'pline',pts:leaderBlk(t.blk),closed:true,...(L.bcol?{color:L.bcol}:lc)});if(t.s){o.push({t:'text',p:t.p,h:t.h,s:t.s,rot:0,st:t.ts,...tc});if(L.tframe&&!t.blk)o.push({t:'pline',pts:textBox(t.p,t.h,t.s,0,false,t.ts),closed:true,...tc})}return o}
 function flatten(e){e=annoE(e);switch(e.t){
   case'image':return e.frame===false?[]:[{t:'pline',pts:imgPts(e),closed:true,layer:e.layer,color:e.color}];
   case'mline':return tess(e).map(pl=>({t:'pline',pts:pl,closed:false,layer:e.layer,color:e.color,lt:e.lt,lw:e.lw}));
   case'region':return e.loops.map(l=>({t:'pline',pts:l,closed:true}));case'wipeout':return S.wipeFrame===false?[]:e.loops.map(l=>({t:'pline',pts:l,closed:true}));
-  case'dim':case'leader':return(e.t==='dim'?explodeDim(e):explodeLeader(e)).flatMap(x=>x.t==='hatch'?flatten(x):[x]);case'insert':return blockEnts(e).flatMap(flatten);
+  case'dim':case'leader':return(e.t==='dim'?(dimBlk(e)?dimBlkEnts(e):explodeDim(e)):explodeLeader(e)).flatMap(x=>x.t==='hatch'?flatten(x):[x]);case'insert':return blockEnts(e).flatMap(flatten);
   case'ellipse':return[{t:'pline',pts:ellPts(e).slice(0,-1),closed:true}];case'spline':return[{t:'pline',pts:splinePts(e),closed:false}];
   case'hatch':return(e.pat==='SOLID'||e.pat==='GRADIENT')?[{t:'solid',loops:e.loops}]:hatchLines(e).map(([a,b])=>({t:'line',a,b}));case'vport':return[];case'xline':return[{t:'line',a:e.ray?e.p:polar(e.p,-1e4,e.a),b:polar(e.p,1e4,e.a)}];case'text':return[{...e,s:dispS(e.s)}];case'attdef':return[{t:'text',p:e.p,h:e.h,s:e.tag||'TAG',rot:e.rot||0,st:e.st,layer:e.layer,color:e.color}];default:return[e]}}
 
@@ -1387,6 +1430,7 @@ function path(e){
   else if(e.t==='ellipse'){const c=W2S(e.c);ctx.ellipse(c.x,c.y,Math.max(0,e.rx*V.s),Math.max(0,e.ry*V.s),-e.rot,0,TAU)}
 }
 function drawTxt(s,p,h,rot,center,st){const y=tstyle(st),q=W2S(p),px=h*FS*V.s;if(px<(OPT.textMinPx??2)){const b=textBox(p,h,s,rot,center,st);ctx.beginPath();mvS(lerp(b[0],b[3],.4));lnS(lerp(b[1],b[2],.4));ctx.stroke();return}
+  if(y.vt){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.font=`${fsCss(y)}${px}px ${fontCss(y)}`;ctx.textAlign='center';ctx.textBaseline='alphabetic';const cs=tLines(s),cw=h*(y.wf||1),W=textW(s,h,st),T=(vtLen(s)-1)*h*VTS+h,x0=center?-W/2:0,y0=center?-T/2+h*.9:0;cs.forEach((l,j)=>{const x=(x0+j*(cw+h*.4)+cw/2)*V.s;[...l].forEach((ch,k)=>{ctx.save();ctx.translate(x,(y0+k*h*VTS)*V.s);ctx.scale(y.wf||1,1);ctx.fillText(ch,0,0);ctx.restore()})});ctx.restore();return}
   ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.transform(y.wf||1,0,-Math.tan(rad(y.obl||0)),1,0,0);if(y.bk||y.ud)ctx.scale(y.bk?-1:1,y.ud?-1:1);ctx.font=`${fsCss(y)}${px}px ${fontCss(y)}`;ctx.textAlign=center?'center':'left';ctx.textBaseline=center?'middle':'alphabetic';tLines(s).forEach((l,i)=>ctx.fillText(l,0,i*h*LS*V.s));ctx.restore()}
 function lwOf(e){return e.lw??lay(e.layer).lw??.25}
 function lwPx(e){return T.lwt?Math.max(1,lwOf(e)*3.8):1.25}
@@ -1400,12 +1444,12 @@ function drawEnt(e,col,lw,dash,force){e=annoE(e);
     case'text':drawTxt(dispS(e.s),e.p,e.h,e.rot,false,e.st);return;
     case'attdef':drawTxt(e.tag||'TAG',e.p,e.h,e.rot,false,e.st);return;
     case'vport':{ctx.setLineDash([]);const R=vpRect(e),a=W2S(P(R.x0,R.y1)),b=W2S(P(R.x1,R.y0));ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);return}
-    case'dim':{const g=dimGeom(e),D=dsty(e),cc=k=>force||MONO||!k?col:(PAPER&&isLight(k)?'#000000':k);ctx.setLineDash([]);
+    case'dim':{const DB=dimBlk(e);if(DB){for(const c of dimBlkEnts(e))drawEnt(c,force?col:colOf(c),force?lw:lwPx(c),dashPx(c),force);return}const g=dimGeom(e),D=dsty(e),cc=k=>force||MONO||!k?col:(PAPER&&isLight(k)?'#000000':k);ctx.setLineDash([]);
       {const lw0=ctx.lineWidth;g.lines.forEach(([a,b],i)=>{const k=(g.lk&&g.lk[i])||'d',ex=k[0]==='e',lt=force?'':k==='e2'?D.elt2:ex?D.elt1:k==='d'?D.dlt:'',lw=ex?D.elw:D.dlw;ctx.strokeStyle=cc(ex?D.elc:D.dlc);ctx.setLineDash(lt?ltDash(lt):[]);if(!force&&lw!==''&&lw!=null&&T.lwt)ctx.lineWidth=PLOTTING?Math.max(1,lw*PLOTK):Math.max(1,lw*3.8);ctx.beginPath();mvS(a);lnS(b);ctx.stroke();ctx.lineWidth=lw0});ctx.setLineDash([])}
       ctx.strokeStyle=ctx.fillStyle=cc(D.dlc);for(const[c,r,a0,a1]of g.arcs)path({t:'arc',c,r,a0,a1}),ctx.stroke();dimArrows(e,g).forEach(agDraw);
       if(D.tfill&&!force){ctx.beginPath();polyPath(dimTB(g,D),true);ctx.fillStyle=D.tfill==='bg'?((PLOTTING||curL())?'#ffffff':UIS.bedit?'#232a36':OPT.bgModel):D.tfill;ctx.fill()}
       ctx.strokeStyle=ctx.fillStyle=cc(D.tc);if(D.tframe||D.tol==='basic'){ctx.beginPath();polyPath(dimTB(g,D),true);ctx.stroke()}
-      drawTxt(g.text.s,g.text.p,g.text.h,g.text.rot,true,D.ts);return}
+      {const tp=dimTolPieces(g,D);if(tp)tp.forEach(o=>drawTxt(o.s,o.p,o.h,o.rot,false,D.ts));else drawTxt(g.text.s,g.text.p,g.text.h,g.text.rot,true,D.ts)}return}
     case'leader':{const t=leaderTxt(e),L=lsty(e),ag=leaderArrowGeom(e,t),lp=leaderPath(e,t),cc=k=>force||MONO||!k?col:(PAPER&&isLight(k)?'#000000':k),lw0=ctx.lineWidth;ctx.setLineDash([]);
       ctx.strokeStyle=ctx.fillStyle=cc(L.lcol);if(!force&&L.llw!==''&&L.llw!=null&&T.lwt)ctx.lineWidth=PLOTTING?Math.max(1,L.llw*PLOTK):Math.max(1,L.llw*3.8);if(lp){ctx.setLineDash(!force&&L.llt?ltDash(L.llt):[]);ctx.beginPath();polyPath(lp,false);ctx.stroke();ctx.setLineDash([]);agDraw(ag)}if(t.ul){ctx.beginPath();mvS(t.ul[0]);lnS(t.ul[1]);ctx.stroke()}ctx.lineWidth=lw0;
       if(t.blk){ctx.strokeStyle=cc(L.bcol||L.lcol);ctx.beginPath();polyPath(leaderBlk(t.blk),true);ctx.stroke()}
@@ -1487,11 +1531,11 @@ function setPrompt(){const r=cmd&&cmd.req,f=$('#fpanel');f.hidden=!(r&&r.k==='fo
 function showV(v){if(v==null)return'↵';if(isPt(v))return`${fmt(v.x)},${fmt(v.y)}`;if(v.kw)return v.kw;if(v.id)return'(object)';if(typeof v==='object')return Object.values(v).join(', ');return String(v).split('\n')[0]}
 function step(v){
   if(!cmd)return;closeIPE();ONE=null;acq=[];dwell=null;DI={f:0,v:['','']};ci.value='';
-  if(cmd.req&&cmd.req.k!=='sel')log(promptText()+' '+showV(v));
-  let r;try{r=cmd.g.next(v)}catch(err){const c=cmd;log('Error: '+err.message);console.error(err);cmd=null;
+  if(cmd.req&&cmd.req.k!=='sel'&&cmd.req.k!=='gr'&&cmd.req.k!=='dlg')log(promptText()+' '+showV(v));
+  let r;try{r=cmd.g.next(v)}catch(err){const c=cmd;log('Error: '+err.message);console.error(err);cmd=null;lrxEnd(c,true);
     if(c&&c.u0!=null&&undoS.length>c.u0&&!isLocked()){try{restoreS(undoS.pop());sel.clear();log('The unfinished change was undone, so the drawing stays consistent.')}catch(x){}}
     setPrompt();changed();return}
-  if(r.done){cmd=null;cp=mouse;snapInfo=null;trackInfo=null;setPrompt();changed();renderDyn();return}
+  if(r.done){const c0=cmd;cmd=null;cp=mouse;snapInfo=null;trackInfo=null;setPrompt();changed();renderDyn();lrxEnd(c0,false);return}
   cmd.req=r.value;if(cmd.req.k==='sel')log(promptText());try{cp=curPt()}catch(e){cp=mouse;console.error(e)}setPrompt();req();renderDyn();
   if(cmd.req.k==='form')openForm(cmd.req);
   if(cmd.req.inplace){const me=cmd;inPlace({...cmd.req.inplace,init:cmd.req.init||'',onDone:(v,out)=>{if(cmd!==me)return;if(v==null){cancel();return}step(v);if(out&&cmd===me&&me.req.inplace)step(null)}})}
@@ -1516,9 +1560,9 @@ function inPlace({p,h,rot=0,st,multi=true,init='',onDone}){
 function run(name,arg){if(lockBlocks(name))return;
   if(cmd)cancel(true);
   const f=C[name];if(!f){immediate(name);return}
-  lastCmd=name;log('Command: '+name);cmd={name,g:f(arg),u0:undoS.length};cmd.req=null;step(undefined);
+  lastCmd=name;log('Command: '+name);cmd={name,g:f(arg),u0:undoS.length};lrxStart(cmd,name,!!f.lisp);cmd.req=null;step(undefined);
 }
-function cancel(silent){closeIPE();ONE=null;acq=[];dwell=null;DI={f:0,v:['','']};ci.value='';if(cmd){try{cmd.g.return()}catch(e){}if(!silent)log('*Cancel*');cmd=null}box=null;snapInfo=null;trackInfo=null;setPrompt();req();renderDyn()}
+function cancel(silent){closeIPE();ONE=null;acq=[];dwell=null;DI={f:0,v:['','']};ci.value='';if(cmd){const c0=cmd;try{cmd.g.return()}catch(e){}if(!silent)log('*Cancel*');cmd=null;if(LDLG)dclClose(0);lrxEnd(c0,true)}box=null;snapInfo=null;trackInfo=null;setPrompt();req();renderDyn()}
 const ALIAS={L:'LINE',PL:'PLINE',C:'CIRCLE',A:'ARC',REC:'RECTANG',RECTANGLE:'RECTANG',POL:'POLYGON',EL:'ELLIPSE',SPL:'SPLINE',PO:'POINT',H:'HATCH',BH:'HATCH',
   DT:'TEXT',T:'MTEXT',MT:'MTEXT',LEAD:'LEADER',LE:'LEADER',MLD:'LEADER',MLEADER:'LEADER',QLEADER:'LEADER',ED:'TEXTEDIT',DDEDIT:'TEXTEDIT',
   M:'MOVE',CO:'COPY',CP:'COPY',RO:'ROTATE',SC:'SCALE',MI:'MIRROR',S:'STRETCH',O:'OFFSET',TR:'TRIM',EX:'EXTEND',F:'FILLET',CHA:'CHAMFER',AR:'ARRAY',
@@ -1623,6 +1667,19 @@ C.HATCH=function*(){sel.clear();
     else loops=findBoundary(v);
     if(!loops||!loops.length){log('No valid hatch boundary. Use closed polylines, rectangles, polygons, circles, ellipses or closed splines.');continue}
     save();addE({t:'hatch',loops,pat:S.hpat,sc:S.hsc,ang:rad(S.hang),...(loops.every(l=>l._id)?{src:loops.map(l=>l._id)}:{})});changed()}};
+C['-HATCH']=function*(){let pat=S.hpat,sc=S.hsc,an=S.hang,made=0;
+  const mk=loops=>{if(!loops||!loops.length){log('Valid hatch boundary not found.');return}save();addE({t:'hatch',loops,pat,sc,ang:rad(an),...(loops.every(l=>l._id)?{src:loops.map(l=>l._id)}:{})});made++;changed()};
+  for(;;){const v=yield Q('pt',`Specify internal point <${pat}>`,{kw:['Properties','Select objects','Advanced','DRaw order','LAyer','Transparency','Origin','ANnotative','hatch ColoR','draW boundary','remove Boundaries'],noSnap:true});
+    if(v==null)return;
+    if(v.kw==='Properties'){const s=yield Q('str',`Enter a pattern name or [?/Solid/User defined/Gradient] <${pat}>`);const u=s?lres(String(s)):'';
+      if(/^S(OLID)?$/.test(u)){pat='SOLID';continue}if(/^U(SER)?/.test(u))pat='ANSI31';else if(/^G/.test(u))pat='GRADIENT';else if(u&&HP.includes(u))pat=u;else if(u)log(`Unknown pattern "${s}"; keeping ${pat}.`);
+      const k=yield Q('num',`Specify a scale for the pattern <${fmt(sc)}>`);if(k>0)sc=k;const a=yield Q('num',`Specify an angle for the pattern <${fmt(an)}>`,{angle:true});if(typeof a==='number')an=a;continue}
+    if(v.kw==='Advanced'){for(;;){const s=yield Q('str','Enter an option [Boundary set/Retain boundary/Island detection/Style/Associativity/Gap tolerance/separate hatches/Draw order/Origin]');if(!s)break;const u=lres(String(s));
+        if(/^B/.test(u)){const t=yield Q('str','Specify candidate set for boundary [New/Everything] <Everything>');if(t&&/^N/.test(lres(String(t)))){const ids=yield*getSel();sel.clear()}}
+        else if(/^(R|I|S|A|G|D|O)/.test(u)){yield Q('str','Enter a value')}}continue}
+    if(v.kw==='Select objects'){const ids=yield*getSel();sel.clear();if(!ids)continue;mk(ids.map(byId).filter(Boolean).map(tagLoop).filter(Boolean));continue}
+    if(v.kw){yield Q('str',`Enter a value for ${v.kw}`);continue}
+    mk(findBoundary(v))}};
 C.TEXT=function*(){const p=yield Q('pt',`Specify start point of text (style ${S.tstyle})`);if(!isPt(p))return;
   let h=tstyle(S.tstyle).h;if(!(h>0)){h=yield Q('num',`Specify height <${fmt(S.textH)}>`,{base:p});if(h==null)h=S.textH;if(!(h>0))return;S.textH=h}
   let r=yield Q('num','Specify rotation angle of text <0>',{base:p,angle:true});if(r==null)r=0;
@@ -1716,7 +1773,10 @@ C.MATCHPROP=function*(){const src=yield Q('pick','Select source object',{filter:
 function* dimCmd(fixed){let a=yield Q('pt','Specify first extension line origin or <select object>');let b;
   if(a==null){const pk=yield Q('pick','Select object to dimension',{filter:isLin});if(pk==null)return;const sg=segNear(byId(pk.id),pk.p);if(!sg)return;[a,b]=sg}
   else{if(!isPt(a))return;b=yield Q('pt','Specify second extension line origin',{base:a});if(!isPt(b)||dist(a,b)<EPS)return}
-  const mk=p=>({t:'dim',mode:fixed||dimMode(a,b,p),a,b,p,ds:S.dstyle});const p=yield Q('pt','Specify dimension line location',{prev:p=>[mk(p)],noRubber:true});if(!isPt(p))return;save();const e=bindDim(addE(mk(p)));S.lastDim=e.id;log('Dimension text = '+dimGeom(e).text.s);changed()}
+  let fm=fixed,ta=null,ra=0;const mk=p=>({t:'dim',mode:fm||dimMode(a,b,p),...(fm==='rot'?{ang:ra}:{}),a,b,p,ds:S.dstyle,...(ta!=null?{txt:ta}:{})});let p;
+  for(;;){p=yield Q('pt','Specify dimension line location',{prev:p=>[mk(p)],noRubber:true,...(fixed?{}:{kw:['Mtext','Text','Angle','Horizontal','Vertical','Rotated']})});if(!p||!p.kw)break;
+    if(p.kw==='Horizontal')fm='h';else if(p.kw==='Vertical')fm='v';else if(p.kw==='Rotated'){const r=yield Q('num','Specify angle of dimension line <0>',{angle:true});ra=rad(typeof r==='number'?r:0);fm=Math.abs(Math.sin(ra))<1e-9?'h':Math.abs(Math.cos(ra))<1e-9?'v':'rot'}else if(p.kw==='Text'||p.kw==='Mtext'){const s=yield Q('str','Enter dimension text');if(s!=null&&s!=='')ta=String(s)}else if(p.kw==='Angle')yield Q('num','Specify angle of dimension text',{angle:true})}
+  if(!isPt(p))return;save();const e=bindDim(addE(mk(p)));S.lastDim=e.id;log('Dimension text = '+dimGeom(e).text.s);changed()}
 function dimMode(a,b,p){const inX=p.x>Math.min(a.x,b.x)&&p.x<Math.max(a.x,b.x),inY=p.y>Math.min(a.y,b.y)&&p.y<Math.max(a.y,b.y);if(inX&&!inY)return'h';if(inY&&!inX)return'v';return Math.abs(b.x-a.x)>=Math.abs(b.y-a.y)?'h':'v'}
 C.DIMLINEAR=function*(){yield*dimCmd(null)};
 C.DIMALIGNED=function*(){yield*dimCmd('al')};
@@ -1728,7 +1788,7 @@ function* radDim(mode){const pk=yield Q('pick','Select arc or circle',{filter:e=
   const mk=p=>({t:'dim',mode,a:e.c,b:polar(e.c,e.r,ang(e.c,p)),p,ds:S.dstyle});const p=yield Q('pt','Specify dimension line location',{prev:p=>[mk(p)],hl:e.id});if(!isPt(p))return;save();const d=addE({...mk(p),rc:e.id});log('Dimension text = '+dimGeom(d).text.s);changed()}
 C.DIMRADIUS=function*(){yield*radDim('r')};
 C.DIMDIAMETER=function*(){yield*radDim('d')};
-function* dimChain(base){let d=byId(S.lastDim);if(!d||d.t!=='dim'||!['h','v','al'].includes(d.mode)){const pk=yield Q('pick','Select linear dimension',{filter:e=>e.t==='dim'&&['h','v','al'].includes(e.mode)});if(pk==null)return;d=byId(pk.id)}
+function* dimChain(base){let d=byId(S.lastDim);if(!d||d.t!=='dim'||!['h','v','al','rot'].includes(d.mode)){const pk=yield Q('pick','Select linear dimension',{filter:e=>e.t==='dim'&&['h','v','al','rot'].includes(e.mode)});if(pk==null)return;d=byId(pk.id)}
   if(!d)return;const{n}=dimDir(d),sg=Math.sign(dot(sub(d.p,d.a),n))||1,gap=(d.h||dsty(d).h)*(dsty(d).dli??2.4);let prev=d,k=0;
   const mk=x=>base?{t:'dim',mode:d.mode,a:d.a,b:x,p:add(d.p,mul(n,sg*gap*(k+1))),h:d.h,ds:d.ds}:{t:'dim',mode:prev.mode,a:prev.b,b:x,p:prev.p,h:prev.h,ds:prev.ds};
   for(;;){const x=yield Q('pt','Specify next extension line origin or Enter to finish',{base:base?d.a:prev.b,prev:x=>[mk(x)]});if(!isPt(x))return;save();prev=bindDim(addE(mk(x)));S.lastDim=prev.id;k++;changed()}}
@@ -1750,7 +1810,7 @@ C.QDIM=function*(){const ids=yield*getSel();if(!ids)return;const pts=[];for(cons
     for(let i=1;i<srt.length;i++){const a=ty==='Baseline'?srt[0]:srt[i-1],q=srt[i],off=ty==='Baseline'?(i-1)*gap*sg:0;o.push({t:'dim',mode:md,a,b:q,p:hz?P(q.x,loc.y+off):P(loc.x+off,q.y),ds:S.dstyle})}return o};
   for(;;){const loc=yield Q('pt',`Specify dimension line position [Continuous/Baseline/Ordinate] <${ty}>`,{kw,prev:plan,noRubber:true});if(loc==null)return;if(loc.kw){ty=loc.kw;continue}if(!isPt(loc))return;
     const ds=plan(loc);save();ds.forEach(d=>bindDim(addE(d)));log(`${ds.length} dimensions created.`);changed();return}};
-C.DIMSPACE=function*(){const pk=yield Q('pick','Select base dimension',{filter:e=>e.t==='dim'&&['h','v','al'].includes(e.mode)});if(pk==null)return;const base=byId(pk.id);
+C.DIMSPACE=function*(){const pk=yield Q('pick','Select base dimension',{filter:e=>e.t==='dim'&&['h','v','al','rot'].includes(e.mode)});if(pk==null)return;const base=byId(pk.id);
   const ids=[];for(;;){const k=yield Q('pick','Select dimensions to space or Enter when done',{filter:e=>e.t==='dim'&&e.mode===base.mode&&e.id!==base.id&&!ids.includes(e.id),hl:base.id});if(k==null)break;ids.push(k.id)}
   if(!ids.length)return;let v=yield Q('num','Enter value or [Auto] <Auto>',{kw:['Auto']});const sp=(v==null||v.kw)?(base.h||dsty(base).h)*2.4:+v;if(!(sp>=0))return;
   const{n}=dimDir(base),off=d=>dot(sub(d.p,base.a),n),s0=off(base),sg=Math.sign(off(byId(ids[0]))-s0)||1;
@@ -1799,7 +1859,7 @@ C.LAYOUT=function*(){const o=yield Q('kw','Enter layout option <Set>',{kw:['New'
   if(cur<0){log('Switch to the layout first, or use Set.');return}
   if(k==='Copy'){setTimeout(()=>layoutCopy(cur),0);return}if(k==='Delete'){setTimeout(()=>layoutDelete(cur),0);return}
   const s=yield Q('str',`Enter new layout name <${S.layouts[cur].name}>`);if(s)setTimeout(()=>layoutRename(cur,s),0)};
-function* gripCmd(e,gi){const g=grips(e)[gi];const v=yield Q('pt','Specify stretch point',{base:g,prev:p=>{const c=clone(e);setGrip(c,gi,p);return[c]}});if(!isPt(v))return;save();setGrip(e,gi,v);if(e.t==='dim'&&['h','v','al'].includes(e.mode)&&gi<2)bindDim(e);changed()}
+function* gripCmd(e,gi){const g=grips(e)[gi];const v=yield Q('pt','Specify stretch point',{base:g,prev:p=>{const c=clone(e);setGrip(c,gi,p);return[c]}});if(!isPt(v))return;save();setGrip(e,gi,v);if(e.t==='dim'&&['h','v','al','rot'].includes(e.mode)&&gi<2)bindDim(e);changed()}
 
 /* ---------- pointer input ---------- */
 const ptrs=new Map();let pan=null,pinch=null,spaceDown=false,down=null;
@@ -1813,13 +1873,14 @@ view.addEventListener('pointerdown',ev=>{
   if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),c:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};down=null;box=null;return}
   const r=cmd&&cmd.req;
   if(ev.button===1||(ev.button===0&&(spaceDown||(r&&r.k==='pan')))){pan={x:s.x,y:s.y};ev.preventDefault();return}
+  if(ev.button===2&&r&&r.k==='gr'){step([25n,0n]);return}
   if(ev.button===2){if(ev.shiftKey){showCtx(ev.clientX,ev.clientY,[...(cmd?[...Object.keys(SNAPN),'non'].map(k=>[SNAPN[k]||'None',()=>setOne(k)]):[]),['Object snap settings…',()=>optionsDialog('osnap')]]);return}if(OPT.rclick==='none')return;if(cmd)submit('');else if(box){box=null;req()}else submit('');return}
   if(ev.button!==0)return;
   mscr={...s,mouse:ev.pointerType==='mouse'};mouse=S2W(s.x,s.y);cp=curPt();
   if(!cmd&&UIS.ms){const L=curL(),pp=paperPt(s.x,s.y),vp=activeVP();if(vp&&!inRect(pp,vpRect(vp))){const o=[...L.ents].reverse().find(e=>e.t==='vport'&&e.id!==vp.id&&inRect(pp,vpRect(e)));if(o){activateVP(o.id);return}}}
   if(!cmd&&(ev.ctrlKey||ev.metaKey)){const le=pick(mouse);if(le&&le.url&&followLink(le))return}
   down={x:s.x,y:s.y,t:ev.pointerType};
-  if(!cmd)for(const id of sel){const e=byId(id);if(!e||!editable(e))continue;const gs=grips(e);for(let i=0;i<gs.length;i++){const q=W2S(gs[i]);if(Math.abs(q.x-s.x)<=OPT.grip/2+3&&Math.abs(q.y-s.y)<=OPT.grip/2+3){if(isLocked()){lockMsg();return}down.grip=true;cmd={name:'GRIP',g:gripCmd(e,i),gid:id,gi:i};cmd.req=null;step(undefined);return}}}
+  if(!cmd)for(const id of sel){const e=byId(id);if(!e||!editable(e))continue;const gs=grips(e);for(let i=0;i<gs.length;i++){const q=W2S(gs[i]);if(Math.abs(q.x-s.x)<=OPT.grip/2+3&&Math.abs(q.y-s.y)<=OPT.grip/2+3){if(isLocked()){lockMsg();return}down.grip=true;cmd={name:'GRIP',g:gripCmd(e,i),gid:id,gi:i};lrxStart(cmd,'GRIP_STRETCH',false);cmd.req=null;step(undefined);return}}}
   if(!cmd&&pick(mouse))down.onEnt=true;
 });
 view.addEventListener('pointermove',ev=>{
@@ -1830,6 +1891,7 @@ view.addEventListener('pointermove',ev=>{
   if(pan){panBy(s.x-pan.x,s.y-pan.y);pan={x:s.x,y:s.y};return}
   mscr={...s,mouse:ev.pointerType==='mouse'};mouse=S2W(s.x,s.y);cp=curPt();
   const r=cmd&&cmd.req;
+  if(r&&r.k==='gr'&&r.track){renderDyn();req();step([5n,fromP(cp)]);return}
   if(!r||r.k==='sel'||r.k==='pick'){const e=pick(mouse,OPT.pickbox,r&&r.filter?(x=>editable(x)&&r.filter(x)):editable);hover=e&&OPT.hover&&S.ents.length<=(OPT.hoverMax||20000)?e.id:null}else hover=null;
   if(ev.pointerType==='mouse'){gripHover(s,ev.clientX,ev.clientY);rollTip(ev.clientX,ev.clientY)}
   if(box){box.end=s;if(box.lasso){const l=box.lasso[box.lasso.length-1];if(Math.hypot(s.x-l.x,s.y-l.y)>3)box.lasso.push(s)}}
@@ -1853,6 +1915,7 @@ function click(s,shift){
   mouse=S2W(s.x,s.y);cp=curPt();const r=cmd&&cmd.req;
   if(box){boxSelect(box.s,s,!shift);box=null;changed();if(r&&r.k==='sel')$('#prm').textContent=`Select objects (${sel.size} selected, Enter to finish):`;return}
   if(r){
+    if(r.k==='gr'){lastPt=cp;step([3n,fromP(cp)]);return}
     if(r.k==='pt'){lastPt=cp;step(cp);return}
     if(r.k==='num'){if(r.base)step(numFromPt(r,cp));return}
     if(r.k==='pick'){const e=pick(mouse,OPT.pickbox,r.filter?(x=>editable(x)&&r.filter(x)):editable);if(e)step({id:e.id,p:mouse});return}
@@ -1874,7 +1937,7 @@ view.addEventListener('dblclick',ev=>{if(cmd&&cmd.name!=='GRIP')return;const s=s
   if(e)showSide()});
 /* ---------- multi-function grips: rest the pointer on a grip of a selected object to see what else it can do ---------- */
 function gripAt(s){for(const id of sel){const e=byId(id);if(!e||!editable(e))continue;let gs;try{gs=grips(e)}catch(x){continue}for(let i=0;i<gs.length;i++){const q=W2S(gs[i]);if(Math.abs(q.x-s.x)<=OPT.grip/2+3&&Math.abs(q.y-s.y)<=OPT.grip/2+3)return{e,i}}}return null}
-function startGrip(e,i,gen){if(!byId(e.id))return;if(isLocked()){lockMsg();return}if(cmd)cancel(true);cmd={name:'GRIP',g:gen(e,i),gid:e.id,gi:i};cmd.req=null;step(undefined)}
+function startGrip(e,i,gen){if(!byId(e.id))return;if(isLocked()){lockMsg();return}if(cmd)cancel(true);cmd={name:'GRIP',g:gen(e,i),gid:e.id,gi:i};lrxStart(cmd,'GRIP_STRETCH',false);cmd.req=null;step(undefined)}
 function gripOpts(e,i){
   const st=l=>[l||'Stretch',()=>startGrip(e,i,gripCmd)],vx=(min,noun)=>[st('Stretch '+noun),['Add '+noun,()=>startGrip(e,i,gripAddV)],...(e.pts.length>min?[['Remove '+noun,()=>{save();e.pts.splice(i,1);changed();log(noun+' removed')}]]:[])];
   switch(e.t){
@@ -1975,6 +2038,7 @@ function renderDyn(){
 /* ---------- keyboard (AutoCAD-style) ---------- */
 const ci=$('#ci');
 const FKEYS={F1:()=>showKeys(),F2:()=>toggleHist(),F3:()=>tog('osnap'),F7:()=>tog('grid'),F8:()=>tog('ortho'),F9:()=>tog('snap'),F10:()=>tog('polar'),F11:()=>tog('otrack'),F12:()=>tog('dyn')};
+document.addEventListener('keydown',ev=>{if(LDLG&&LDLG.el&&!(ev.target.closest&&ev.target.closest('.dclov'))){if(ev.key==='Enter'||ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();const f=LDLG.el.querySelector(ev.key==='Enter'?'[data-def]':'[data-can]');if(f)dclAct(f.dataset.key||'',f,1);else if(ev.key==='Escape')dclClose(0)}return}const r=cmd&&cmd.req;if(!r||r.k!=='gr'||ev.ctrlKey||ev.metaKey||ev.altKey||ev.key==='Escape')return;if(ev.target.closest&&ev.target.closest('.dclov'))return;const c=ev.key==='Enter'?13:ev.key===' '?32:ev.key==='Backspace'?8:ev.key==='Tab'?9:ev.key.length===1?ev.key.charCodeAt(0):null;if(c==null)return;ev.preventDefault();ev.stopImmediatePropagation();step([2n,BigInt(c)])},true);
 document.addEventListener('keydown',ev=>{
   const tgt=ev.target,inOther=(tgt.tagName==='INPUT'||tgt.tagName==='TEXTAREA'||tgt.tagName==='SELECT')&&tgt!==ci;
   if(!$('#modal').hidden){if(ev.key==='Escape'){ev.preventDefault();modalCancel()}else if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();$('#mok').click()}return}
@@ -2088,7 +2152,7 @@ function fields(e){
     case'attdef':return[n('Tag',e.tag,v=>{const s=v.trim().toUpperCase().replace(/\s+/g,'_');if(s)e.tag=s},'s'),n('Prompt',e.prompt||'',v=>e.prompt=v,'s'),n('Default',e.def||'',v=>e.def=v,'s'),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot||0),v=>e.rot=rad(v)),n('Invisible',e.inv?'Yes':'No',v=>{if(v==='Yes')e.inv=true;else delete e.inv},['Yes','No']),n('Constant',e.con?'Yes':'No',v=>{if(v==='Yes')e.con=true;else delete e.con},['Yes','No'])];
     case'insert':return[...attDefs(e.name).filter(a=>!a.con).map(a=>n(a.prompt||a.tag,(e.att&&e.att[a.tag]!=null?e.att[a.tag]:a.def)||'',v=>{e.att=e.att||{};e.att[a.tag]=v},'s')),ro('Block',e.name),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v),n('Scale',e.sx??1,v=>{if(v>0){const s=Math.sign(e.sy??1)||1;e.sx=v;e.sy=v*s}}),n('Rotation °',deg(e.rot||0),v=>e.rot=rad(v)),ro('Objects',(S.blocks[e.name]||{ents:[]}).ents.length)];
     case'vport':{const R=vpRect(e);vpInit(e);const names=SCALES.map(s=>s[0]),cur=fmtScale(e.vs);return[n('Standard scale',cur,v=>{const s=SCALES.find(x=>x[0]===v);if(s)e.vs=s[1]},names.includes(cur)?names:[cur,...names]),n('Custom scale',e.vs,v=>{if(v>0)e.vs=v}),n('Display locked',e.lock?'Yes':'No',v=>e.lock=v==='Yes',['Yes','No']),n('View center X',e.cm.x,v=>e.cm.x=v),n('View center Y',e.cm.y,v=>e.cm.y=v),n('Width',R.x1-R.x0,v=>{if(v>0)e.p1=P(R.x0+v,R.y1)}),n('Height',R.y1-R.y0,v=>{if(v>0)e.p1=P(R.x1,R.y0+v)}),ro('Frozen layers',(e.frz||[]).join(', ')||'none')]}
-    case'dim':return[ro('Type',{h:'Linear horizontal',v:'Linear vertical',al:'Aligned',r:'Radius',d:'Diameter',ang:'Angular',ord:e.ax==='y'?'Ordinate (Y datum)':'Ordinate (X datum)',arc:'Arc length',jog:'Jogged radius'}[e.mode]),annoF(e),n('Dimension break',e.brk?'Yes':'No',v=>{if(v==='Yes')e.brk=true;else delete e.brk},['Yes','No']),n('Dim style',e.ds||'Standard',v=>{e.ds=v;delete e.h},Object.keys(S.dstyles)),ro('Measurement',dimGeom(e).text.s),n('Text override',e.txt||'',v=>{if(v.trim())e.txt=v;else delete e.txt},'s'),n('Text height',e.h||dsty(e).h,v=>{if(v>0)e.h=v})];
+    case'dim':return[ro('Type',{h:'Linear horizontal',rot:'Linear rotated',v:'Linear vertical',al:'Aligned',r:'Radius',d:'Diameter',ang:'Angular',ord:e.ax==='y'?'Ordinate (Y datum)':'Ordinate (X datum)',arc:'Arc length',jog:'Jogged radius'}[e.mode]),annoF(e),n('Dimension break',e.brk?'Yes':'No',v=>{if(v==='Yes')e.brk=true;else delete e.brk},['Yes','No']),n('Dim style',e.ds||'Standard',v=>{e.ds=v;delete e.h},Object.keys(S.dstyles)),ro('Measurement',dimGeom(e).text.s),n('Text override',e.txt||'',v=>{if(v.trim())e.txt=v;else delete e.txt},'s'),n('Text height',e.h||dsty(e).h,v=>{if(v>0)e.h=v})];
   }
   return[];
 }
@@ -2636,24 +2700,25 @@ function dxfMLeader(g){let dep='',txt='',th=0,asz=0,cur=null,last=null,dlen=0,sh
   return{sh,h,dlen,asz,ents:lines.map((l,i)=>({pts:[...l.pts,...(l.last&&dist(l.last,l.pts[l.pts.length-1])>1e-9?[l.last]:[])],s:i===0?s:'',h}))}}
 function dxfMLStyle(r,nm){const g=(c,d)=>{const f=r.g.find(x=>x[0]===c);return f?f[1]:d},n=(c,d=0)=>{const v=parseFloat(g(c,''));return isFinite(v)?v:d},H=n(45,2.5)||2.5,tp=n(173,1);
   return{arrow:'closed',asz:(n(44,H)||H)/H,h:0,land:Math.abs(n(43,H))/H,ts:'Standard',type:tp===0?'none':tp===2?'spline':'straight',lcol:'',tcol:'',landon:g(291,'1')!=='0'&&g(290,'1')!=='0',lgap:n(42,H*.4)/H,attach:'mid',tframe:g(292,'0')==='1',maxp:n(90,2)||2,_name:nm}}
-function dxfLayers(o,r){o.pdmode=r.pdmode||0;if(r.lstyles&&Object.keys(r.lstyles).length){o.lstyles={...(o.lstyles||{})};for(const[n,y]of Object.entries(r.lstyles))o.lstyles[/^standard$/i.test(n)?'Standard':n]=y}if(r.tstyles&&Object.keys(r.tstyles).length){o.tstyles={...(o.tstyles||{})};for(const[n,y]of Object.entries(r.tstyles))o.tstyles[/^standard$/i.test(n)?'Standard':n]=y}Object.entries(r.layers).forEach(([n,L])=>{if(n==='0')Object.assign(o.layers[0],{color:L.color,on:L.on,lt:L.lt});else o.layers.push({name:n,color:L.color,on:L.on,lock:false,lt:L.lt,lw:L.lw})})}
+function dxfLayers(o,r){o.pdmode=r.pdmode||0;if(r.dstyles&&Object.keys(r.dstyles).length){o.dstyles={...(o.dstyles||{})};for(const[n,y]of Object.entries(r.dstyles))o.dstyles[n]=y}if(r.lstyles&&Object.keys(r.lstyles).length){o.lstyles={...(o.lstyles||{})};for(const[n,y]of Object.entries(r.lstyles))o.lstyles[/^standard$/i.test(n)?'Standard':n]=y}if(r.tstyles&&Object.keys(r.tstyles).length){o.tstyles={...(o.tstyles||{})};for(const[n,y]of Object.entries(r.tstyles))o.tstyles[/^standard$/i.test(n)?'Standard':n]=y}Object.entries(r.layers).forEach(([n,L])=>{if(n==='0')Object.assign(o.layers[0],{color:L.color,on:L.on,lt:L.lt});else o.layers.push({name:n,color:L.color,on:L.on,lock:false,lt:L.lt,lw:L.lw})})}
 function fromDXF(txt){
   const Ls=txt.split(/\r?\n/),recs=[];let cur=null;
   for(let i=0;i+1<Ls.length;i+=2){const c=parseInt(Ls[i].trim(),10),v=Ls[i+1].replace(/^\s+|\s+$/g,'').replace(/\\U\+([0-9A-Fa-f]{4})/g,(m,h)=>String.fromCharCode(parseInt(h,16)));if(c===0){cur={type:v.trim(),g:[]};recs.push(cur)}else if(cur)cur.g.push([c,v])}
-  const layers={},ents=[],blocks={},skipped={},tstyles={},dnames={},mlsr={},mlE=[];let pdmode=0;let sec=null,poly=null,blk=null,lastIns=null;
+  const layers={},ents=[],blocks={},skipped={},tstyles={},dnames={},mlsr={},mlE=[],sth={},brh={},dsr={},dimE=[],psE=[],psB={},lays=[];let pdmode=0;let sec=null,poly=null,blk=null,lastIns=null;
   const addLayer=n=>{if(!(n in layers))layers[n]={color:'#ffffff',on:true,lt:'cont',lw:.25}};
   for(const r of recs){
     const get=(c,d)=>{const f=r.g.find(x=>x[0]===c);return f?f[1]:d},num=(c,d=0)=>{const v=parseFloat(get(c,''));return isFinite(v)?v:d},all=c=>r.g.filter(x=>x[0]===c).map(x=>+x[1]);
     if(r.type==='SECTION'){sec=get(2);if(sec==='HEADER'){const i=r.g.findIndex(x=>x[0]===9&&x[1]==='$PDMODE');if(i>=0&&r.g[i+1])pdmode=parseInt(r.g[i+1][1],10)||0}continue}
-    if(r.type==='STYLE'&&sec==='TABLES'){const n=get(2,'');if(n&&!(num(70)&1)){const i=r.g.findIndex(x=>x[0]===1001&&/^ACAD$/i.test(x[1])),fx=i>=0?r.g.slice(i+1).find(x=>x[0]===1000):null,fl=i>=0?r.g.slice(i+1).find(x=>x[0]===1071):null,y=dxfFont(get(3,''),fx?fx[1]:'',num(41,1),num(50),num(71),num(40));if(fl){const v=+fl[1];if(v&0x2000000)y.fs=v&0x1000000?'bi':'b';else if(v&0x1000000)y.fs='i'}tstyles[n]=y}continue}
+    if(sec==='TABLES'){if(r.type==='STYLE')sth[get(5,'')]=get(2,'');else if(r.type==='BLOCK_RECORD')brh[get(5,'')]=get(2,'');else if(r.type==='DIMSTYLE'){const n=get(2,'');if(n)dsr[n]=r;continue}}
+    if(r.type==='STYLE'&&sec==='TABLES'){const n=get(2,'');if(n&&!(num(70)&1)){const i=r.g.findIndex(x=>x[0]===1001&&/^ACAD$/i.test(x[1])),fx=i>=0?r.g.slice(i+1).find(x=>x[0]===1000):null,fl=i>=0?r.g.slice(i+1).find(x=>x[0]===1071):null,y=dxfFont(get(3,''),fx?fx[1]:'',num(41,1),num(50),num(71),num(40));if(fl){const v=+fl[1];if(v&0x2000000)y.fs=v&0x1000000?'bi':'b';else if(v&0x1000000)y.fs='i'}if(num(70)&4)y.vt=true;tstyles[n]=y}continue}
     if(r.type==='LAYER'&&sec==='TABLES'){const ci=parseInt(get(62,'7'),10)||7,tc=get(420),lw=num(370,-3);layers[get(2,'0')]={color:tc!=null?'#'+(+tc&0xffffff).toString(16).padStart(6,'0'):aciHex(ci),on:ci>0&&!(num(70)&1),lt:dxfLt(get(6))||'cont',lw:lw>0?lw/100:.25};continue}
     if(sec==='BLOCKS'&&r.type==='BLOCK'){blk={name:get(2,''),base:P(num(10),num(20)),ents:[]};continue}
-    if(sec==='BLOCKS'&&r.type==='ENDBLK'){if(blk&&blk.name&&!/^\*(Model|Paper)_Space/i.test(blk.name))blocks[blk.name]={base:blk.base,ents:blk.ents};blk=null;continue}
-    if(sec==='OBJECTS'){if(r.type==='DICTIONARY'){let k=null;for(const[c,v]of r.g){if(c===3)k=v;else if((c===350||c===360)&&k){dnames[v]=k;k=null}}}else if(r.type==='MLEADERSTYLE')mlsr[get(5,'')]=r;continue}
+    if(sec==='BLOCKS'&&r.type==='ENDBLK'){if(blk&&/^\*Paper_Space/i.test(blk.name))psB[blk.name.toUpperCase()]=blk.ents;if(blk&&blk.name&&!/^\*(Model|Paper)_Space/i.test(blk.name))blocks[blk.name]={base:blk.base,ents:blk.ents};blk=null;continue}
+    if(sec==='OBJECTS'){if(r.type==='DICTIONARY'){let k=null;for(const[c,v]of r.g){if(c===3)k=v;else if((c===350||c===360)&&k){dnames[v]=k;k=null}}}else if(r.type==='MLEADERSTYLE')mlsr[get(5,'')]=r;else if(r.type==='LAYOUT')lays.push(r);continue}
     if(sec!=='ENTITIES'&&!(sec==='BLOCKS'&&blk))continue;
-    if(!blk&&get(67)==='1'&&r.type!=='VERTEX'&&r.type!=='SEQEND')continue; // paper-space objects
+    const isPS=!blk&&get(67)==='1'; // paper-space objects go to the layouts
     if(get(60)==='1')continue; // invisible
-    const tgt=blk?blk.ents:ents,layer=get(8,'0'),ci=parseInt(get(62,''),10),tc=get(420),lt=get(6),lw=num(370,-3),
+    const tgt=blk?blk.ents:isPS?psE:ents,layer=get(8,'0'),ci=parseInt(get(62,''),10),tc=get(420),lt=get(6),lw=num(370,-3),
       base={layer,...(tc!=null?{color:'#'+(+tc&0xffffff).toString(16).padStart(6,'0')}:ci>0&&ci<256&&ci!==7?{color:aciHex(ci)}:{}),...(lt&&!/^BY(LAYER|BLOCK)$/i.test(lt)&&dxfLt(lt)?{lt:dxfLt(lt)}:{}),...(lw>0?{lw:lw/100}:{})};
     addLayer(layer);
     switch(r.type){
@@ -2683,9 +2748,11 @@ function fromDXF(txt){
         tgt.push({t:'hatch',loops,pat:solid||name==='SOLID'?'SOLID':name||'ANSI31',sc:num(41,1)||1,ang:rad(num(52)),...base});break}
       case'INSERT':{const nm=get(2,''),cols=clamp(Math.round(num(70,1))||1,1,200),rows=clamp(Math.round(num(71,1))||1,1,200),cs=num(44),rs=num(45),rot=rad(num(50)),p0=P(num(10),num(20));
         for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const off=P(i*cs,j*rs),p=add(p0,P(off.x*Math.cos(rot)-off.y*Math.sin(rot),off.x*Math.sin(rot)+off.y*Math.cos(rot)));tgt.push({t:'insert',name:nm,p,sx:num(41,1),sy:num(42,1),rot,...base})}break}
-      case'DIMENSION':case'ARC_DIMENSION':case'LARGE_RADIAL_DIMENSION':{const n=get(2,'');if(n)tgt.push({t:'insert',name:n,p:P(0,0),sx:1,sy:1,rot:0,...base});break}
+      case'DIMENSION':{const n=get(2,''),d=dxfDim(get,num);if(d){const o={t:'dim',...d,ds:get(3,'Standard'),...base};if(n)o.blk=n;const ov=dxfDimOv(r.g);if(ov.size)o._ov=ov;dimE.push(o);tgt.push(o);break}if(n)tgt.push({t:'insert',name:n,p:P(0,0),sx:1,sy:1,rot:0,...base});break}
+      case'VIEWPORT':{if(num(69)===1||!(isPS||blk))break;const c=P(num(10),num(20)),w=num(40),h=num(41),vh=num(45,0);if(w>0&&h>0)tgt.push({t:'vport',p0:P(c.x-w/2,c.y-h/2),p1:P(c.x+w/2,c.y+h/2),cm:P(num(12),num(22)),vs:vh>0?h/vh:null,lock:!!(num(90)&16384),frz:[],...base});break}
+      case'ARC_DIMENSION':case'LARGE_RADIAL_DIMENSION':{const n=get(2,'');if(n)tgt.push({t:'insert',name:n,p:P(0,0),sx:1,sy:1,rot:0,...base});break}
       case'ACAD_TABLE':{const n=get(2,'');if(n)tgt.push({t:'insert',name:n,p:P(num(10),num(20)),sx:1,sy:1,rot:0,...base});break}
-      case'VIEWPORT':case'ENDSEC':case'EOF':break;
+      case'ENDSEC':case'EOF':break;
       default:skipped[r.type]=(skipped[r.type]||0)+1;
     }
   }
@@ -2694,7 +2761,15 @@ function fromDXF(txt){
   const lstyles={};for(const[h,r]of Object.entries(mlsr)){const nm=dnames[h]||('Leader style '+h);lstyles[nm]=dxfMLStyle(r,nm)}
   for(const o of mlE){const L=o._ml;delete o._ml;const nm=dnames[L.sh];let y=nm&&lstyles[nm];if(!y){const k='Imported leader '+(+(L.dlen/L.h).toFixed(2))+'/'+(+((L.asz||L.h)/L.h).toFixed(2));y=lstyles[k]=lstyles[k]||{...LSDEF,land:Math.abs(L.dlen)/L.h,asz:(L.asz||L.h)/L.h,landon:Math.abs(L.dlen)>0,_name:k}}o.ls=y._name}
   for(const y of Object.values(lstyles))delete y._name;
-  return{ents:ents.filter(ok),layers,blocks,skipped,tstyles,lstyles,pdmode};
+  const layouts=[];for(const r of lays){const g=(c,d)=>{const x=r.g.find(y=>y[0]===c);return x?x[1]:d},n=(c,d=0)=>{const v=parseFloat(g(c,''));return isFinite(v)?v:d},nm=g(1,'');if(!nm||/^model$/i.test(nm))continue;
+    const h330=r.g.filter(x=>x[0]===330).map(x=>x[1]),bn=(h330.map(h=>brh[h]).filter(x=>x&&/^\*Paper_Space/i.test(x)).pop()||'').toUpperCase();
+    let L=bn==='*PAPER_SPACE'&&psE.length?psE:psB[bn]||[];const k=n(72,1)===0?25.4:1;let w=n(44,0)/k,h=n(45,0)/k;if(n(73,0)&1)[w,h]=[h,w];
+    const ox=(n(40)+n(46))/k,oy=(n(41)+n(47))/k;if(!(w>0&&h>0)){w=420;h=297}
+    layouts.push({name:nm,tab:n(71,layouts.length+1),w,h,ox,oy,ents:L})}
+  layouts.sort((a,b)=>a.tab-b.tab);
+  const dstyles={},dsN=n=>/^standard$/i.test(n)?'Standard':n;for(const[n,r]of Object.entries(dsr))dstyles[dsN(n)]=dxfDimStyle(r,null,sth,brh);
+  for(const o of dimE){o.ds=dsN(o.ds);if(!dstyles[o.ds])o.ds='Standard';if(o._ov){const r=dsr[Object.keys(dsr).find(k=>dsN(k)===o.ds)];if(r){const y=dxfDimStyle(r,o._ov,sth,brh),b=dstyles[o.ds],dv={};for(const k in y)if(JSON.stringify(y[k])!==JSON.stringify(b[k]))dv[k]=y[k];if(Object.keys(dv).length)o.dov=dv}delete o._ov}if(o.blk&&!blocks[o.blk])delete o.blk;if(o.blk)o._bs=dimSig(o)}
+  layouts.forEach(l=>l.ents=l.ents.filter(ok));return{ents:ents.filter(ok),layers,blocks,skipped,tstyles,lstyles,dstyles,pdmode,layouts};
 }
 /* Boundary loops of a DXF HATCH, as point lists. */
 function dxfHatchLoops(g){
@@ -2947,7 +3022,7 @@ $('#fopen').onchange=async ev=>{const files=[...ev.target.files];ev.target.value
 async function openFiles(files,hs=[]){
   const lsps=files.filter(f=>/\.lsp$/i.test(f.name));if(lsps.length)loadLispFiles(lsps);
   for(const f of files.filter(f=>!/\.lsp$/i.test(f.name))){try{const isDwg=/\.dwg$/i.test(f.name),txt=isDwg?await dwgToDxf(f):await f.text();
-    if(isDwg||/\.dxf$/i.test(f.name)){const r=fromDXF(txt),o=blank();o.name=f.name.replace(/\.(dxf|dwg)$/i,'');dxfLayers(o,r);o.blocks=r.blocks;openAsDoc(o);r.ents.forEach(addE);const sk=Object.entries(r.skipped||{});log(`Opened ${f.name}: ${r.ents.length} objects, ${Object.keys(r.blocks).length} blocks`+(sk.length?`. Not shown: ${sk.map(([k,v])=>v+' '+k).join(', ')}`:''))}
+    if(isDwg||/\.dxf$/i.test(f.name)){const r=fromDXF(txt),o=blank();o.name=f.name.replace(/\.(dxf|dwg)$/i,'');dxfLayers(o,r);o.blocks=r.blocks;openAsDoc(o);r.ents.forEach(addE);if(r.layouts&&r.layouts.length)S.layouts=r.layouts.map(l=>{const L={name:l.name,paper:'Custom',pw:l.w,ph:l.h,land:l.w>=l.h,ents:[],view:null};l.ents.forEach(e=>addTo(L.ents,l.ox||l.oy?xform(e,trM(P(l.ox,l.oy))):e));return L});renderTabs();const sk=Object.entries(r.skipped||{});log(`Opened ${f.name}: ${r.ents.length} objects, ${Object.keys(r.blocks).length} blocks`+(sk.length?`. Not shown: ${sk.map(([k,v])=>v+' '+k).join(', ')}`:''))}
     else{const d=JSON.parse(txt);if(!(d.ents||d.model)||!d.layers)throw new Error('Not a Draftline drawing');openAsDoc(Object.assign(blank(),d));log(`Opened ${f.name}`)}
     {const h=hs[files.indexOf(f)];FH=h&&!isDwg?h:null;if(isDwg)log('DWG opened. Save As or Export DWG writes a new DWG 2000 file; the original is not overwritten.');lockCheck();stashDoc()}
     S.mview={cx:0,cy:0,s:3};bindView();changed();zoomExt()}catch(err){log(`Could not open ${f.name}: ${err.message}`)}}}
@@ -2996,7 +3071,7 @@ function stBody(){const K=SK[stTab],C=S[K.c];if(!C[stSel])stSel=S[K.cur];const s
   const V=k=>s[k]??({text:TSDEF,leader:LSDEF,dims:DSDEF}[stTab])[k],ycol=k=>{const v=s[k]||'';return`<button type="button" class="dd" data-ycol="${k}" style="max-width:280px">${v?swH(v):'<span class="sw sw-var"></span>'}<span class="ddl">${v?esc(colName(v)):'ByBlock (object colour)'}</span></button>`},
     sub=T=>{const cur=T[stSub[stTab]]?stSub[stTab]:Object.keys(T)[0];stSub[stTab]=cur;return[cur,`<div class="otabs stsub">${Object.entries(T).map(([k,l])=>`<button type="button" class="otab ${k===cur?'on':''}" data-st="${k}">${l}</button>`).join('')}</div>`]},
     fills=[['','None'],['bg','Background'],...[1,2,3,4,5,6,7].map(i=>[ACI[i],ACIN[i]])];
-  const F={text:()=>'<h4 class="sth">Font</h4>'+(s.ff||s.file?oRow('Font in the drawing',`<span>${esc(s.ff||'')}${s.file?' ('+esc(s.file)+')':''}</span>`,s.ff?'Shown with this font when it is installed on this computer. Pick another font below to replace it.':'SHX fonts are shown with a similar font.'):'')+oRow('Font',oSel('y','font',V('font'),Object.entries(FONTN)))+oRow('Font style',oSel('y','fs',V('fs'),[['n','Regular'],['b','Bold'],['i','Italic'],['bi','Bold italic']]))+'<h4 class="sth">Size</h4>'+oRow('Annotative',oChk('y','anno',V('anno')),'Text of this style follows the annotation scale of the viewport or the model.')+oRow(V('anno')?'Paper text height':'Height',oNum('y','h',V('h'),0,1e5),'0 asks for a height each time.')+'<h4 class="sth">Effects</h4>'+oRow('Width factor',oNum('y','wf',V('wf'),.1,5,.05))+oRow('Oblique angle (°)',oNum('y','obl',V('obl'),-60,60,1))+oRow('Upside down',oChk('y','ud',V('ud')))+oRow('Backwards',oChk('y','bk',V('bk'))),
+  const F={text:()=>'<h4 class="sth">Font</h4>'+(s.ff||s.file?oRow('Font in the drawing',`<span>${esc(s.ff||'')}${s.file?' ('+esc(s.file)+')':''}</span>`,s.ff?'Shown with this font when it is installed on this computer. Pick another font below to replace it.':'SHX fonts are shown with a similar font.'):'')+oRow('Font',oSel('y','font',V('font'),Object.entries(FONTN)))+oRow('Font style',oSel('y','fs',V('fs'),[['n','Regular'],['b','Bold'],['i','Italic'],['bi','Bold italic']]))+'<h4 class="sth">Size</h4>'+oRow('Annotative',oChk('y','anno',V('anno')),'Text of this style follows the annotation scale of the viewport or the model.')+oRow(V('anno')?'Paper text height':'Height',oNum('y','h',V('h'),0,1e5),'0 asks for a height each time.')+'<h4 class="sth">Effects</h4>'+oRow('Width factor',oNum('y','wf',V('wf'),.1,5,.05))+oRow('Oblique angle (°)',oNum('y','obl',V('obl'),-60,60,1))+oRow('Upside down',oChk('y','ud',V('ud')))+oRow('Backwards',oChk('y','bk',V('bk')))+oRow('Vertical',oChk('y','vt',V('vt')),'Characters are stacked one under the other.'),
     leader:()=>{const[t,nav]=sub({fmt:'Leader format',str:'Leader structure',con:'Content'});return nav+({
       fmt:()=>'<h4 class="sth">General</h4>'+oRow('Type',oSel('y','type',V('type'),[['straight','Straight'],['spline','Spline'],['none','None']]))+oRow('Colour',ycol('lcol'))+oRow('Linetype',oSel('y','llt',V('llt'),LTO))+oRow('Lineweight',oSel('y','llw',V('llw'),LWO))+'<h4 class="sth">Arrowhead</h4>'+oRow('Symbol',arrSel('arrow',V('arrow')))+oRow('Size (× text)',oNum('y','asz',V('asz'),.1,5,.1)),
       str:()=>'<h4 class="sth">Constraints</h4>'+oRow('Maximum leader points',oNum('y','maxp',V('maxp'),2,99,1))+oRow('First segment angle',oSel('y','a1',V('a1'),[[0,'Any angle'],[15,'15°'],[30,'30°'],[45,'45°'],[60,'60°'],[90,'90°']],1))+oRow('Second segment angle',oSel('y','a2',V('a2'),[[0,'Any angle'],[15,'15°'],[30,'30°'],[45,'45°'],[60,'60°'],[90,'90°']],1))+'<h4 class="sth">Landing settings</h4>'+oRow('Automatically include landing',oChk('y','landon',V('landon')))+oRow('Landing distance (× text)',oNum('y','land',V('land'),0,20,.1))+'<h4 class="sth">Scale</h4>'+oRow('Annotative',oChk('y','anno',V('anno')),'Leaders of this style follow the annotation scale.')+oRow('Specify scale',oNum('y','lsc',V('lsc'),.0001,1e5),'Multiplies text height, arrowhead, landing and gaps.'),
@@ -3008,7 +3083,7 @@ function stBody(){const K=SK[stTab],C=S[K.c];if(!C[stSel])stSel=S[K.cur];const s
       fit:()=>'<h4 class="sth">Fit options</h4><p class="muted" style="margin:0 0 6px">If there is not enough room for both the text and the arrows between the extension lines, move out:</p>'+oRow('Move outside first',oSel('y','fit',V('fit'),[['best','Either text or arrows (best fit)'],['arrows','Arrows'],['text','Text'],['both','Both text and arrows'],['always','Always keep text between ext lines']]))+oRow('Suppress arrows if they do not fit',oChk('y','soxd',V('soxd')))+'<h4 class="sth">Text placement</h4><p class="muted" style="margin:0 0 6px">When the text is not in the default position, place it:</p>'+oRow('Place text',oSel('y','tmove',V('tmove'),[['beside','Beside the dimension line'],['leader','Over the dimension line, with leader'],['over','Over the dimension line, without leader']]))+'<h4 class="sth">Scale for dimension features</h4>'+oRow('Annotative',oChk('y','anno',V('anno')),'Dimensions of this style follow the annotation scale.')+oRow('Use overall scale of',oNum('y','dsc',V('dsc'),.0001,1e5),'Multiplies text height, arrows, gaps and offsets.')+'<h4 class="sth">Fine tuning</h4>'+oRow('Always keep text between ext lines',oChk('y','tix',V('tix')))+oRow('Draw dim line between ext lines',oChk('y','tofl',V('tofl'))),
       pu:()=>oRow('Unit format',oSel('y','uf',V('uf'),[['dec','Decimal'],['eng','Engineering'],['arch','Architectural'],['frac','Fractional'],['sci','Scientific']]))+oRow('Precision',oSel('y','prec',V('prec'),precs(6),1),'Architectural and fractional: 0 = whole, 1 = 1/2, 2 = 1/4 … 6 = 1/64.')+oRow('Decimal separator',oSel('y','dsep',V('dsep'),[['.','Period ( . )'],[',','Comma ( , )'],[' ','Space']]))+oRow('Round off',oNum('y','rnd',V('rnd'),0,1e5))+oRow('Prefix',oTxt('y','pre',V('pre')))+oRow('Suffix',oTxt('y','suf',V('suf'),' mm'))+oRow('Measurement scale',oNum('y','lf',V('lf'),.000001,1e6))+oRow('Suppress leading zeros',oChk('y','zl',V('zl')))+oRow('Suppress trailing zeros',oChk('y','zt',V('zt')))+'<h4 class="sth">Angular dimensions</h4>'+oRow('Units format',oSel('y','afmt',V('afmt'),[['deg','Decimal degrees'],['dms','Degrees minutes seconds'],['rad','Radians']]))+oRow('Precision',oSel('y','aprec',V('aprec'),precs(4),1))+oRow('Suppress leading zeros',oChk('y','azl',V('azl')))+oRow('Suppress trailing zeros',oChk('y','azt',V('azt'))),
       alt:()=>oRow('Display alternate units',oChk('y','alt',V('alt')))+oRow('Unit format',oSel('y','altuf',V('altuf'),[['dec','Decimal'],['eng','Engineering'],['arch','Architectural'],['frac','Fractional'],['sci','Scientific']]))+oRow('Multiplier',oNum('y','altf',V('altf'),.000001,1e6),'0.0393701 turns mm into inches.')+oRow('Precision',oSel('y','altp',V('altp'),precs(6),1))+oRow('Round distances to',oNum('y','altrnd',V('altrnd'),0,1e5))+oRow('Prefix',oTxt('y','altpre',V('altpre')))+oRow('Suffix',oTxt('y','altsuf',V('altsuf'),' in'))+oRow('Suppress leading zeros',oChk('y','altzl',V('altzl')))+oRow('Suppress trailing zeros',oChk('y','altzt',V('altzt')))+oRow('Placement',oSel('y','altpos',V('altpos'),[['after','After primary value'],['below','Below primary value']])),
-      tol:()=>oRow('Method',oSel('y','tol',V('tol'),[['none','None'],['sym','Symmetrical'],['dev','Deviation'],['lim','Limits'],['basic','Basic']]))+oRow('Precision',oSel('y','tolp',V('tolp'),precs(6),1))+oRow('Upper value',oNum('y','tp',V('tp'),0,1e5))+oRow('Lower value',oNum('y','tm',V('tm'),0,1e5))})[t]()}};
+      tol:()=>oRow('Method',oSel('y','tol',V('tol'),[['none','None'],['sym','Symmetrical'],['dev','Deviation'],['lim','Limits'],['basic','Basic']]))+oRow('Precision',oSel('y','tolp',V('tolp'),precs(6),1))+oRow('Upper value',oNum('y','tp',V('tp'),0,1e5))+oRow('Lower value',oNum('y','tm',V('tm'),0,1e5))+oRow('Scaling for height',oNum('y','tolh',V('tolh'),.1,10,.05),'Tolerance text height = dimension text height × this.')+oRow('Vertical position',oSel('y','tolj',V('tolj'),[['bottom','Bottom'],['middle','Middle'],['top','Top']]))})[t]()}};
   return`<canvas id="stprev" width="1300" height="220"></canvas><div class="ost"><div><div class="slist">${stList()}</div><div class="sbtns"><button class="fb" data-act="new">New</button><button class="fb" data-act="cur">Set current</button><button class="fb" data-act="del">Delete</button>${stTab==='dims'?'<button class="fb" data-act="apply" title="Give every dimension this style">Apply to all</button>':''}</div></div><div class="pform wide">${oRow('Name',`<input type="text" data-ren value="${esc(stSel)}" ${stSel==='Standard'?'disabled':''}>`)}${F[stTab]()}</div></div>`}
 function stPreview(){const c=$('#stprev');if(!c)return;const e=stTab==='text'?{t:'text',p:P(0,0),h:10,s:'AaBbCc 123 Ø56',rot:0,st:stSel}:stTab==='leader'?{t:'leader',pts:[P(0,0),P(12,10)],s:'Leader note',ls:stSel}:{t:'dim',mode:'h',a:P(0,0),b:P(60,0),p:P(0,12),ds:stSel},sv={ctx,W,H,V,dpr};
   try{const b=extents([e]);ctx=c.getContext('2d');W=c.width;H=c.height;dpr=1;V={cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,s:Math.min(W/((b.x1-b.x0)*1.15+1e-6),H/((b.y1-b.y0)*1.3+1e-6))};ctx.setLineDash([]);ctx.fillStyle='#1b2027';ctx.fillRect(0,0,W,H);drawEnt(e,'#e9eef4',2,[],true)}finally{ctx=sv.ctx;W=sv.W;H=sv.H;V=sv.V;dpr=sv.dpr}}
@@ -3024,7 +3099,7 @@ function stylesDialog(tab,keep){if(cmd)cancel(true);stTab=tab||stTab;stSel=keep&
     if(a)changed();m.innerHTML=stBody();stPreview()};
   m.onchange=ev=>{const t=ev.target,C=S[SK[stTab].c];
     if(t.dataset.ren!=null){const n=t.value.trim();if(!n||n===stSel||C[n]){t.value=stSel;return}save();C[n]=C[stSel];swapRef(stSel,n);delete C[stSel];stSel=n}
-    else if(t.dataset.y){const v=readIn(t);if(v==null)return;save();C[stSel][t.dataset.y]=v;if(t.dataset.y==='font')delete C[stSel].ff;if(['font','arrow','arrow2','ctype','anno'].includes(t.dataset.y)){const sc=m.scrollTop;m.innerHTML=stBody();m.scrollTop=sc}}else return;
+    else if(t.dataset.y){const v=readIn(t);if(v==null)return;save();C[stSel][t.dataset.y]=v;if(stTab==='dims')S.ents.forEach(e=>{if(e.t==='dim'&&e.ds===stSel)delete e.blk});if(t.dataset.y==='font')delete C[stSel].ff;if(['font','arrow','arrow2','ctype','anno'].includes(t.dataset.y)){const sc=m.scrollTop;m.innerHTML=stBody();m.scrollTop=sc}}else return;
     changed();m.querySelector('.slist').innerHTML=stList();stPreview()}}
 /* drag any dialog by its title */
 {let md=null,mx=0,my=0;const h=$('#mt'),bx=document.querySelector('.mbox');
@@ -3593,7 +3668,7 @@ function fmtR(x){if(!isFinite(x))return x>0?'1.#INF':x<0?'-1.#INF':'-1.#IND';if(
 function lstr(x,q){if(x==null)return'nil';if(x===LVOID)return'';if(lint(x))return String(x);if(typeof x==='number')return fmtR(x);
   if(typeof x==='string')return q?'"'+x.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,'\\n').replace(/\t/g,'\\t')+'"':x;
   if(x instanceof LSym)return x.n;if(x instanceof LDP)return`(${lstr(x.a,q)} . ${lstr(x.d,q)})`;if(Array.isArray(x))return'('+x.map(y=>lstr(y,q)).join(' ')+')';
-  if(x instanceof LEn)return`<Entity name: ${x.id.toString(16)}>`;if(x instanceof LSS)return`<Selection set: ${x.n.toString(16)}>`;if(x.lam)return`#<USUBR @${x.name||'lambda'}>`;if(typeof x==='function')return`#<SUBR @${x.ln||''}>`;if(x.cerr!=null)return`#<%catch-all-apply-error%>`;return String(x)}
+  if(x instanceof LEn)return`<Entity name: ${x.id.toString(16)}>`;if(x instanceof LSS)return`<Selection set: ${x.n.toString(16)}>`;if(x.lam)return`#<USUBR @${x.name||'lambda'}>`;if(typeof x==='function')return`#<SUBR @${x.ln||''}>`;if(x.cerr!=null)return`#<%catch-all-apply-error%>`;if(x instanceof LVO)return`#<VLA-OBJECT ${x.k==="ent"?vObjName(x.e):x.k}>`;if(x instanceof LSA)return`#<safearray...>`;if(x instanceof LVar)return`#<variant ${x.t} ${lstr(x.v,q)}>`;if(x instanceof LRx)return`#<VLR-${x.type}-Reactor>`;if(x instanceof LFH)return`#<file "${x.name}">`;return String(x)}
 /* reader */
 function lread(src){let i=0;const n=src.length;
   const ws=()=>{for(;;){while(i<n&&/\s/.test(src[i]))i++;if(src[i]!==';')return;if(src[i+1]==='|'){const j=src.indexOf('|;',i+2);i=j<0?n:j+2}else while(i<n&&src[i]!=='\n')i++}};
@@ -3611,21 +3686,22 @@ function lread(src){let i=0;const n=src.length;
 const LSF={};
 function* lev(x){
   if(++LSTEPS>4e6)throw new LErr('too many steps (endless loop?)');
-  if(x instanceof LSym)return x===LT?LT:LV.has(x)?LV.get(x):null;
+  if(x instanceof LSym)return x===LT?LT:LV.has(x)?LV.get(x):x.n[0]===':'?x:null;
   if(!Array.isArray(x))return x;
   const h=x[0];if(h instanceof LSym&&LSF[h.n])return yield* LSF[h.n](x);
-  const f=h instanceof LSym?LV.get(h):Array.isArray(h)?yield* lev(h):h;
+  const f=h instanceof LSym?(LV.get(h)??lvla(h)):Array.isArray(h)?yield* lev(h):h;
   if(f==null)throw new LErr('no function definition: '+lstr(h));
   const a=[];for(let k=1;k<x.length;k++)a.push(yield* lev(x[k]));
   return yield* lcall(f,a)}
 function lmklam(ps,body,name){const all=ps||[],k=all.findIndex(s=>s instanceof LSym&&s.n==='/');return{lam:1,name,ps:k<0?all:all.slice(0,k),ls:k<0?[]:all.slice(k+1),body:body||[]}}
+let LCATCH=0;
 function* lcall(f,a){
-  if(f instanceof LSym)f=LV.get(f);
+  if(f instanceof LSym)f=LV.get(f)??lvla(f);
   if(Array.isArray(f)&&f[0]===lsym('LAMBDA'))f=lmklam(f[1],f.slice(2));
   if(f&&f.lam){const sv=[...f.ps,...f.ls].map(s=>[s,LV.has(s),LV.get(s)]);
     if(a.length>f.ps.length)throw new LErr('too many arguments');if(a.length<f.ps.length)throw new LErr('too few arguments');
     f.ls.forEach(s=>LV.delete(s));f.ps.forEach((s,i)=>LV.set(s,a[i]));
-    try{let r=null;for(const b of f.body)r=yield* lev(b);return r}catch(e){if(!(e instanceof LErr)){console.error(e);e=new LErr('error: '+e.message)}if(!e.handled){e.handled=true;lflush();if(LACT){try{LACT.g.return()}catch(x){}LACT=null}yield* lhandle(e)}throw e}finally{for(const[s,h,v]of sv)h?LV.set(s,v):LV.delete(s)}}
+    try{let r=null;for(const b of f.body)r=yield* lev(b);return r}catch(e){if(!(e instanceof LErr)){console.error(e);e=new LErr('error: '+e.message)}if(!e.handled&&!LCATCH){e.handled=true;lflush();if(LACT){try{LACT.g.return()}catch(x){}LACT=null}yield* lhandle(e)}throw e}finally{for(const[s,h,v]of sv)h?LV.set(s,v):LV.delete(s)}}
   if(typeof f==='function')return Object.getPrototypeOf(f)===GENP?yield* f(...a):f(...a);
   throw new LErr('bad function: '+lstr(f,1))}
 function* lbody(b){let r=null;for(const x of b)r=yield* lev(x);return r}
@@ -3653,7 +3729,7 @@ const lcons=(a,b)=>b==null?[a]:Array.isArray(b)?[a,...b]:new LDP(a,b);
 function larith(op,a){a.forEach(x=>lN(x));if(a.every(lint)){if(op==='/'&&a.slice(1).some(x=>x===0n))throw new LErr('divide by zero');
     if(a.length===1)return op==='-'?-a[0]:a[0];return a.slice(1).reduce((r,x)=>op==='+'?r+x:op==='-'?r-x:op==='*'?r*x:r/x,a[0])}
   const v=a.map(Number);if(op==='/'&&v.slice(1).some(x=>x===0))throw new LErr('divide by zero');if(v.length===1)return op==='-'?-v[0]:v[0];return v.slice(1).reduce((r,x)=>op==='+'?r+x:op==='-'?r-x:op==='*'?r*x:r/x,v[0])}
-function lcmp(a,f){for(let i=0;i+1<a.length;i++){const x=a[i],y=a[i+1];const c=typeof x==='string'&&typeof y==='string'?(x<y?-1:x>y?1:0):lN(x)-lN(y);if(!f(c))return null}return LT}
+function lcmp(a,f){for(let i=0;i+1<a.length;i++){const x=a[i],y=a[i+1];const c=typeof x==='string'&&typeof y==='string'?(x<y?-1:x>y?1:0):lnum(x)&&lnum(y)?lN(x)-lN(y):x===y?0:(x instanceof LEn&&y instanceof LEn&&x.id===y.id)?0:x==null||y==null||typeof x==='string'||typeof y==='string'||lnum(x)||lnum(y)?1:x===y?0:1;if(!f(c))return null}return LT}
 const lwc=(s,pat)=>pat.split(/(?<!`),/).some(p=>{let neg=false;if(p.startsWith('~')){neg=true;p=p.slice(1)}let r='';for(let i=0;i<p.length;i++){const c=p[i];if(c==='`'){r+=(p[++i]||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}else if(c==='#')r+='\\d';else if(c==='@')r+='[A-Za-z]';else if(c==='.')r+='[^A-Za-z0-9]';else if(c==='*')r+='.*';else if(c==='?')r+='.';else if(c==='['){const j=p.indexOf(']',i+1);if(j<0){r+='\\[';continue}let b=p.slice(i+1,j);if(b.startsWith('~'))b='^'+b.slice(1);r+='['+b.replace(/\\/g,'\\\\')+']';i=j}else r+=c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}const m=new RegExp('^'+r+'$','i').test(s);return neg?!m:m});
 const lmsg=(m,kw)=>{let s=String(m??'').replace(/^\s+/,'').replace(/[\s:]+$/,'');if(kw)s=s.replace(/\s*\[[^\]]*\]/,'');return s};
 function lout(s){LOUT+=s}
@@ -3696,7 +3772,7 @@ function lfromList(L,e){if(!Array.isArray(L))throw new LErr('bad entity list');c
     default:throw new LErr(`changing ${ty} entities is not supported`)}
   const need={line:['a','b'],circle:['c','r'],arc:['c','r','a0','a1'],pline:['pts'],text:['p'],point:['p'],ellipse:['c','rx'],insert:['p'],xline:['p'],leader:['pts']}[t]||[];
   if(need.some(k=>e[k]==null))throw new LErr(`not enough data to make a ${ty}`);return e}
-const lent=x=>{if(!(x instanceof LEn))throw new LErr('bad argument type: lentityp '+lstr(x,1));return byId(x.id)||null};
+let lent=x=>{if(!(x instanceof LEn))throw new LErr('bad argument type: lentityp '+lstr(x,1));return byId(x.id)||null};
 function lfilter(F){if(!F)return()=>true;const G=F.map(x=>x instanceof LDP?[Number(x.a),x.d]:null).filter(Boolean);
   return e=>G.every(([c,v])=>c===0?lwc(LTYP[e.t]||'',String(v)):c===8?lwc(e.layer||'0',String(v)):c===62?Number(v)===(e.color?aciOf(e.color):256):c===2?(e.t==='insert'||e.t==='hatch')&&lwc(e.name||e.pat||'',String(v)):c===1?e.s!=null&&lwc(e.s,String(v)):true)}
 /* system variables */
@@ -3762,17 +3838,26 @@ const LCSP={
   ZOOM:(a,i)=>{const s=typeof a[i]==='string'?lres(a[i]):'';if(/^(E|EXTENTS|A|ALL)$/.test(s)){zoomExt();return i+1}if(/^(P|PREVIOUS)$/.test(s)){zoomPrev();return i+1}
     if(/^(W|WINDOW)$/.test(s)){i++}if(isPtL(a[i])&&isPtL(a[i+1])){zoomBox(normR(toP(a[i]),toP(a[i+1])));return i+2}if(/^(C|CENTER)$/.test(s)&&isPtL(a[i+1])){V.cx=Number(a[i+1][0]);V.cy=Number(a[i+1][1]);if(lnum(a[i+2])){V.s=H/Number(a[i+2]);i++}req();return i+2}return s?i+1:i}};
 ['-LAYER','LA','-LA'].forEach(k=>LCSP[k]=LCSP.LAYER);LCSP['-INSERT']=LCSP.INSERT;LCSP['-OSNAP']=LCSP.OSNAP;LCSP['-COLOR']=LCSP.COLOR;LCSP['-LINETYPE']=LCSP.LINETYPE;
+Object.assign(LCSP,{
+  TEXTTOFRONT:(a,i)=>{if(typeof a[i]==='string'&&a[i]!=='')i++;const L=S.ents,isT=e=>e.t==='text'||e.t==='dim'||e.t==='leader'||e.t==='attdef';const r=L.filter(e=>!isT(e)),t=L.filter(isT);if(t.length){save();L.splice(0,L.length,...r,...t);changed()}return i},
+  HATCHTOBACK:(a,i)=>{const L=S.ents,h=L.filter(e=>e.t==='hatch'),r=L.filter(e=>e.t!=='hatch');if(h.length){save();L.splice(0,L.length,...h,...r);changed()}return i},
+  GROUP:(a,i)=>{const o=typeof a[i]==='string'?lres(a[i]):'';if(!/^C(REATE)?$/.test(o)){while(i<a.length&&a[i]!=='')i++;return i+1}i++;i++;if(typeof a[i]==='string'&&!(a[i]instanceof LEn))i++;
+    const ids=[];for(;i<a.length;i++){const x=a[i];if(x===''||x==null){i++;break}if(x instanceof LSS)ids.push(...x.ids);else if(x instanceof LEn)ids.push(x.id);else if(Array.isArray(x)&&x[0]instanceof LEn)ids.push(x[0].id)}
+    const ok=ids.filter(id=>byId(id));if(ok.length){save();const g=S.nid++;ok.forEach(id=>byId(id).g=g);changed()}return i},
+  DIMSTYLE:(a,i)=>{const o=typeof a[i]==='string'?lres(a[i]):'';i++;if(/^R(ESTORE)?$/.test(o)){const n=String(a[i++]??'');const k=Object.keys(S.dstyles||{}).find(x=>x.toLowerCase()===n.toLowerCase());if(k){S.dstyle=k;changed()}return i}
+    if(/^S(AVE)?$/.test(o)){const n=String(a[i++]??'');if(n){S.dstyles=S.dstyles||{};S.dstyles[n]={...(S.dstyles[S.dstyle]||{})}}return i}return i}});
+['-GROUP','-DIMSTYLE'].forEach(k=>LCSP[k]=LCSP[k.slice(1)]);
 function lstep(v){try{LACT.r=LACT.g.next(v)}catch(err){LACT=null;throw new LErr(err.message)}if(LACT.r.done)LACT=null}
 function* lcommand(...a){
   if(!a.length){if(LACT){try{LACT.g.return()}catch(e){}LACT=null}return null}
   for(let i=0;;){
-    if(LACT){if(i>=a.length)return null;const x=a[i++],q=LACT.r.value;let v;if(x==='\\'){v=yield* lask(q)}else v=linput(q,x);lstep(v);continue}
+    if(LACT){if(i>=a.length)return null;const x=a[i++],q=LACT.r.value;if(typeof x==='string'&&q&&(q.k==='pt'||q.k==='pick'||q.k==='sel')&&/^(NON|NONE|END|ENDP|MID|MIDP|CEN|INT|PER|NEA|QUA|TAN|INS|NOD|APP|EXT|PAR|GCE|MTP|M2P|FRO)$/.test(lres(x)))continue;let v;if(x==='\\'){v=yield* lask(q)}else v=linput(q,x);lstep(v);continue}
     if(i>=a.length)return null;const nm=a[i++];if(nm==null||nm==='')continue;
     if(typeof nm!=='string')throw new LErr('unknown command '+lstr(nm,1));
     const raw=nm.replace(/^[_.+]+/,'').toUpperCase(),dash=raw.startsWith('-'),base=dash?raw.slice(1):raw,name=ALIAS[base]&&!LCMD.has(base)?ALIAS[base]:base;
     if(Number(LSV.CMDECHO))log('Command: '+raw);
     const sp=LCSP[raw]||LCSP[name];if(sp){i=sp(a,i);continue}
-    const f=C[name];
+    const f=dash&&C['-'+name]?C['-'+name]:C[name];
     if(f&&Object.getPrototypeOf(f)===GENP){sel.clear();const g=f();LACT={g,r:{done:false}};lstep(undefined);continue}
     immediate(name,raw)}}
 /* builtins */
@@ -3781,7 +3866,7 @@ const LB={
   REM:(a,b)=>lint(a)&&lint(b)?(b===0n?(()=>{throw new LErr('divide by zero')})():a%b):lN(a)%lN(b),'1+':a=>lint(a)?a+1n:lN(a)+1,'1-':a=>lint(a)?a-1n:lN(a)-1,
   ABS:a=>lint(a)?(a<0n?-a:a):Math.abs(lN(a)),FIX:a=>BigInt(Math.trunc(lN(a))),FLOAT:a=>lN(a),SQRT:a=>Math.sqrt(lN(a)),SIN:a=>Math.sin(lN(a)),COS:a=>Math.cos(lN(a)),
   ATAN:(a,b)=>b==null?Math.atan(lN(a)):Math.atan2(lN(a),lN(b)),EXP:a=>Math.exp(lN(a)),LOG:a=>Math.log(lN(a)),EXPT:(a,b)=>lint(a)&&lint(b)&&b>=0n?a**b:Math.pow(lN(a),lN(b)),
-  MIN:(...a)=>{a.forEach(x=>lN(x));const m=a.reduce((r,x)=>Number(x)<Number(r)?x:r);return a.every(lint)?m:Number(m)},MAX:(...a)=>{a.forEach(x=>lN(x));const m=a.reduce((r,x)=>Number(x)>Number(r)?x:r);return a.every(lint)?m:Number(m)},
+  MIN:(...a)=>{if(!a.length)return 0n;a.forEach(x=>lN(x));const m=a.reduce((r,x)=>Number(x)<Number(r)?x:r);return a.every(lint)?m:Number(m)},MAX:(...a)=>{if(!a.length)return 0n;a.forEach(x=>lN(x));const m=a.reduce((r,x)=>Number(x)>Number(r)?x:r);return a.every(lint)?m:Number(m)},
   GCD:(a,b)=>{a=lI(a);b=lI(b);while(b){[a,b]=[b,a%b]}return a<0n?-a:a},'~':a=>~lI(a),LOGAND:(...a)=>a.reduce((r,x)=>r&lI(x),-1n),LOGIOR:(...a)=>a.reduce((r,x)=>r|lI(x),0n),LSH:(a,n)=>{n=lI(n);return n>=0n?lI(a)<<n:lI(a)>>-n},
   MINUSP:a=>lB(lN(a)<0),ZEROP:a=>lB(lN(a)===0),NUMBERP:a=>lB(lnum(a)),
   '=':(...a)=>lcmp(a,c=>c===0),'/=':(...a)=>lcmp(a,c=>c!==0),'<':(...a)=>lcmp(a,c=>c<0),'>':(...a)=>lcmp(a,c=>c>0),'<=':(...a)=>lcmp(a,c=>c<=0),'>=':(...a)=>lcmp(a,c=>c>=0),
@@ -3834,7 +3919,7 @@ const LB={
   'VL-MEMBER-IF':function*(f,l){for(let i=0;i<(l||[]).length;i++)if((yield* lcall(f,[l[i]]))!=null)return LL(l.slice(i));return null},
   'VL-SORT':function*(l,f){const a=[...(l||[])];for(let i=1;i<a.length;i++){const x=a[i];let j=i-1;while(j>=0&&(yield* lcall(f,[x,a[j]]))!=null){a[j+1]=a[j];j--}a[j+1]=x}return LL(a)},
   'VL-SORT-I':function*(l,f){const a=(l||[]).map((x,i)=>[x,i]);for(let i=1;i<a.length;i++){const x=a[i];let j=i-1;while(j>=0&&(yield* lcall(f,[x[0],a[j][0]]))!=null){a[j+1]=a[j];j--}a[j+1]=x}return LL(a.map(x=>BigInt(x[1])))},
-  'VL-CATCH-ALL-APPLY':function*(f,l){try{return yield* lcall(f,l||[])}catch(e){if(!(e instanceof LErr))throw e;return{cerr:e.message}}},
+  'VL-CATCH-ALL-APPLY':function*(f,l){LCATCH++;try{return yield* lcall(f,l||[])}catch(e){if(!(e instanceof LErr))console.error(e);return{cerr:e instanceof LErr?e.message:'error: '+e.message}}finally{LCATCH--}},
   COMMAND:lcommand,'VL-CMDF':lcommand,'COMMAND-S':lcommand,
   GETPOINT:function*(...a){return yield* lget('pt',a,{dm:'Specify point',conv:v=>isPt(v)?(lastPt=v,fromP(v)):undefined})},
   GETCORNER:function*(...a){return yield* lget('pt',a,{dm:'Specify opposite corner',q:{noRubber:true,prev:b=>p=>[rect(b,p)]},conv:v=>isPt(v)?fromP(v):undefined})},
@@ -3855,13 +3940,547 @@ const LB={
 for(const k of['CAAR','CADR','CDAR','CDDR','CAAAR','CAADR','CADAR','CADDR','CDAAR','CDADR','CDDAR','CDDDR','CADDDR','CDDDDR'])LB[k]=x=>{for(const c of k.slice(1,-1).split('').reverse())x=c==='A'?lcar(x):lcdr(x);return x};
 LB.PRINC=function(x){if(!arguments.length)return LVOID;lout(lstr(x));return x};LB.PRIN1=function(x){if(!arguments.length)return LVOID;lout(lstr(x,1));return x};
 LB.LENGTH=a=>{if(a!=null&&!Array.isArray(a))throw new LErr('bad argument type: listp '+lstr(a,1));return BigInt(a==null?0:a.length)};
+/* ---------- AutoLISP compatibility: ActiveX (vla/vlax), ldata, reactors, xdata, attributes, DCL, files, grread ---------- */
+class LVO{constructor(k,o){this.k=k;if(o)Object.assign(this,o)}}
+class LSA{constructor(lo,hi,t){this.lo=lo;this.t=t||12;this.v=new Array(Math.max(0,hi-lo+1)).fill(null)}}
+class LVar{constructor(v,t){this.v=v;this.t=t}}
+class LRx{constructor(type,data,cbs,owners){this.type=type;this.data=data;this.cbs=new Map();(cbs||[]).forEach(c=>{if(c instanceof LDP)this.cbs.set(lcbN(c.a),c.d);else if(Array.isArray(c))this.cbs.set(lcbN(c[0]),c[1])});this.on=true;this.owners=owners||[]}}
+class LFH{constructor(name,mode,text){this.name=name;this.mode=mode;this.buf=mode==='r'?text:mode==='a'?(text||''):'';this.pos=0;this.open=true}}
+const lcbN=s=>(s instanceof LSym?s.n:String(s)).toUpperCase();
+const VTRUE=lsym(':VLAX-TRUE'),VFALSE=lsym(':VLAX-FALSE');
+let LCHG=false,LSAVED=false,LRXS=[],LRXBUSY=false,LMK={blk:null,ins:null},LUCNT=0;
+function lchg(){if(!LCHG){LCHG=true;queueMicrotask(()=>{LCHG=false;try{changed()}catch(e){}})}}
+function lsave1(){if(!LSAVED){LSAVED=true;try{save()}catch(e){throw new LErr(e.message)}}}
+/* entity type names, as AutoLISP sees them */
+function ltyp(e){if(!e)return'';if(e.t==='attrib')return'ATTRIB';if(e.t==='seqend')return'SEQEND';if(e.t==='layerrec')return'LAYER';if(e.t==='tblrec')return e.tt;
+  if(e.t==='text')return e.mt||/\n/.test(e.s||'')?'MTEXT':'TEXT';if(e.t==='hatch'&&e.solid)return'SOLID';if(e.t==='attdef')return'ATTDEF';if(e.t==='leader'&&e.ls!=null)return'MULTILEADER';return LTYP[e.t]||String(e.t).toUpperCase()}
+/* xdata, kept on the object as AutoLISP text so drawings stay plain JSON */
+const XDC=new WeakMap();
+function xdGet(o){if(!o||!o.xd)return[];const c=XDC.get(o);if(c&&c.s===o.xd)return c.v;let v=[];try{v=lread(o.xd)[0]||[]}catch(e){v=[]}XDC.set(o,{s:o.xd,v});return v}
+function xdSet(o,apps){const cur=xdGet(o).filter(a=>!apps.some(b=>String(b[0]).toUpperCase()===String(a[0]).toUpperCase()));for(const a of apps)if(Array.isArray(a)&&a.length>1)cur.push(a);if(cur.length)o.xd=lstr(cur,1);else delete o.xd}
+function xdApps(o,pats){const ps=(pats||[]).map(p=>String(p).toUpperCase());return xdGet(o).filter(a=>ps.some(p=>lwc(String(a[0]).toUpperCase(),p)))}
+/* pseudo objects: attributes of inserts, SEQEND, layer table records */
+const LPK=new Map(),LPI=new Map();let LPN=0x40000000;
+function lpid(key,o){let n=LPK.get(key);if(n==null){n=LPN++;LPK.set(key,n)}LPI.set(n,o);return n}
+function lpseudo(id){const o=LPI.get(id);if(!o)return null;
+  if(o.kind==='att'){const ins=byId(o.ins);if(!ins||!insTags(ins).includes(o.tag))return null;return{t:'attrib',id,ins,tag:o.tag}}
+  if(o.kind==='seq'){const ins=byId(o.ins);return ins?{t:'seqend',id,ins}:null}
+  if(o.kind==='lay'){const l=S.layers.find(x=>x.name===o.name);return l?{t:'layerrec',id,l}:null}
+  if(o.kind==='bent'){const b=S.blocks[o.name];return b&&b.ents.includes(o.e)?o.e:null}
+  if(o.kind==='tbl'){const r=LB.TBLSEARCH(o.tt,o.name);return r?{t:'tblrec',id,tt:o.tt,name:o.name,r}:null}return null}
+function insTags(ins){const d=attDefs(ins.name).filter(a=>!a.con).map(a=>a.tag);for(const t of Object.keys(ins.atx||{}))if(!d.includes(t))d.push(t);return d}
+function lattIds(ins){return insTags(ins).map(t=>lpid(`A:${ins.id}:${t}`,{kind:'att',ins:ins.id,tag:t}))}
+function lattGeo(ins,tag){let c=attDefs(ins.name).find(a=>a.tag===tag);if(!c&&ins.atx&&ins.atx[tag]){const g=ins.atx[tag];c={t:'text',p:g.p,h:g.h,rot:g.rot||0,st:g.st,layer:g.layer,inv:g.inv,...(g.jst?{jst:g.jst}:{})}}if(!c)return null;const y=xform(c,insM(ins));return{p:y.p,h:y.h,rot:y.rot||0,st:c.st,layer:c.layer&&c.layer!=='0'?c.layer:ins.layer,inv:!!c.inv,jst:c.jst}}
+const lentOld=lent;
+lent=x=>{if(!(x instanceof LEn))throw new LErr('bad argument type: lentityp '+lstr(x,1));return byId(x.id)||lpseudo(x.id)||null};
+/* entity lists */
+const lentget0=lentget;
+function lcolG(o,e){if(e.color)o.push(lPair(62,BigInt(aciOf(e.color))))}
+function lentget2(e,apps){
+  if(e.t==='attrib'){const g=lattGeo(e.ins,e.tag)||{p:e.ins.p,h:2.5,rot:0};const v=e.ins.att&&e.ins.att[e.tag]!=null?e.ins.att[e.tag]:(attDefs(e.ins.name).find(a=>a.tag===e.tag)||{}).def||'';
+    const o=[lPair(-1,new LEn(e.id)),lPair(0,'ATTRIB'),lPair(330,new LEn(e.ins.id)),lPair(5,e.id.toString(16).toUpperCase()),lPair(8,g.layer||'0'),lPtG(10,g.p),lPair(40,g.h),lPair(1,String(v)),lPair(2,e.tag),lPair(70,g.inv?1n:0n),lPair(50,g.rot),lPair(7,g.st||'Standard')];if(g.jst&&g.jst!=='L'){const j=g.jst,h={L:0,C:1,R:2,M:4}[j.length===1?j:j[1]]??0,vv=j.length===1?0:{B:1,M:2,T:3}[j[0]]||0;o.push(lPair(72,BigInt(h)),lPtG(11,g.p),lPair(74,BigInt(vv)))}
+    if(apps){const x=xdApps((e.ins.attx||{})[e.tag]?{xd:e.ins.attx[e.tag]}:null,apps);if(x.length)o.push([-3n,...x])}return o}
+  if(e.t==='seqend')return[lPair(-1,new LEn(e.id)),lPair(0,'SEQEND'),lPair(-2,new LEn(e.ins.id)),lPair(8,e.ins.layer||'0')];
+  if(e.t==='layerrec'){const l=e.l,o=[lPair(-1,new LEn(e.id)),lPair(0,'LAYER'),lPair(2,l.name),lPair(70,BigInt((l.frz?1:0)|(l.lock?4:0))),lPair(62,BigInt(aciOf(l.color)*(l.on===false?-1:1))),lPair(6,(LTDXF&&LTDXF[l.lt])||(l.lt==='cont'?'Continuous':l.lt||'Continuous')),lPair(290,l.plot===false?0n:1n),lPair(370,BigInt(l.lw>0?Math.round(l.lw*100):-3))];
+    if(apps){const x=xdApps(l,apps);if(x.length)o.push([-3n,...x])}return o}
+  if(e.t==='tblrec')return[lPair(-1,new LEn(e.id)),...e.r];
+  const o=lentget0(e);o[1]=lPair(0,ltyp(e));
+  if(e.t==='text'){if(e.jst&&e.jst!=='L'){const j=e.jst;if(ltyp(e)==='MTEXT')o.push(lPair(71,BigInt(Math.max(1,['TL','TC','TR','ML','MC','MR','BL','BC','BR'].indexOf(j)+1))));else{const h={L:0,C:1,R:2,M:4}[j.length===1?j:j[1]]??0,v=j.length===1?0:{B:1,M:2,T:3}[j[0]]||0;o.push(lPair(72,BigInt(h)),lPair(73,BigInt(v)),lPtG(11,e.p))}}if(e.mw)o.push(lPair(41,e.mw));const i=o.findIndex(x=>x instanceof LDP&&Number(x.a)===1);if(i>=0&&ltyp(e)==='MTEXT')o[i]=lPair(1,String(e.s).replace(/\n/g,'\\P'))}
+  if(e.t==='hatch'&&e.solid){const q=e.q4||[...(e.loops&&e.loops[0]||[]),...Array(4).fill(null)].slice(0,4);const i=o.findIndex(x=>x instanceof LDP&&Number(x.a)===2);o.splice(i,2);const Q4=e.q4||[q[0],q[1],q[3]||q[2],q[2]];[10,11,12,13].forEach((c,k)=>{const p=Q4[k]||Q4[2]||Q4[0];if(p)o.push(lPtG(c,p))})}
+  else if(e.t==='hatch'){o.push(lPair(70,e.pat==='SOLID'?1n:0n),lPair(52,e.ang||0),lPair(91,BigInt((e.loops||[]).length)));for(const L of e.loops||[]){o.push(lPair(92,2n),lPair(72,0n),lPair(73,1n),lPair(93,BigInt(L.length)));for(const p of L)o.push(lPtG(10,p))}}
+  if(e.t==='pline'&&e.w)o.push(lPair(43,e.w));
+  if(e.t==='insert'){if(insTags(e).length)o.splice(2,0,lPair(66,1n));o.push(lPair(43,1))}
+  if(e.t==='dim'){o.push(lPair(3,e.ds||'Standard'),lPair(70,BigInt({h:0,v:0,rot:0,al:1,ang:2,d:3,r:4,ord:6}[e.mode]??0)));try{const v=dimVal(e);if(v!=null)o.push(lPair(42,v))}catch(x){}if(e.mode==='h'||e.mode==='v'||e.mode==='rot')o.push(lPair(50,e.mode==='v'?Math.PI/2:e.mode==='rot'?e.ang:0))}
+  if(e.t==='attdef'){o.push(lPair(2,e.tag||''),lPair(3,e.prompt||''),lPair(1,e.def||''),lPair(70,BigInt((e.inv?1:0)|(e.con?2:0))),lPtG(10,e.p),lPair(40,e.h||2.5),lPair(50,e.rot||0))}
+  if(e.lts!=null)o.push(lPair(48,e.lts));o.push(lPair(370,BigInt(e.lw>0?Math.round(e.lw*100):-1)),lPair(410,curL()&&!UIS.ms?curL().name:'Model'));
+  if(apps){const x=xdApps(e,apps);if(x.length)o.push([-3n,...x])}return o}
+function dimVal(e){const D=dsty(e);if(e.mode==='h')return Math.abs(e.b.x-e.a.x)*(D.lf||1);if(e.mode==='v')return Math.abs(e.b.y-e.a.y)*(D.lf||1);if(e.mode==='rot'){const d=dimDir(e).d;return Math.abs(dot(sub(e.b,e.a),d))*(D.lf||1)}
+  if(e.mode==='al')return dist(e.a,e.b)*(D.lf||1);if(e.mode==='r')return dist(e.a,e.b)*(D.lf||1);if(e.mode==='d')return 2*dist(e.a,e.b)*(D.lf||1);if(e.mode==='ang')return sweep(ang(e.a,e.b),ang(e.a,e.q));return null}
+function lgroups(L){return(L||[]).map(x=>x instanceof LDP?[Number(x.a),x.d]:Array.isArray(x)&&lnum(x[0])?[Number(x[0]),Number(x[0])===-3?x.slice(1):x.length===2?x[1]:x.slice(1)]:null).filter(Boolean)}
+const lfromList0=lfromList;
+function lcommon(G,e){const has=c=>G.some(g=>g[0]===c),gv=c=>(G.find(g=>g[0]===c)||[])[1];
+  if(has(420)&&gv(420)!=null){e.color='#'+(Number(gv(420))&0xffffff).toString(16).padStart(6,'0')}
+  if(has(62)){const n=Number(gv(62));if(n===256||n===0)delete e.color;else if(!has(420))e.color=ACI[Math.abs(n)]||e.color}
+  if(has(6)){const n=String(gv(6));if(/^by(layer|block)$/i.test(n))delete e.lt;else{const k=dxfLt(n);if(k&&k!=='cont')e.lt=k;else delete e.lt}}
+  if(has(370)){const v=Number(gv(370));if(v>0)e.lw=v/100;else delete e.lw}
+  if(has(48))e.lts=lN(gv(48));
+  if(has(-3)){const v=gv(-3);xdSet(e,(v||[]).filter(Array.isArray))}return e}
+function lfromList2(L,e){const G=lgroups(L),has=c=>G.some(g=>g[0]===c),gv=c=>(G.find(g=>g[0]===c)||[])[1],pt=c=>has(c)?toP(gv(c)):null;
+  const ty=String(gv(0)||(e&&ltyp(e))||'').toUpperCase();
+  if(ty==='SOLID'){e=e||{t:'hatch'};const q=[10,11,12,13].map(c=>pt(c));if(!q[0]&&e.q4)q.forEach((p,i)=>{if(!p)q[i]=e.q4[i]});if(!q[3])q[3]=q[2];if(!q[0]||!q[1]||!q[2])throw new LErr('not enough data to make a SOLID');
+    Object.assign(e,{t:'hatch',pat:'SOLID',sc:1,ang:0,solid:true,q4:q,loops:[[q[0],q[1],q[3],q[2]].filter((p,i,a)=>!i||dist(p,a[i-1])>EPS)]});const ly=gv(8);if(ly!=null){if(!S.layers.some(l=>l.name===ly))ensureLayer(String(ly),'#ffffff');e.layer=String(ly)}return lcommon(G,e)}
+  if(ty==='HATCH'){e=e||{t:'hatch',pat:'ANSI31',sc:1,ang:0,loops:[]};e.t='hatch';if(has(2))e.pat=String(gv(2)).toUpperCase();if(has(70)&&Number(gv(70))&1)e.pat='SOLID';if(has(41))e.sc=lN(gv(41));if(has(52))e.ang=lN(gv(52));
+    if(has(92)){const loops=[];let cur=null;for(const[c,v]of G){if(c===92){cur=[];loops.push(cur)}else if(cur&&(c===10||c===11)&&Array.isArray(v)){const p=toP(v);if(!cur.length||dist(cur[cur.length-1],p)>EPS)cur.push(p)}}e.loops=loops.filter(l=>l.length>2)}
+    const ly=gv(8);if(ly!=null){if(!S.layers.some(l=>l.name===ly))ensureLayer(String(ly),'#ffffff');e.layer=String(ly)}return lcommon(G,e)}
+  if(ty==='ATTDEF'){e=e||{t:'attdef'};e.t='attdef';if(has(10))e.p=pt(10);if(has(40))e.h=lN(gv(40));if(has(2))e.tag=String(gv(2)).toUpperCase();if(has(3))e.prompt=String(gv(3));if(has(1))e.def=String(gv(1));if(has(50))e.rot=lN(gv(50));if(has(7))e.st=String(gv(7));
+    if(has(70)){const f=Number(gv(70));if(f&1)e.inv=true;else delete e.inv;if(f&2)e.con=true;else delete e.con}e.h=e.h||S.textH;e.rot=e.rot||0;if(!e.p)throw new LErr('not enough data to make an ATTDEF');const ly=gv(8);if(ly!=null)e.layer=String(ly);
+    const h72=has(72)?Number(gv(72)):0,v73=has(74)?Number(gv(74)):has(73)?Number(gv(73)):0;if((h72||v73)&&has(11)){e.p=pt(11);e.jst=v73?(['','B','M','T'][v73]||'')+(['L','C','R'][h72]||'L'):(['L','C','R','L','M','L'][h72]||'L')}return lcommon(G,e)}
+  if(ty==='MTEXT'){e=e||{t:'text'};e.t='text';e.mt=true;const s=G.filter(g=>g[0]===3).map(g=>String(g[1])).join('')+(has(1)?String(gv(1)):'');if(has(1)||has(3))e.s=mtxtClean(s);if(has(10))e.p=pt(10);if(has(40))e.h=lN(gv(40));if(has(41))e.mw=lN(gv(41));
+    if(has(50))e.rot=lN(gv(50));else if(has(11)){const d=pt(11);e.rot=Math.atan2(d.y,d.x)}if(has(7)&&S.tstyles[gv(7)])e.st=String(gv(7));if(has(71)){const a=Number(gv(71));e.jst=['TL','TC','TR','ML','MC','MR','BL','BC','BR'][a-1]||'TL'}
+    e.h=e.h||S.textH;e.rot=e.rot||0;e.s=e.s??'';if(!e.p)throw new LErr('not enough data to make an MTEXT');const ly=gv(8);if(ly!=null){if(!S.layers.some(l=>l.name===ly))ensureLayer(String(ly),'#ffffff');e.layer=String(ly)}if(has(90)&&Number(gv(90))&1)e.bgf=true;return lcommon(G,e)}
+  const L2=(L||[]).filter(x=>!(Array.isArray(x)&&Number(x[0])===-3));
+  e=lfromList0(L2,e);
+  if(e.t==='text'&&(has(72)||has(73))){const h72=Number(gv(72)||0),v73=Number(gv(73)||0);if(h72||v73){if(has(11))e.p=pt(11);e.jst=v73?(['','B','M','T'][v73]||'')+(['L','C','R'][h72]||'L'):(['L','C','R','L','M','L'][h72]||'L')}else delete e.jst}
+  if(e.t==='pline'&&has(43)){const w=lN(gv(43));if(w>0)e.w=w;else delete e.w}
+  return lcommon(G,e)}
+lfromList=lfromList2;
+function lattSet(ins,tag,G){const gv=c=>(G.find(g=>g[0]===c)||[])[1],has=c=>G.some(g=>g[0]===c);const old=lattGeo(ins,tag)||{p:ins.p,h:S.textH,rot:0};
+  const h72=has(72)?Number(gv(72)):old.jst?{L:0,C:1,R:2,M:4}[old.jst.length===1?old.jst:old.jst[1]]??0:0,v74=has(74)?Number(gv(74)):has(73)?Number(gv(73)):old.jst&&old.jst.length>1?{B:1,M:2,T:3}[old.jst[0]]||0:0,al=(h72||v74)&&has(11);
+  const pw=has(10)||has(11)?toP(al?gv(11):gv(10)):old.p,Mi=invM(insM(ins)),k=Math.hypot(Mi[0],Mi[1])||1;
+  const g={p:ap(Mi,pw),h:(has(40)?lN(gv(40)):old.h)*k,rot:(has(50)?lN(gv(50)):old.rot||0)-(ins.rot||0)};const st=has(7)?String(gv(7)):old.st;if(st)g.st=st;const ly=has(8)?String(gv(8)):old.layer;if(ly)g.layer=ly;
+  if(has(70)?Number(gv(70))&1:old.inv)g.inv=true;if(h72||v74)g.jst=v74?(['','B','M','T'][v74]||'')+(['L','C','R'][h72]||'L'):(['L','C','R','L','M','L'][h72]||'L');
+  const pc=(ins.atx||{})[tag];if(has(62)){const n=Number(gv(62));if(n>0&&n<256)g.color=ACI[n]}else if(pc&&pc.color)g.color=pc.color;ins.atx=ins.atx||{};ins.atx[tag]=g}
+/* entmake: tables, blocks with attributes, inserts followed by ATTRIB/SEQEND */
+function lmake(l,x){let G;try{G=lgroups(l)}catch(e){return null}const gv=c=>(G.find(g=>g[0]===c)||[])[1],has=c=>G.some(g=>g[0]===c);const ty=String(gv(0)||'').toUpperCase();
+  try{
+    if(ty==='BLOCK'){LMK.blk={name:String(gv(2)||''),base:has(10)?toP(gv(10)):P(0,0),ents:[]};return x?null:l}
+    if(ty==='ENDBLK'){const b=LMK.blk;LMK.blk=null;if(!b)return null;let n=b.name;if(!n||/^\*U/i.test(n)){do{n='*U'+(++LUCNT)}while(S.blocks[n])}lsave1();S.blocks[n]={base:b.base,ents:b.ents};lchg();return n}
+    if(ty==='LAYER'){const n=String(gv(2)||'');if(!n)return null;lsave1();let L=S.layers.find(y=>y.name===n);if(!L){ensureLayer(n,'#ffffff');L=S.layers.find(y=>y.name===n)}
+      if(has(62)){const c=Number(gv(62));L.color=ACI[Math.abs(c)]||L.color;L.on=c>=0}if(has(420))L.color='#'+(Number(gv(420))&0xffffff).toString(16).padStart(6,'0');if(has(6)){const k=dxfLt(String(gv(6)));L.lt=k||'cont'}
+      if(has(370)){const v=Number(gv(370));L.lw=v>0?v/100:.25}if(has(70)){const f=Number(gv(70));L.frz=!!(f&1);L.lock=!!(f&4)}if(has(290))L.plot=Number(gv(290))!==0;if(has(-3))xdSet(L,(gv(-3)||[]).filter(Array.isArray));lchg();return x?new LEn(lpid('L:'+n,{kind:'lay',name:n})):l}
+    if(ty==='STYLE'){const n=String(gv(2)||'');if(!n)return null;lsave1();S.tstyles[n]={...(S.tstyles[n]||TSDEF),...(has(40)?{h:lN(gv(40))}:{}),...(has(41)?{wf:lN(gv(41))}:{}),...(has(3)?{font:/bold/i.test(String(gv(3)))?'sans':'sans',ff:String(gv(3)).replace(/\.(ttf|shx)$/i,'')}:{})};lchg();return l}
+    if(ty==='APPID'){LB.REGAPP(String(gv(2)||''));return l}
+    if(ty==='ATTRIB'){if(LMK.ins!=null){const ins=byId(LMK.ins);if(ins){const t=String(gv(2)||'').toUpperCase();ins.att=ins.att||{};ins.att[t]=String(gv(1)??'');if(!attDefs(ins.name).some(a=>a.tag===t)&&has(10))lattSet(ins,t,G);if(has(-3)){const o={xd:(ins.attx||{})[t]};xdSet(o,(gv(-3)||[]).filter(Array.isArray));ins.attx=ins.attx||{};if(o.xd)ins.attx[t]=o.xd}lchg()}}return l}
+    if(ty==='SEQEND'){LMK.ins=null;return l}
+    const e=lfromList2(l);
+    if(LMK.blk){delete e.id;LMK.blk.ents.push(e);return x?null:l}
+    lsave1();addE(e);lchg();LMK.ins=e.t==='insert'&&Number(gv(66))===1?e.id:null;return x?new LEn(e.id):l}
+  catch(err){if(err instanceof LErr)return null;throw err}}
+/* ActiveX object model */
+const VAPP=new LVO('app'),VDOC=new LVO('doc'),VMS=new LVO('space',{ps:false}),VPS=new LVO('space',{ps:true}),VBLKS=new LVO('blocks'),VLAYS=new LVO('layers'),VLTS=new LVO('linetypes'),VSTYS=new LVO('textstyles'),VDSTY=new LVO('dimstyles'),VDICTS=new LVO('dicts'),VUTIL=new LVO('util');
+const VEO=new WeakMap();
+function vE(e,own){if(!e)return null;let o=VEO.get(e);if(!o){o=new LVO('ent',{e,own:own||null});VEO.set(e,o)}return o}
+function vObj(o){if(o instanceof LVar)o=o.v;if(o instanceof LEn){const e=lent(o);if(!e)throw new LErr('Automation Error. Object was erased');return vE(e)}if(!(o instanceof LVO))throw new LErr('bad argument type: VLA-OBJECT '+lstr(o,1));return o}
+function vlist(v){if(v instanceof LVar)v=v.v;if(v instanceof LSA)return v.v;if(v==null)return[];if(Array.isArray(v))return v;return[v]}
+function vpt(v){const a=vlist(v);return P(Number(a[0]||0),Number(a[1]||0))}
+function vbool(v){return!(v==null||v===VFALSE||v===0n||v===0||v===false)}
+function vB(b){return b?VTRUE:VFALSE}
+function vPtOut(p,raw){const a=[p.x,p.y,0];if(raw)return a;const s=new LSA(0,2,5);s.v=a;return new LVar(s,8197)}
+function vArr(list,raw,t=9){if(raw)return LL(list);const s=new LSA(0,list.length-1,t);s.v=[...list];return new LVar(s,8192+t)}
+function vErr(m){throw new LErr('Automation Error. '+m)}
+function vSpaceEnts(o){return o.ps?(curL()?curL().ents:[]):S.model||S.ents}
+function vOwnerList(o){if(o.k==='space')return vSpaceEnts(o);if(o.k==='blockdef'){const b=S.blocks[o.name];if(!b)vErr('Key not found');return b.ents}return null}
+function vAdd(o,e){if(o.k==='blockdef'){S.blocks[o.name].ents.push(e);lchg();return vE(e,o.name)}lsave1();if(o.k==='space'&&o.ps&&curL()&&UIS.ms){addTo(curL().ents,e)}else addE(e);lchg();return vE(e)}
+function vRepl(e,n){for(const k of Object.keys(e))if(k!=='id')delete e[k];Object.assign(e,n,e.id!=null?{id:e.id}:{})}
+function vApply(o,M){const e=o.e;if(o.own==null)lsave1();vRepl(e,xform(e,M));lchg()}
+function vDel(o){if(o.k==='ent'){const e=o.e;if(o.own!=null){const b=S.blocks[o.own];if(b)b.ents=b.ents.filter(x=>x!==e)}else if(e.id!=null&&byId(e.id)){lsave1();remove(e.id)}else if(curL()){const L=curL();L.ents=L.ents.filter(x=>x!==e)}lchg();return}
+  if(o.k==='blockdef'){delete S.blocks[o.name];lchg();return}if(o.k==='layer'){S.layers=S.layers.filter(l=>l.name!==o.name);lchg();return}}
+const VON={line:'AcDbLine',circle:'AcDbCircle',arc:'AcDbArc',pline:'AcDbPolyline',insert:'AcDbBlockReference',point:'AcDbPoint',ellipse:'AcDbEllipse',spline:'AcDbSpline',xline:'AcDbXline',leader:'AcDbMLeader',attdef:'AcDbAttributeDefinition',vport:'AcDbViewport',table:'AcDbTable',mline:'AcDbMline'};
+function vObjName(e){if(e.t==='text')return ltyp(e)==='MTEXT'?'AcDbMText':'AcDbText';if(e.t==='hatch')return e.solid?'AcDbTrace':'AcDbHatch';if(e.t==='dim')return{h:'AcDbRotatedDimension',v:'AcDbRotatedDimension',rot:'AcDbRotatedDimension',al:'AcDbAlignedDimension',r:'AcDbRadialDimension',d:'AcDbDiametricDimension',ang:'AcDb2LineAngularDimension',ord:'AcDbOrdinateDimension',arc:'AcDbArcDimension'}[e.mode]||'AcDbDimension';return VON[e.t]||'AcDbEntity'}
+function vEntGet(o,P_,raw){const e=o.e;
+  switch(P_){
+    case'OBJECTNAME':return vObjName(e);case'LAYER':return e.layer||'0';case'COLOR':return BigInt(e.color?aciOf(e.color):256);
+    case'LINETYPE':return e.lt?((LTDXF&&LTDXF[e.lt])||e.lt):'ByLayer';case'LINETYPESCALE':return e.lts??1;case'LINEWEIGHT':return BigInt(e.lw>0?Math.round(e.lw*100):-1);
+    case'HANDLE':return e.id!=null?e.id.toString(16).toUpperCase():'0';case'OBJECTID':case'OBJECTID32':return BigInt(e.id||0);case'VISIBLE':return VTRUE;case'ENTITYTRANSPARENCY':return'ByLayer';
+    case'OWNERID':return 0n;case'DOCUMENT':return VDOC;case'HASEXTENSIONDICTIONARY':return vB(!!e.xdict);case'TRUECOLOR':return new LVO('color',{e});case'PLOTSTYLENAME':return'ByLayer';case'MATERIAL':return'ByLayer';
+  }
+  const t=e.t;
+  if(t==='line'){if(P_==='STARTPOINT')return vPtOut(e.a,raw);if(P_==='ENDPOINT')return vPtOut(e.b,raw);if(P_==='LENGTH')return dist(e.a,e.b);if(P_==='ANGLE')return normA(ang(e.a,e.b));if(P_==='DELTA')return vPtOut(sub(e.b,e.a),raw)}
+  if(t==='circle'||t==='arc'){if(P_==='CENTER')return vPtOut(e.c,raw);if(P_==='RADIUS')return e.r;if(P_==='DIAMETER')return 2*e.r;if(P_==='AREA')return t==='circle'?Math.PI*e.r*e.r:e.r*e.r*sweep(e.a0,e.a1)/2;if(P_==='CIRCUMFERENCE')return TAU*e.r;
+    if(t==='arc'){if(P_==='STARTANGLE')return normA(e.a0);if(P_==='ENDANGLE')return normA(e.a1);if(P_==='STARTPOINT')return vPtOut(polar(e.c,e.r,e.a0),raw);if(P_==='ENDPOINT')return vPtOut(polar(e.c,e.r,e.a1),raw);if(P_==='ARCLENGTH'||P_==='LENGTH')return e.r*sweep(e.a0,e.a1)}}
+  if(t==='pline'){if(P_==='COORDINATES'){const a=e.pts.flatMap(p=>[p.x,p.y]);if(raw)return LL(a);const s=new LSA(0,a.length-1,5);s.v=a;return new LVar(s,8197)}if(P_==='CLOSED')return vB(e.closed);if(P_==='AREA')return polyArea(e.pts);if(P_==='LENGTH')return polyLen(e.pts,e.closed);if(P_==='CONSTANTWIDTH')return e.w||0;if(P_==='ELEVATION'||P_==='THICKNESS')return 0;if(P_==='LINETYPEGENERATION')return vB(!!e.ltg)}
+  if(t==='text'||t==='attdef'){if(P_==='TEXTSTRING')return t==='attdef'?(e.def||''):String(e.s||'').replace(/\n/g,'\\P');if(P_==='HEIGHT')return e.h;if(P_==='INSERTIONPOINT'||P_==='TEXTALIGNMENTPOINT')return vPtOut(e.p,raw);if(P_==='ROTATION')return e.rot||0;if(P_==='STYLENAME')return e.st||'Standard';
+    if(P_==='BACKGROUNDFILL')return vB(!!e.bgf);if(P_==='WIDTH')return e.mw||0;if(P_==='SCALEFACTOR')return 1;if(P_==='ALIGNMENT')return 0n;if(P_==='ATTACHMENTPOINT')return BigInt(Math.max(1,['TL','TC','TR','ML','MC','MR','BL','BC','BR'].indexOf(e.jst||'TL')+1));if(P_==='TAGSTRING')return e.tag||'';if(P_==='PROMPTSTRING')return e.prompt||''}
+  if(t==='insert'){if(P_==='NAME'||P_==='EFFECTIVENAME')return e.name;if(P_==='INSERTIONPOINT')return vPtOut(e.p,raw);if(P_==='ROTATION')return e.rot||0;if(P_==='XSCALEFACTOR'||P_==='XEFFECTIVESCALEFACTOR')return e.sx??1;if(P_==='YSCALEFACTOR'||P_==='YEFFECTIVESCALEFACTOR')return e.sy??e.sx??1;if(P_==='ZSCALEFACTOR'||P_==='ZEFFECTIVESCALEFACTOR')return e.sx??1;
+    if(P_==='ISDYNAMICBLOCK')return VFALSE;if(P_==='HASATTRIBUTES')return vB(insTags(e).length>0);if(P_==='ISXREF')return VFALSE}
+  if(t==='hatch'){if(P_==='PATTERNNAME')return e.pat||'SOLID';if(P_==='PATTERNSCALE')return e.sc??1;if(P_==='PATTERNANGLE')return e.ang||0;if(P_==='PATTERNTYPE')return 1n;if(P_==='AREA')return(e.loops||[]).reduce((a,l)=>a+polyArea(l),0);if(P_==='NUMBEROFLOOPS')return BigInt((e.loops||[]).length);if(P_==='ASSOCIATIVEHATCH')return VFALSE;if(P_==='HATCHSTYLE')return 0n;if(P_==='ISOPENFILL')return VFALSE;
+    if(e.solid&&(P_==='COORDINATES')){const a=(e.q4||[]).flatMap(p=>[p.x,p.y,0]);return raw?LL(a):vArr(a,false,5)}}
+  if(t==='dim'){const D=dsty(e);if(P_==='MEASUREMENT')return dimVal(e)??0;if(P_==='TEXTOVERRIDE')return e.txt||'';if(P_==='LINEARSCALEFACTOR')return D.lf||1;if(P_==='STYLENAME')return e.ds||'Standard';if(P_==='TEXTHEIGHT')return e.h||D.h;if(P_==='SCALEFACTOR')return D.dsc||1;if(P_==='PRIMARYUNITSPRECISION')return BigInt(D.prec|0);if(P_==='TEXTPOSITION')return vPtOut(e.p,raw);if(P_==='ARROWHEADSIZE')return(D.asz||1)*D.h;if(P_==='ROTATION')return e.mode==='v'?Math.PI/2:e.mode==='rot'?e.ang:0}
+  if(t==='point'&&P_==='COORDINATES')return vPtOut(e.p,raw);
+  vErr(`unknown property ${P_}`)}
+function vEntPut(o,P_,v){const e=o.e;if(o.own==null)lsave1();
+  switch(P_){
+    case'LAYER':{const n=String(v);if(!S.layers.some(l=>l.name===n))vErr(`Key not found: ${n}`);e.layer=n;break}
+    case'COLOR':{const n=Number(v);if(n===256||n===0)delete e.color;else e.color=ACI[n]||e.color;break}
+    case'LINETYPE':{const n=String(v);if(/^by(layer|block)$/i.test(n))delete e.lt;else{const k=dxfLt(n);if(k&&k!=='cont')e.lt=k;else delete e.lt}break}
+    case'LINETYPESCALE':e.lts=lN(v);break;case'LINEWEIGHT':{const n=Number(v);if(n>0)e.lw=n/100;else delete e.lw;break}
+    case'VISIBLE':case'ENTITYTRANSPARENCY':case'PLOTSTYLENAME':case'MATERIAL':break;
+    case'STARTPOINT':if(e.t==='line')e.a=vpt(v);else vErr('read only');break;case'ENDPOINT':if(e.t==='line')e.b=vpt(v);else vErr('read only');break;
+    case'CENTER':e.c=vpt(v);break;case'RADIUS':e.r=lN(v);break;case'DIAMETER':e.r=lN(v)/2;break;case'STARTANGLE':e.a0=lN(v);break;case'ENDANGLE':e.a1=lN(v);break;
+    case'COORDINATES':{if(e.t==='pline'){const a=vlist(v).map(Number),ps=[];for(let i=0;i+1<a.length;i+=2)ps.push(P(a[i],a[i+1]));e.pts=ps}else if(e.t==='point')e.p=vpt(v);break}
+    case'CLOSED':e.closed=vbool(v);break;case'CONSTANTWIDTH':{const w=lN(v);if(w>0)e.w=w;else delete e.w;break}case'LINETYPEGENERATION':e.ltg=vbool(v);break;case'ELEVATION':case'THICKNESS':break;
+    case'TEXTSTRING':if(e.t==='attdef')e.def=String(v);else if(e.t==='dim')e.txt=String(v);else e.s=e.t==='text'?mtxtClean(String(v)):String(v);break;
+    case'TEXTOVERRIDE':if(String(v)===''||String(v)==='<>')delete e.txt;else e.txt=String(v);break;
+    case'HEIGHT':case'TEXTHEIGHT':if(e.t==='dim')e.h=lN(v);else e.h=lN(v);break;
+    case'INSERTIONPOINT':case'TEXTALIGNMENTPOINT':e.p=vpt(v);break;case'ROTATION':e.rot=lN(v);break;
+    case'STYLENAME':if(e.t==='dim'){if(S.dstyles&&S.dstyles[v])e.ds=String(v)}else if(S.tstyles[v])e.st=String(v);break;
+    case'BACKGROUNDFILL':if(vbool(v))e.bgf=true;else delete e.bgf;break;case'WIDTH':e.mw=lN(v);break;
+    case'ATTACHMENTPOINT':e.jst=['TL','TC','TR','ML','MC','MR','BL','BC','BR'][Number(v)-1]||'TL';break;
+    case'XSCALEFACTOR':e.sx=lN(v);break;case'YSCALEFACTOR':e.sy=lN(v);break;case'ZSCALEFACTOR':break;case'NAME':if(e.t==='insert'){if(!S.blocks[v])vErr('Key not found');e.name=String(v)}break;
+    case'PATTERNSCALE':e.sc=lN(v);break;case'PATTERNANGLE':e.ang=lN(v);break;case'PATTERNNAME':e.pat=String(v).toUpperCase();break;case'ASSOCIATIVEHATCH':case'HATCHSTYLE':break;
+    case'LINEARSCALEFACTOR':e.dov={...(e.dov||{}),lf:lN(v)};break;case'SCALEFACTOR':if(e.t==='dim')e.dov={...(e.dov||{}),dsc:lN(v)};break;case'PRIMARYUNITSPRECISION':e.dov={...(e.dov||{}),prec:Number(v)};break;
+    case'TEXTPOSITION':if(e.t==='dim')e.p=vpt(v);break;case'TAGSTRING':e.tag=String(v).toUpperCase();break;case'PROMPTSTRING':e.prompt=String(v);break;
+    default:vErr(`unknown property ${P_}`)}
+  lchg();return null}
+function vBox(o){const b=extents([o.e]);if(!b)vErr('no extents');return b}
+function vMethodEnt(o,M,a,raw){const e=o.e;
+  switch(M){
+    case'DELETE':vDel(o);return null;case'UPDATE':case'HIGHLIGHT':case'EVALUATE':lchg();return null;
+    case'MOVE':{const p1=vpt(a[0]),p2=vpt(a[1]);vApply(o,trM(sub(p2,p1)));return null}
+    case'ROTATE':vApply(o,rotM(vpt(a[0]),lN(a[1])));return null;
+    case'SCALEENTITY':vApply(o,sclM(vpt(a[0]),lN(a[1])));return null;
+    case'MIRROR':{const n=xform(e,mirM(vpt(a[0]),vpt(a[1])));delete n.id;return o.own!=null?(S.blocks[o.own].ents.push(n),vE(n,o.own)):vAdd(VMS,n)}
+    case'COPY':{const n=clone(e);delete n.id;return o.own!=null?(S.blocks[o.own].ents.push(n),vE(n,o.own)):vAdd(VMS,n)}
+    case'TRANSFORMBY':{const m=vlist(a[0]).map(r=>vlist(r).map(Number));if(m.length>=2)vApply(o,[m[0][0],m[1][0],m[0][1],m[1][1],m[0][3]||0,m[1][3]||0]);return null}
+    case'GETBOUNDINGBOX':{const b=vBox(o),mn=vPtOut(P(b.x0,b.y0),raw),mx=vPtOut(P(b.x1,b.y1),raw);if(a[0]instanceof LSym)LV.set(a[0],mn);if(a[1]instanceof LSym)LV.set(a[1],mx);return raw?LL([mn,mx]):null}
+    case'GETATTRIBUTES':case'GETCONSTANTATTRIBUTES':{if(e.t!=='insert')vErr('not a block reference');const L=(M==='GETCONSTANTATTRIBUTES'?attDefs(e.name).filter(d=>d.con).map(d=>d.tag):insTags(e)).map(t=>new LVO('att',{ins:e,tag:t}));return raw?LL(L):vArr(L)}
+    case'GETDYNAMICBLOCKPROPERTIES':return raw?null:vArr([]);
+    case'GETEXTENSIONDICTIONARY':return new LVO('xdict',{e});
+    case'APPENDOUTERLOOP':case'APPENDINNERLOOP':{if(e.t!=='hatch')vErr('not a hatch');const objs=vlist(a[0]).map(vObj),pts=[];for(const x of objs){const t=tess(x.e);for(const pl of t)for(const p of pl)if(!pts.length||dist(pts[pts.length-1],p)>EPS)pts.push(p)}if(pts.length>2){e.loops=[...(e.loops||[]),pts];lchg()}return null}
+    case'SETPATTERN':e.pat=String(a[1]).toUpperCase();lchg();return null;
+    case'OFFSET':{const d=lN(a[0]);if(e.t==='circle'){const n={...clone(e),r:e.r+d};delete n.id;return vArr([vAdd(VMS,n)],raw)}vErr('offset is not supported for this object')}
+    case'INTERSECTWITH':return raw?null:vArr([],false,5);
+  }
+  vErr(`unknown method ${M}`)}
+function vGet(o,Pn,raw){o=vObj(o);const P_=String(Pn).toUpperCase();
+  switch(o.k){
+    case'app':if(P_==='ACTIVEDOCUMENT')return VDOC;if(P_==='DOCUMENTS')return new LVO('docs');if(P_==='NAME')return'Draftline';if(P_==='VERSION')return'24.0s (LMS Tech)';if(P_==='VISIBLE')return VTRUE;if(P_==='PREFERENCES')return new LVO('prefs');break;
+    case'docs':if(P_==='COUNT')return 1n;break;
+    case'doc':if(P_==='MODELSPACE')return VMS;if(P_==='PAPERSPACE')return VPS;if(P_==='BLOCKS')return VBLKS;if(P_==='LAYERS')return VLAYS;if(P_==='LINETYPES')return VLTS;if(P_==='TEXTSTYLES')return VSTYS;if(P_==='DIMSTYLES')return VDSTY;if(P_==='DICTIONARIES')return VDICTS;if(P_==='UTILITY')return VUTIL;if(P_==='DATABASE')return VDOC;if(P_==='APPLICATION')return VAPP;
+      if(P_==='ACTIVELAYER')return new LVO('layer',{name:S.cur});if(P_==='ACTIVESPACE')return curL()&&!UIS.ms?0n:1n;if(P_==='MSPACE')return vB(!curL()||UIS.ms);if(P_==='NAME')return(S.name||'Drawing1')+'.dwg';if(P_==='FULLNAME')return'C:/Draftline/'+(S.name||'Drawing1')+'.dwg';if(P_==='PATH')return'C:/Draftline';
+      if(P_==='ACTIVEDIMSTYLE')return new LVO('dimstyle',{name:S.dstyle||'Standard'});if(P_==='ACTIVETEXTSTYLE')return new LVO('textstyle',{name:S.tstyle||'Standard'});if(P_==='ACTIVELAYOUT')return new LVO('layout',{name:curL()?curL().name:'Model'});if(P_==='SAVED')return VTRUE;if(P_==='READONLY')return VFALSE;if(P_==='SELECTIONSETS')return new LVO('ssets');break;
+    case'space':case'blockdef':{if(P_==='COUNT')return BigInt(vOwnerList(o).length);if(o.k==='space'&&P_==='NAME')return o.ps?'*Paper_Space':'*Model_Space';
+      if(o.k==='blockdef'){const b=S.blocks[o.name];if(!b)vErr('Object was erased');if(P_==='NAME')return o.name;if(P_==='ORIGIN')return vPtOut(b.base||P(0,0),raw);if(P_==='ISDYNAMICBLOCK'||P_==='ISXREF'||P_==='ISLAYOUT')return VFALSE;if(P_==='EXPLODABLE')return VTRUE;if(P_==='BLOCKSCALING')return 0n;if(P_==='COMMENTS')return b.desc||''}
+      else{if(P_==='ISLAYOUT')return VTRUE;if(P_==='ISXREF'||P_==='ISDYNAMICBLOCK')return VFALSE}break}
+    case'blocks':if(P_==='COUNT')return BigInt(Object.keys(S.blocks).length+2);break;
+    case'layers':if(P_==='COUNT')return BigInt(S.layers.length);break;case'textstyles':if(P_==='COUNT')return BigInt(Object.keys(S.tstyles).length);break;case'dimstyles':if(P_==='COUNT')return BigInt(Object.keys(S.dstyles||{}).length);break;case'linetypes':if(P_==='COUNT')return BigInt(Object.keys(LTDXF||{}).length);break;
+    case'layer':{const l=S.layers.find(x=>x.name===o.name);if(!l)vErr('Object was erased');if(P_==='NAME')return l.name;if(P_==='COLOR')return BigInt(aciOf(l.color));if(P_==='LAYERON')return vB(l.on!==false);if(P_==='FREEZE')return vB(!!l.frz);if(P_==='LOCK')return vB(!!l.lock);if(P_==='LINETYPE')return(LTDXF&&LTDXF[l.lt])||'Continuous';if(P_==='LINEWEIGHT')return BigInt(l.lw>0?Math.round(l.lw*100):-3);if(P_==='PLOTTABLE')return vB(l.plot!==false);if(P_==='DESCRIPTION')return l.desc||'';if(P_==='HANDLE')return l.name;break}
+    case'textstyle':{const y=S.tstyles[o.name];if(!y)vErr('Object was erased');if(P_==='NAME')return o.name;if(P_==='HEIGHT')return y.h||0;if(P_==='WIDTH')return y.wf||1;if(P_==='FONTFILE')return(y.ff||y.font||'arial')+'.ttf';if(P_==='OBLIQUEANGLE')return y.obl||0;break}
+    case'dimstyle':if(P_==='NAME')return o.name;break;case'layout':if(P_==='NAME')return o.name;break;
+    case'ent':return vEntGet(o,P_,raw);
+    case'att':{const v=o.ins.att&&o.ins.att[o.tag]!=null?o.ins.att[o.tag]:(attDefs(o.ins.name).find(a=>a.tag===o.tag)||{}).def||'';const g=lattGeo(o.ins,o.tag)||{};if(P_==='TAGSTRING')return o.tag;if(P_==='TEXTSTRING')return String(v);if(P_==='HEIGHT')return g.h||0;if(P_==='INSERTIONPOINT'||P_==='TEXTALIGNMENTPOINT')return vPtOut(g.p||o.ins.p,raw);if(P_==='ROTATION')return g.rot||0;if(P_==='LAYER')return g.layer||'0';if(P_==='OBJECTNAME')return'AcDbAttribute';if(P_==='INVISIBLE')return vB(g.inv);if(P_==='STYLENAME')return g.st||'Standard';if(P_==='HANDLE')return lpid(`A:${o.ins.id}:${o.tag}`,{kind:'att',ins:o.ins.id,tag:o.tag}).toString(16).toUpperCase();break}
+    case'dynprop':if(P_==='PROPERTYNAME')return o.name;if(P_==='VALUE')return new LVar(o.v,5);if(P_==='READONLY')return VTRUE;if(P_==='ALLOWEDVALUES')return null;break;
+    case'xdict':if(P_==='COUNT')return BigInt(o.e.sortents?1:0);if(P_==='NAME')return'';break;case'sortents':if(P_==='OBJECTNAME')return'AcDbSortentsTable';break;
+    case'color':if(P_==='COLORINDEX')return BigInt(o.e.color?aciOf(o.e.color):256);if(P_==='RED'||P_==='GREEN'||P_==='BLUE'){const h=parseInt((o.e.color||'#ffffff').slice(1),16);return BigInt(P_==='RED'?h>>16:P_==='GREEN'?h>>8&255:h&255)}if(P_==='COLORMETHOD')return o.e.color?195n:192n;break;
+    case'util':break;
+  }
+  if(P_==='OBJECTNAME')return{doc:'AcDbDatabase',space:'AcDbBlockTableRecord',blockdef:'AcDbBlockTableRecord',blocks:'AcDbBlockTable',layers:'AcDbLayerTable',layer:'AcDbLayerTableRecord',textstyle:'AcDbTextStyleTableRecord',dimstyle:'AcDbDimStyleTableRecord'}[o.k]||'AcDbObject';
+  vErr(`unknown property ${P_}`)}
+function vPut(o,Pn,v){o=vObj(o);const P_=String(Pn).toUpperCase();if(v instanceof LVar)v=v.v;
+  switch(o.k){
+    case'ent':return vEntPut(o,P_,v);
+    case'att':{lsave1();if(P_==='TEXTSTRING'){o.ins.att=o.ins.att||{};o.ins.att[o.tag]=String(v);lchg();return null}if(['LAYER','COLOR','HEIGHT','INVISIBLE','ROTATION','STYLENAME','INSERTIONPOINT'].includes(P_))return null;break}
+    case'layer':{const l=S.layers.find(x=>x.name===o.name);if(!l)vErr('Object was erased');lsave1();if(P_==='COLOR')l.color=ACI[Number(v)]||l.color;else if(P_==='LAYERON')l.on=vbool(v);else if(P_==='FREEZE')l.frz=vbool(v);else if(P_==='LOCK')l.lock=vbool(v);else if(P_==='LINETYPE')l.lt=dxfLt(String(v))||'cont';else if(P_==='LINEWEIGHT'){const n=Number(v);l.lw=n>0?n/100:.25}else if(P_==='PLOTTABLE')l.plot=vbool(v);else if(P_==='DESCRIPTION')l.desc=String(v);else break;lchg();return null}
+    case'doc':if(P_==='ACTIVELAYER'){const n=v instanceof LVO?v.name:String(v);if(S.layers.some(l=>l.name===n))S.cur=n;lchg();return null}if(P_==='ACTIVEDIMSTYLE'){const n=v instanceof LVO?v.name:String(v);if(S.dstyles&&S.dstyles[n])S.dstyle=n;return null}if(P_==='ACTIVETEXTSTYLE'){const n=v instanceof LVO?v.name:String(v);if(S.tstyles[n])S.tstyle=n;return null}if(P_==='ACTIVESPACE'||P_==='MSPACE')return null;break;
+    case'textstyle':{const y=S.tstyles[o.name];if(!y)vErr('Object was erased');lsave1();if(P_==='HEIGHT')y.h=lN(v);else if(P_==='WIDTH')y.wf=lN(v);else if(P_==='OBLIQUEANGLE')y.obl=lN(v);else if(P_==='FONTFILE')y.ff=String(v).replace(/\.(ttf|shx)$/i,'');else break;lchg();return null}
+    case'blockdef':if(P_==='ORIGIN'){S.blocks[o.name].base=vpt(v);lchg();return null}if(P_==='COMMENTS'){S.blocks[o.name].desc=String(v);return null}if(['BLOCKSCALING','EXPLODABLE','UNITS'].includes(P_))return null;break;
+    case'dynprop':if(P_==='VALUE')return null;break;
+    case'color':if(P_==='COLORINDEX'){vEntPut(new LVO('ent',{e:o.e}),'COLOR',v);return null}break;
+  }
+  vErr(`unknown property ${P_}`)}
+function vItem(o,k){const s=typeof k==='string';
+  switch(o.k){
+    case'blocks':{if(!s){const n=[...Object.keys(S.blocks)][Number(k)];if(n==null)vErr('Index out of range');return new LVO('blockdef',{name:n})}if(/^\*model_space$/i.test(k))return VMS;if(/^\*paper_space/i.test(k))return VPS;const n=Object.keys(S.blocks).find(x=>x.toLowerCase()===k.toLowerCase());if(!n)vErr(`Key not found: ${k}`);return new LVO('blockdef',{name:n})}
+    case'layers':{const l=s?S.layers.find(x=>x.name.toLowerCase()===k.toLowerCase()):S.layers[Number(k)];if(!l)vErr(`Key not found: ${k}`);return new LVO('layer',{name:l.name})}
+    case'textstyles':{const n=s?Object.keys(S.tstyles).find(x=>x.toLowerCase()===k.toLowerCase()):Object.keys(S.tstyles)[Number(k)];if(!n)vErr(`Key not found: ${k}`);return new LVO('textstyle',{name:n})}
+    case'dimstyles':{const D=S.dstyles||{},n=s?Object.keys(D).find(x=>x.toLowerCase()===k.toLowerCase()):Object.keys(D)[Number(k)];if(!n)vErr(`Key not found: ${k}`);return new LVO('dimstyle',{name:n})}
+    case'linetypes':{const n=s?k:Object.values(LTDXF||{})[Number(k)];if(s&&!/^(continuous|bylayer|byblock)$/i.test(k)&&!dxfLt(k))vErr(`Key not found: ${k}`);return new LVO('linetype',{name:n})}
+    case'space':case'blockdef':{const L=vOwnerList(o),e=L[Number(k)];if(!e)vErr('Index out of range');return vE(e,o.k==='blockdef'?o.name:null)}
+    case'xdict':{if(s&&/^acad_sortents$/i.test(k)&&o.e.sortents)return new LVO('sortents',{});vErr(`Key not found: ${k}`)}
+    case'dicts':{if(s&&/^acad_sortents$/i.test(k))return new LVO('sortents',{});vErr(`Key not found: ${k}`)}
+  }
+  vErr('Item is not available on this object')}
+function vMembers(o){o=vObj(o);
+  switch(o.k){case'space':return vOwnerList(o).map(e=>vE(e));case'blockdef':return vOwnerList(o).map(e=>vE(e,o.name));case'blocks':return[VMS,VPS,...Object.keys(S.blocks).map(n=>new LVO('blockdef',{name:n}))];
+    case'layers':return S.layers.map(l=>new LVO('layer',{name:l.name}));case'textstyles':return Object.keys(S.tstyles).map(n=>new LVO('textstyle',{name:n}));case'dimstyles':return Object.keys(S.dstyles||{}).map(n=>new LVO('dimstyle',{name:n}));
+    case'linetypes':return Object.values(LTDXF||{}).map(n=>new LVO('linetype',{name:n}));case'docs':return[VDOC];case'xdict':return o.e.sortents?[new LVO('sortents',{})]:[]}
+  return[]}
+function vMkEnt(o,M,a){const own=o.k==='blockdef'?o.name:null,lay=S.cur,mk=e=>({layer:lay,...e});
+  switch(M){
+    case'ADDLINE':return vAdd(o,mk({t:'line',a:vpt(a[0]),b:vpt(a[1])}));
+    case'ADDCIRCLE':return vAdd(o,mk({t:'circle',c:vpt(a[0]),r:lN(a[1])}));
+    case'ADDARC':return vAdd(o,mk({t:'arc',c:vpt(a[0]),r:lN(a[1]),a0:lN(a[2]),a1:lN(a[3])}));
+    case'ADDPOINT':return vAdd(o,mk({t:'point',p:vpt(a[0])}));
+    case'ADDLIGHTWEIGHTPOLYLINE':case'ADDPOLYLINE':{const v=vlist(a[0]).map(Number),st=M==='ADDPOLYLINE'?3:2,ps=[];for(let i=0;i+1<v.length;i+=st)ps.push(P(v[i],v[i+1]));return vAdd(o,mk({t:'pline',pts:ps,closed:false}))}
+    case'ADDTEXT':return vAdd(o,mk({t:'text',s:String(a[0]),p:vpt(a[1]),h:lN(a[2]),rot:0}));
+    case'ADDMTEXT':return vAdd(o,mk({t:'text',mt:true,s:mtxtClean(String(a[2]??'')),p:vpt(a[0]),h:S.textH,rot:0,mw:lN(a[1]||0),jst:'TL'}));
+    case'ADDHATCH':return vAdd(o,mk({t:'hatch',pat:String(a[1]||'ANSI31').toUpperCase(),sc:1,ang:0,loops:[]}));
+    case'ADDSOLID':{const q=[0,1,2,3].map(i=>vpt(a[i]));return vAdd(o,mk({t:'hatch',pat:'SOLID',sc:1,ang:0,solid:true,q4:q,loops:[[q[0],q[1],q[3],q[2]]]}))}
+    case'INSERTBLOCK':{const n=a[1]instanceof LVO?a[1].name:String(a[1]);const k=Object.keys(S.blocks).find(x=>x.toLowerCase()===n.toLowerCase());if(!k)vErr(`Key not found: ${n}`);const sx=a[2]!=null?lN(a[2]):1;return vAdd(o,mk({t:'insert',name:k,p:vpt(a[0]),sx,sy:a[3]!=null?lN(a[3]):sx,rot:a[5]!=null?lN(a[5]):0}))}
+    case'ADDDIMALIGNED':return vAdd(o,mk({t:'dim',mode:'al',a:vpt(a[0]),b:vpt(a[1]),p:vpt(a[2]),ds:S.dstyle}));
+    case'ADDDIMROTATED':{const an=lN(a[3]||0),s=Math.sin(an),c=Math.cos(an),m=Math.abs(s)<1e-9?'h':Math.abs(c)<1e-9?'v':'rot';return vAdd(o,mk({t:'dim',mode:m,...(m==='rot'?{ang:an}:{}),a:vpt(a[0]),b:vpt(a[1]),p:vpt(a[2]),ds:S.dstyle}))}
+  }return undefined}
+function vSort(M,a){const L=S.ents,ids=new Set(vlist(a[0]).map(x=>vObj(x).e));const pick=L.filter(e=>ids.has(e)),rest=L.filter(e=>!ids.has(e));let out;
+  if(M==='MOVETOTOP')out=[...rest,...pick];else if(M==='MOVETOBOTTOM')out=[...pick,...rest];else{const t=vObj(a[1]).e,i=rest.indexOf(t);if(i<0)return null;out=M==='MOVEBELOW'?[...rest.slice(0,i),...pick,...rest.slice(i)]:[...rest.slice(0,i+1),...pick,...rest.slice(i+1)]}
+  lsave1();L.splice(0,L.length,...out);lchg();return null}
+function vCall(o,Mn,a,raw){o=vObj(o);const M=String(Mn).toUpperCase();a=a.map(x=>x instanceof LSym&&!(LV.has(x))?x:x);
+  if(M==='ITEM')return vItem(o,a[0]);
+  if(o.k==='ent')return vMethodEnt(o,M,a,raw);
+  if(o.k==='space'||o.k==='blockdef'){const r=vMkEnt(o,M,a);if(r!==undefined)return r;if(M==='DELETE'&&o.k==='blockdef'){vDel(o);return null}}
+  switch(o.k){
+    case'app':if(M==='ZOOMEXTENTS'){immediate('ZOOM','E');return null}if(M==='UPDATE')return null;if(M==='EVAL')return null;break;
+    case'doc':
+      if(M==='STARTUNDOMARK'||M==='ENDUNDOMARK'||M==='AUDITINFO'||M==='PURGEALL')return null;if(M==='REGEN'){lchg();req();return null}
+      if(M==='GETVARIABLE')return lgetvar(String(a[0]));if(M==='SETVARIABLE'){try{lsetvar(String(a[0]),a[1] instanceof LVar?a[1].v:a[1])}catch(e){}return null}
+      if(M==='HANDLETOOBJECT'){const id=parseInt(String(a[0]),16),e=byId(id);if(!e)vErr('Invalid handle');return vE(e)}if(M==='OBJECTIDTOOBJECT'||M==='OBJECTIDTOOBJECT32'){const e=byId(Number(a[0]));if(!e)vErr('Invalid object id');return vE(e)}
+      if(M==='COPYOBJECTS'){const src=vlist(a[0]).map(vObj),own=a[1]?vObj(a[1]):VMS,out=[];for(const s of src){if(s.k!=='ent')continue;const n=clone(s.e);delete n.id;out.push(own.k==='blockdef'?(S.blocks[own.name].ents.push(n),vE(n,own.name)):vAdd(own,n))}lchg();return raw?LL(out):vArr(out)}
+      if(M==='SENDCOMMAND'){const c=String(a[0]).replace(/\r|\n/g,' ').trim();if(c)setTimeout(()=>{try{ci.value=c;submit(c)}catch(e){}},0);return null}
+      if(M==='SAVE'||M==='CLOSE'||M==='ACTIVATE')return null;break;
+    case'blocks':if(M==='ADD'){const n=String(a[1]);const k=Object.keys(S.blocks).find(x=>x.toLowerCase()===n.toLowerCase());if(k)return new LVO('blockdef',{name:k});lsave1();S.blocks[n]={base:vpt(a[0]),ents:[]};lchg();return new LVO('blockdef',{name:n})}break;
+    case'layers':if(M==='ADD'){const n=String(a[0]);if(!S.layers.some(l=>l.name===n)){lsave1();ensureLayer(n,'#ffffff');lchg()}return new LVO('layer',{name:n})}break;
+    case'textstyles':if(M==='ADD'){const n=String(a[0]);if(!S.tstyles[n]){lsave1();S.tstyles[n]={...(S.tstyles.Standard||TSDEF)}}return new LVO('textstyle',{name:n})}break;
+    case'dimstyles':if(M==='ADD'){const n=String(a[0]);S.dstyles=S.dstyles||{};if(!S.dstyles[n]){lsave1();S.dstyles[n]={...(S.dstyles.Standard||{})}}return new LVO('dimstyle',{name:n})}break;
+    case'linetypes':if(M==='LOAD')return null;break;
+    case'layer':case'textstyle':case'dimstyle':if(M==='DELETE'){vDel(o);return null}break;
+    case'xdict':if(M==='ADDOBJECT'||M==='GETOBJECT'){if(/^acad_sortents$/i.test(String(a[0]))){if(M==='ADDOBJECT')o.e.sortents=true;else if(!o.e.sortents)vErr('Key not found');return new LVO('sortents',{})}vErr('not supported: '+a[1])}break;
+    case'dicts':if(M==='ADD'||M==='ADDOBJECT'||M==='GETOBJECT')return new LVO('xdict',{e:{}});break;
+    case'sortents':if(['MOVETOTOP','MOVETOBOTTOM','MOVEBELOW','MOVEABOVE'].includes(M))return vSort(M,a);if(M==='SWAPORDER'){const x=vObj(a[0]).e,y=vObj(a[1]).e,L=S.ents,i=L.indexOf(x),j=L.indexOf(y);if(i>=0&&j>=0){lsave1();L[i]=y;L[j]=x;lchg()}return null}break;
+    case'att':if(M==='DELETE'||M==='UPDATE')return null;break;
+    case'util':if(M==='PROMPT'){lout(String(a[0]));return null}if(M==='ANGLETOREAL')return LB.ANGTOF(a[0]);if(M==='DISTANCETOREAL')return LB.DISTOF(a[0]);if(M==='REALTOSTRING')return LB.RTOS(a[0],a[1],a[2]);if(M==='POLARPOINT')return vPtOut(polar(vpt(a[0]),lN(a[2]),lN(a[1])));break;
+  }
+  vErr(`unknown method ${M}`)}
+/* vla-get-X, vla-put-X and vla-X resolve to the object model on first use */
+function lvla(sym){const n=sym.n;let f=null;
+  if(/^VLA-GET-/.test(n)){const p=n.slice(8);f=o=>vGet(o,p,false)}else if(/^VLA-PUT-/.test(n)){const p=n.slice(8);f=(o,v)=>vPut(o,p,v)}else if(/^VLA-/.test(n)){const m=n.slice(4);f=(o,...a)=>vCall(o,m,a,false)}
+  if(!f)return null;f.ln=n;LV.set(sym,f);return f}
+const VBT={'VLAX-VBEMPTY':0n,'VLAX-VBNULL':1n,'VLAX-VBINTEGER':2n,'VLAX-VBLONG':3n,'VLAX-VBSINGLE':4n,'VLAX-VBDOUBLE':5n,'VLAX-VBSTRING':8n,'VLAX-VBOBJECT':9n,'VLAX-VBBOOLEAN':11n,'VLAX-VBVARIANT':12n,'VLAX-VBARRAY':8192n,
+  ACHATCHPATTERNTYPEPREDEFINED:1n,ACHATCHPATTERNTYPEUSERDEFINED:0n,ACHATCHPATTERNTYPECUSTOMDEFINED:2n,ACHATCHSTYLENORMAL:0n,ACACTIVEVIEWPORT:0n,ACALLVIEWPORTS:1n,ACATTACHMENTPOINTTOPLEFT:1n,ACATTACHMENTPOINTMIDDLECENTER:5n,
+  ACBYLAYER:256n,ACBYBLOCK:0n,ACRED:1n,ACYELLOW:2n,ACGREEN:3n,ACCYAN:4n,ACBLUE:5n,ACMAGENTA:6n,ACWHITE:7n,ACLNWTBYLAYER:-1n,ACLNWTBYBLOCK:-2n,ACLNWTBYLWDEFAULT:-3n,ACMODELSPACE:1n,ACPAPERSPACE:0n,ACTRUE:-1n,ACFALSE:0n};
+for(const[k,v]of Object.entries(VBT))LV.set(lsym(k),v);
+/* ldata */
+function ldKey(d){if(d instanceof LVar)d=d.v;if(typeof d==='string')return{bag:(S.ldata=S.ldata||{}),k:d.toUpperCase()};const o=d instanceof LEn?lent(d):d instanceof LVO&&d.k==='ent'?d.e:null;if(!o)throw new LErr('bad argument type: ldata dictionary');return{bag:(o.ldata=o.ldata||{}),k:''}}
+/* reactors */
+function lrxFire(type,ev,args,only){if(LRXBUSY)return;const E=(':VLR-'+ev).toUpperCase();for(const rx of LRXS.slice()){if(!rx.on||rx.type!==type)continue;if(only&&!only(rx))continue;const fn=rx.cbs.get(E);if(fn==null)continue;
+    LRXBUSY=true;const so=LSTEPS,sv=LINIT,sa=LACT;try{LSTEPS=0;LACT=null;lsync(lcall(fn,[rx,LL(args)]))}catch(e){if(!rx.err){rx.err=1;log('; reactor error ('+lstr(fn)+'): '+lerrMsg(e))}}finally{LRXBUSY=false;LSTEPS=so;LINIT=sv;LACT=sa;lflush()}}}
+const lrxHas=t=>LRXS.some(r=>r.on&&r.type===t);
+const LRXVIEW=new Set(['ZOOM','PAN','REGEN','REDRAW','REGENALL','HELP']);
+function lrxStart(c,name,lispCmd){c.rxName=name;LSAVED=false;
+  try{if(lispCmd){c.lispRx=true;if(lrxHas('lisp'))lrxFire('lisp','lispWillStart',[`(C:${name})`]);return}
+    if(lrxHas('acdb')&&!LRXVIEW.has(name)){const m=new Map();for(const e of S.ents)m.set(e.id,JSON.stringify(e));c.snap=m}
+    if(lrxHas('command'))lrxFire('command','commandWillStart',[name])}catch(e){}}
+function lrxEnd(c,cancelled){if(!c||!c.rxName)return;
+  try{if(c.lispRx){if(lrxHas('lisp'))lrxFire('lisp',cancelled?'lispCancelled':'lispEnded',[`(C:${c.rxName})`]);return}
+    if(c.snap&&lrxHas('acdb')){const m=c.snap,seen=new Set();let n=0;for(const e of S.ents){seen.add(e.id);const o=m.get(e.id);if(o==null){if(n++<3000)lrxFire('acdb','objectAppended',[VDOC,new LEn(e.id)])}else if(o!==JSON.stringify(e)){if(n++<3000)lrxFire('acdb','objectModified',[VDOC,new LEn(e.id)])}}
+      for(const id of m.keys())if(!seen.has(id)&&n++<3000)lrxFire('acdb','objectErased',[VDOC,new LEn(id)])}
+    if(lrxHas('command'))lrxFire('command',cancelled?'commandCancelled':'commandEnded',[c.rxName])}catch(e){}}
+/* text files, kept in browser storage */
+const LFSK='draftline-lisp-fs';let LFS={};try{LFS=JSON.parse(localStorage.getItem(LFSK))||{}}catch(e){LFS={}}
+const lfsSave=()=>{try{localStorage.setItem(LFSK,JSON.stringify(LFS))}catch(e){}};
+const lfsN=n=>String(n).replace(/\\/g,'/').toLowerCase();
+function lfsFind(n){const k=lfsN(n);if(k in LFS)return k;const b=k.replace(/^.*\//,'');return Object.keys(LFS).find(x=>x.replace(/^.*\//,'')===b)}
+/* DCL dialogs */
+let LDCL={},LDN=0,LDLG=null,LDLGQ=null;
+function dclParse(src){const T=[];let i=0;const n=src.length;
+  while(i<n){const c=src[i];if(/\s/.test(c)){i++;continue}if(c==='/'&&src[i+1]==='/'){while(i<n&&src[i]!=='\n')i++;continue}if(c==='/'&&src[i+1]==='*'){i=src.indexOf('*/',i+2);i=i<0?n:i+2;continue}
+    if(c==='"'){let s='';i++;while(i<n&&src[i]!=='"'){if(src[i]==='\\'){i++;const e=src[i];s+=e==='n'?'\n':e==='t'?'\t':e}else s+=src[i];i++}i++;T.push({s});continue}
+    if('{}:;='.includes(c)){T.push({p:c});i++;continue}let w='';while(i<n&&!/[\s{}:;="]/.test(src[i]))w+=src[i++];if(w)T.push({w});else i++}
+  let k=0;const defs={};
+  function body(){const t={attrs:{},kids:[]};while(k<T.length&&!(T[k].p==='}')){const a=T[k];
+      if(a.p===':'){k++;const ty=T[k++].w;let sub={attrs:{},kids:[]};if(T[k]&&T[k].p==='{'){k++;sub=body();k++}t.kids.push({type:ty.toLowerCase(),attrs:sub.attrs,kids:sub.kids})}
+      else if(a.w&&T[k+1]&&T[k+1].p==='='){k+=2;const v=T[k++];t.attrs[a.w.toLowerCase()]=v.s!=null?v.s:v.w;if(T[k]&&T[k].p===';')k++}
+      else if(a.w&&T[k+1]&&T[k+1].p===';'){k+=2;t.kids.push({type:a.w.toLowerCase(),attrs:{},kids:[],ref:true})}
+      else k++}return t}
+  while(k<T.length){const a=T[k];if(a.w&&a.w[0]==='@'){k+=2;continue}if(a.w&&T[k+1]&&T[k+1].p===':'){const name=a.w;k+=2;const ty=T[k++].w;let b={attrs:{},kids:[]};if(T[k]&&T[k].p==='{'){k++;b=body();k++}defs[name.toLowerCase()]={type:ty.toLowerCase(),attrs:b.attrs,kids:b.kids,name}}else k++}
+  return defs}
+const DCLB={ok_only:{type:'row',attrs:{},kids:[{type:'button',attrs:{key:'accept',label:'OK',is_default:'true'},kids:[]}]},ok_cancel:{type:'row',attrs:{},kids:[{type:'button',attrs:{key:'accept',label:'OK',is_default:'true'},kids:[]},{type:'button',attrs:{key:'cancel',label:'Cancel',is_cancel:'true'},kids:[]}]},
+  ok_cancel_help:{type:'row',attrs:{},kids:[{type:'button',attrs:{key:'accept',label:'OK',is_default:'true'},kids:[]},{type:'button',attrs:{key:'cancel',label:'Cancel',is_cancel:'true'},kids:[]},{type:'button',attrs:{key:'help',label:'Help'},kids:[]}]},
+  errtile:{type:'text',attrs:{key:'error',label:''},kids:[]},spacer:{type:'spacer',attrs:{},kids:[]},spacer_0:{type:'spacer',attrs:{},kids:[]},spacer_1:{type:'spacer',attrs:{},kids:[]}};
+DCLB.ok_cancel_help_errtile={type:'column',attrs:{},kids:[DCLB.ok_cancel_help,DCLB.errtile]};
+function dclResolve(t,defs,d=0){if(d>20)return t;let base=null;if(t.ref||!['dialog','row','column','boxed_row','boxed_column','radio_row','radio_column','boxed_radio_row','boxed_radio_column','button','edit_box','list_box','popup_list','toggle','radio_button','text','text_part','image','image_button','slider','spacer','spacer_0','spacer_1','paragraph','concatenation','errtile'].includes(t.type))base=defs[t.type]||DCLB[t.type]||null;
+  if(base){const b=dclResolve(base,defs,d+1);return{type:b.type,attrs:{...b.attrs,...t.attrs},kids:[...b.kids,...t.kids.map(k=>dclResolve(k,defs,d+1))]}}return{...t,kids:t.kids.map(k=>dclResolve(k,defs,d+1))}}
+function dclHtml(t){const A=t.attrs,key=A.key?` data-key="${esc(A.key)}"`:'',lab=esc(A.label||''),dis=A.is_enabled==='false'?' disabled':'',w=A.width?`style="min-width:${Math.min(60,+A.width||10)}ch"`:'';const kids=()=>t.kids.map(dclHtml).join('');
+  switch(t.type){
+    case'dialog':return kids();case'row':case'concatenation':return`<div class="dr">${kids()}</div>`;case'column':case'paragraph':return`<div class="dc">${kids()}</div>`;
+    case'boxed_row':return`<fieldset class="dr"><legend>${lab}</legend>${kids()}</fieldset>`;case'boxed_column':return`<fieldset class="dc"><legend>${lab}</legend>${kids()}</fieldset>`;
+    case'radio_row':case'boxed_radio_row':return`<fieldset class="dr dradio"${key}>${lab?`<legend>${lab}</legend>`:''}${kids()}</fieldset>`;case'radio_column':case'boxed_radio_column':return`<fieldset class="dc dradio"${key}>${lab?`<legend>${lab}</legend>`:''}${kids()}</fieldset>`;
+    case'button':return`<button type="button"${key}${dis} ${A.is_default==='true'?'data-def="1"':''} ${A.is_cancel==='true'?'data-can="1"':''}>${lab||'&nbsp;'}</button>`;
+    case'image_button':return`<canvas class="dimg dimgb"${key} width="${(+A.width||10)*8}" height="${(+A.height||3)*16}"></canvas>`;
+    case'image':return`<canvas class="dimg"${key} width="${(+A.width||10)*8}" height="${(+A.height||3)*16}"></canvas>`;
+    case'edit_box':return`<label class="dfield">${lab?`<span>${lab}</span>`:''}<input type="text"${key}${dis} value="${esc(A.value||'')}" ${A.edit_width?`size="${+A.edit_width||10}"`:''}></label>`;
+    case'popup_list':return`<label class="dfield">${lab?`<span>${lab}</span>`:''}<select${key}${dis} ${w}></select></label>`;
+    case'list_box':return`<label class="dfield dcol">${lab?`<span>${lab}</span>`:''}<select${key}${dis} size="${Math.max(3,+A.height||6)}" ${A.multiple_select==='true'?'multiple':''} ${w}></select></label>`;
+    case'toggle':return`<label class="dchk"><input type="checkbox"${key}${dis} ${A.value==='1'?'checked':''}> ${lab}</label>`;
+    case'radio_button':return`<label class="dchk"><input type="radio" name="r${LDN}"${key}${dis} ${A.value==='1'?'checked':''}> ${lab}</label>`;
+    case'slider':return`<input type="range"${key} min="${A.min_value||0}" max="${A.max_value||10000}" value="${A.value||0}">`;
+    case'text':case'text_part':return`<div class="dtxt"${key}>${lab}</div>`;case'spacer':case'spacer_0':case'spacer_1':return'<div class="dsp"></div>';
+  }return kids()}
+function dclKeyEl(k){return LDLG?LDLG.el.querySelector(`[data-key="${CSS.escape(k)}"]`):null}
+function dclGet(k){const el=dclKeyEl(k);if(!el)return null;if(el.tagName==='FIELDSET'){const r=[...el.querySelectorAll('input[type=radio]')].find(x=>x.checked);return r?r.dataset.key:''}
+  if(el.type==='checkbox'||el.type==='radio')return el.checked?'1':'0';if(el.tagName==='SELECT'){const s=[...el.selectedOptions].map(o=>o.index);return el.multiple?s.join(' '):s.length?String(s[0]):''}if(el.tagName==='DIV')return el.textContent;return el.value??''}
+function dclSet(k,v){const el=dclKeyEl(k);if(!el)return;v=String(v);if(el.tagName==='FIELDSET'){const r=el.querySelector(`[data-key="${CSS.escape(v)}"]`);if(r)r.checked=true;return}if(el.type==='checkbox'||el.type==='radio'){el.checked=v==='1';return}
+  if(el.tagName==='SELECT'){const ix=v.split(/\s+/).filter(Boolean).map(Number);[...el.options].forEach((o,i)=>o.selected=ix.includes(i));return}if(el.tagName==='DIV'){el.textContent=v;return}el.value=v}
+function dclAct(k,el,reason){const D=LDLG;if(!D)return;const expr=D.acts[k]??(el&&el.dataset.def?'(done_dialog 1)':el&&el.dataset.can?'(done_dialog 0)':D.def);if(!expr)return;
+  LV.set(lsym('$KEY'),k);LV.set(lsym('$VALUE'),dclGet(k)??'');LV.set(lsym('$REASON'),BigInt(reason||1));LV.set(lsym('$DATA'),D.cdata[k]??'');
+  try{LSTEPS=0;lsync(lbody(lread(expr)))}catch(e){log('; error in dialog action: '+lerrMsg(e))}lflush()}
+function dclClose(n){const D=LDLG;if(!D)return;LDLG=null;D.el.remove();D.res=n;if(cmd&&cmd.req&&cmd.req.k==='dlg')step(BigInt(n))}
+function dclShow(D){const ov=document.createElement('div');ov.className='dclov';ov.innerHTML=`<div class="dclbox" role="dialog"><div class="dclt">${esc(D.t.attrs.label||'Dialog')}</div><div class="dclb dc">${dclHtml(D.t)}</div></div>`;D.el=ov;document.body.appendChild(ov);
+  for(const[k,list]of Object.entries(D.lists)){const el=dclKeyEl(k);if(el&&el.tagName==='SELECT')el.innerHTML=list.map(s=>`<option>${esc(s)}</option>`).join('')}
+  for(const[k,v]of Object.entries(D.vals))dclSet(k,v);for(const[k,m]of Object.entries(D.modes))dclMode(k,m);for(const[k,ops]of Object.entries(D.imgs))dclPaint(k,ops);
+  ov.addEventListener('click',ev=>{const b=ev.target.closest('button[data-key],button[data-def],button[data-can],canvas.dimgb');if(b){const k=b.dataset.key||'';const r=b.tagName==='CANVAS'?(()=>{const q=b.getBoundingClientRect();LV.set(lsym('$X'),BigInt(Math.round(ev.clientX-q.left)));LV.set(lsym('$Y'),BigInt(Math.round(ev.clientY-q.top)));return 1})():1;dclAct(k,b,r)}});
+  ov.addEventListener('change',ev=>{const el=ev.target,fs=el.closest('fieldset.dradio');if(el.type==='radio'&&fs&&fs.dataset.key&&D.acts[fs.dataset.key]!=null)dclAct(fs.dataset.key,fs,1);if(el.dataset.key)dclAct(el.dataset.key,el,el.tagName==='SELECT'&&el.size>1?1:1)});
+  ov.addEventListener('dblclick',ev=>{const el=ev.target.closest('select[data-key]');if(el)dclAct(el.dataset.key,el,4)});
+  ov.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();const c=ov.querySelector('[data-can]');if(c)dclAct(c.dataset.key||'cancel',c,1);else dclClose(0)}else if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){ev.preventDefault();ev.stopPropagation();const k=ev.target.dataset.key;if(k&&D.acts[k]!=null)dclAct(k,ev.target,1);else{const d=ov.querySelector('[data-def]');if(d)dclAct(d.dataset.key||'accept',d,1)}}},true);
+  ['pointerdown','keydown','keyup','keypress'].forEach(t=>ov.addEventListener(t,ev=>ev.stopPropagation()));
+  setTimeout(()=>{const f=ov.querySelector('input,select,button');if(f)f.focus()},0)}
+function dclMode(k,m){const D=LDLG;if(D&&!D.el){D.modes[k]=m;return}const el=dclKeyEl(k);if(!el)return;m=Number(m);if(m===0)el.disabled=false;else if(m===1)el.disabled=true;else if(m===2)el.focus();else if(m===3&&el.select)el.select()}
+function dclPaint(k,ops){const el=dclKeyEl(k);if(!el||!el.getContext)return;const x=el.getContext('2d'),col=c=>{c=Number(c);return c===-2||c===0?'#1d232b':c===-15?'#1d232b':c===-16?'#e9eef4':ACI[c]||aciHex(c)||'#fff'};
+  for(const o of ops){if(o[0]==='f'){x.fillStyle=col(o[5]);x.fillRect(o[1],o[2],o[3],o[4])}else if(o[0]==='v'){x.strokeStyle=col(o[5]);x.lineWidth=1;x.beginPath();x.moveTo(o[1]+.5,o[2]+.5);x.lineTo(o[3]+.5,o[4]+.5);x.stroke()}}}
+/* builtins */
+Object.assign(LB,{
+  'VLAX-GET-ACAD-OBJECT':()=>VAPP,'VLAX-ENAME->VLA-OBJECT':en=>{const e=lent(en);if(!e)throw new LErr('bad argument type: lentityp '+lstr(en,1));if(e.t==='attrib')return new LVO('att',{ins:e.ins,tag:e.tag});if(e.t==='layerrec')return new LVO('layer',{name:e.l.name});return vE(e)},
+  'VLAX-VLA-OBJECT->ENAME':o=>{o=vObj(o);if(o.k==='ent'&&o.e.id!=null)return new LEn(o.e.id);if(o.k==='att')return new LEn(lpid(`A:${o.ins.id}:${o.tag}`,{kind:'att',ins:o.ins.id,tag:o.tag}));if(o.k==='layer')return new LEn(lpid('L:'+o.name,{kind:'lay',name:o.name}));return null},
+  'VLAX-GET-PROPERTY':(o,p)=>vGet(o,p instanceof LSym?p.n:p,false),'VLAX-PUT-PROPERTY':(o,p,v)=>vPut(o,p instanceof LSym?p.n:p,v),
+  'VLAX-GET':(o,p)=>vGet(o,p instanceof LSym?p.n:p,true),'VLAX-PUT':(o,p,v)=>vPut(o,p instanceof LSym?p.n:p,Array.isArray(v)?(()=>{const s=new LSA(0,v.length-1,5);s.v=v;return s})():v),
+  'VLAX-INVOKE-METHOD':(o,m,...a)=>vCall(o,m instanceof LSym?m.n:m,a,false),'VLAX-INVOKE':(o,m,...a)=>vCall(o,m instanceof LSym?m.n:m,a,true),
+  'VLAX-PROPERTY-AVAILABLE-P':(o,p,w)=>{try{vGet(o,p instanceof LSym?p.n:p,true);return LT}catch(e){return null}},
+  'VLAX-METHOD-APPLICABLE-P':(o,m)=>{o=vObj(o);const M=(m instanceof LSym?m.n:String(m)).toUpperCase();return lB(['DELETE','MOVE','ROTATE','SCALEENTITY','MIRROR','COPY','GETBOUNDINGBOX','ITEM','UPDATE','HIGHLIGHT'].includes(M)||(M==='GETATTRIBUTES'&&o.k==='ent'&&o.e.t==='insert')||(/^ADD|^INSERTBLOCK/.test(M)&&(o.k==='space'||o.k==='blockdef')))},
+  'VLAX-ERASED-P':o=>{o=vObj(o);return lB(o.k==='ent'&&o.e.id!=null&&!byId(o.e.id))},'VLAX-OBJECT-RELEASED-P':()=>null,'VLAX-RELEASE-OBJECT':()=>null,'VLAX-READ-ENABLED-P':()=>LT,'VLAX-WRITE-ENABLED-P':()=>LT,'VLAX-TYPEINFO-AVAILABLE-P':()=>LT,
+  'VLAX-GET-OBJECT':()=>null,'VLAX-CREATE-OBJECT':()=>null,'VLAX-GET-OR-CREATE-OBJECT':()=>null,'VLAX-ADD-CMD':(n,f)=>{const s=lS(n).toUpperCase();LV.set(lsym('C:'+s),f instanceof LSym?LV.get(f):f);lregCmd(s);return s},'VLAX-REMOVE-CMD':()=>LT,
+  'VLAX-DUMP-OBJECT':o=>{o=vObj(o);lout(`\n; ${lstr(o)}`);for(const p of['OBJECTNAME','LAYER','COLOR','HANDLE','NAME','TEXTSTRING','INSERTIONPOINT'])try{const v=vGet(o,p,true);lout(`\n;   ${p} = ${lstr(v,1)}`)}catch(e){}return LT},
+  'VLAX-MAKE-SAFEARRAY':(t,...d)=>{const b=d[0];if(!b)throw new LErr('bad safearray bounds');const lo=Number(lcar(b)),hi=Number(b instanceof LDP?b.d:lcar(lcdr(b)));if(d.length>1){const b2=d[1],lo2=Number(lcar(b2)),hi2=Number(b2 instanceof LDP?b2.d:lcar(lcdr(b2)));const s=new LSA(lo,hi,Number(t));s.v=s.v.map(()=>new LSA(lo2,hi2,Number(t)));s.dim2=true;return s}return new LSA(lo,hi,Number(t))},
+  'VLAX-SAFEARRAY-FILL':(s,l)=>{if(s instanceof LVar)s=s.v;(l||[]).forEach((x,i)=>{if(i<s.v.length){if(s.dim2){(x||[]).forEach((y,j)=>{if(j<s.v[i].v.length)s.v[i].v[j]=y})}else s.v[i]=x}});return s},
+  'VLAX-SAFEARRAY->LIST':s=>{if(s instanceof LVar)s=s.v;if(!(s instanceof LSA))throw new LErr('bad argument type: safearrayp '+lstr(s,1));return LL(s.dim2?s.v.map(r=>LL(r.v)):[...s.v])},
+  'VLAX-SAFEARRAY-PUT-ELEMENT':(s,i,...r)=>{if(s instanceof LVar)s=s.v;const k=Number(i)-s.lo;if(s.dim2){s.v[k].v[Number(r[0])-s.v[k].lo]=r[1];return r[1]}s.v[k]=r[0];return r[0]},
+  'VLAX-SAFEARRAY-GET-ELEMENT':(s,i,j)=>{if(s instanceof LVar)s=s.v;const r=s.v[Number(i)-s.lo];return s.dim2?r.v[Number(j)-r.lo]:r},
+  'VLAX-SAFEARRAY-GET-L-BOUND':(s,d)=>{if(s instanceof LVar)s=s.v;return BigInt(Number(d)===2&&s.dim2?s.v[0].lo:s.lo)},'VLAX-SAFEARRAY-GET-U-BOUND':(s,d)=>{if(s instanceof LVar)s=s.v;return BigInt(Number(d)===2&&s.dim2?s.v[0].lo+s.v[0].v.length-1:s.lo+s.v.length-1)},
+  'VLAX-SAFEARRAY-GET-DIM':s=>{if(s instanceof LVar)s=s.v;return s.dim2?2n:1n},'VLAX-SAFEARRAY-TYPE':s=>{if(s instanceof LVar)s=s.v;return BigInt(s.t||12)},
+  'VLAX-MAKE-VARIANT':(v,t)=>new LVar(v===undefined?null:v,t==null?(v instanceof LSA?8192+(v.t||12):typeof v==='string'?8:lint(v)?3:typeof v==='number'?5:v instanceof LVO?9:0):Number(t)),
+  'VLAX-VARIANT-VALUE':v=>v instanceof LVar?v.v:v,'VLAX-VARIANT-TYPE':v=>BigInt(v instanceof LVar?(v.t??0):v==null?0:typeof v==='string'?8:lint(v)?3:typeof v==='number'?5:9),
+  'VLAX-VARIANT-CHANGE-TYPE':(v,t)=>{const x=v instanceof LVar?v.v:v,n=Number(t);return new LVar(n===8?lstr(x):n===5?Number(x):n===3||n===2?BigInt(Math.trunc(Number(x))):x,n)},
+  'VLAX-3D-POINT':(x,y,z)=>{const a=Array.isArray(x)?[Number(x[0]),Number(x[1]),Number(x[2]||0)]:[Number(x),Number(y||0),Number(z||0)];const s=new LSA(0,2,5);s.v=a;return new LVar(s,8197)},
+  'VLAX-TMATRIX':l=>{const rows=(l||[]).map(r=>{const s=new LSA(0,3,5);s.v=[...r].map(Number);return s});const s=new LSA(0,3,5);s.v=rows;s.dim2=true;return new LVar(s,8197)},
+  'VLAX-LDATA-PUT':(d,k,v)=>{const{bag,k:pre}=ldKey(d);bag[pre+lS(k).toUpperCase()]=lstr(v,1);return v},
+  'VLAX-LDATA-GET':(d,k,def)=>{let b;try{b=ldKey(d)}catch(e){return def??null}const s=b.bag[b.k+lS(k).toUpperCase()];if(s==null)return def??null;try{const f=lread(s);return f.length?f[0]:null}catch(e){return def??null}},
+  'VLAX-LDATA-DELETE':(d,k)=>{const{bag,k:pre}=ldKey(d),q=pre+lS(k).toUpperCase();if(!(q in bag))return null;delete bag[q];return LT},
+  'VLAX-LDATA-LIST':d=>{const{bag,k:pre}=ldKey(d);return LL(Object.entries(bag).filter(([k])=>k.startsWith(pre)).map(([k,s])=>new LDP(k.slice(pre.length),lread(s)[0]??null)))},'VLAX-LDATA-TEST':()=>LT,
+  'VLR-COMMAND-REACTOR':(d,c)=>{const r=new LRx('command',d,c);LRXS.push(r);return r},'VLR-LISP-REACTOR':(d,c)=>{const r=new LRx('lisp',d,c);LRXS.push(r);return r},'VLR-ACDB-REACTOR':(d,c)=>{const r=new LRx('acdb',d,c);LRXS.push(r);return r},
+  'VLR-SYSVAR-REACTOR':(d,c)=>{const r=new LRx('sysvar',d,c);LRXS.push(r);return r},'VLR-EDITOR-REACTOR':(d,c)=>{const r=new LRx('editor',d,c);LRXS.push(r);return r},'VLR-DWG-REACTOR':(d,c)=>{const r=new LRx('dwg',d,c);LRXS.push(r);return r},
+  'VLR-DOCMANAGER-REACTOR':(d,c)=>{const r=new LRx('docmanager',d,c);LRXS.push(r);return r},'VLR-MISCELLANEOUS-REACTOR':(d,c)=>{const r=new LRx('misc',d,c);LRXS.push(r);return r},'VLR-MOUSE-REACTOR':(d,c)=>{const r=new LRx('mouse',d,c);LRXS.push(r);return r},
+  'VLR-TOOLBAR-REACTOR':(d,c)=>{const r=new LRx('toolbar',d,c);LRXS.push(r);return r},'VLR-UNDO-REACTOR':(d,c)=>{const r=new LRx('undo',d,c);LRXS.push(r);return r},'VLR-WBLOCK-REACTOR':(d,c)=>{const r=new LRx('wblock',d,c);LRXS.push(r);return r},
+  'VLR-OBJECT-REACTOR':(o,d,c)=>{const r=new LRx('object',d,c,[...(o||[])]);LRXS.push(r);return r},
+  'VLR-ADD':r=>{if(r instanceof LRx){r.on=true;if(!LRXS.includes(r))LRXS.push(r)}return r},'VLR-REMOVE':r=>{if(r instanceof LRx)r.on=false;return r},'VLR-REMOVE-ALL':(...t)=>{const ty=t.map(x=>lcbN(x).replace(/^:VLR-|-REACTOR$/g,'').toLowerCase());LRXS.forEach(r=>{if(!ty.length||ty.includes(r.type))r.on=false});return null},
+  'VLR-ADDED-P':r=>lB(r instanceof LRx&&r.on),'VLR-REACTION-SET':(r,e,f)=>{if(r instanceof LRx)r.cbs.set(lcbN(e),f);return f},'VLR-REACTIONS':r=>LL([...r.cbs].map(([k,f])=>new LDP(lsym(k),f))),
+  'VLR-DATA':r=>r.data??null,'VLR-DATA-SET':(r,d)=>{r.data=d;return d},'VLR-OWNERS':r=>LL(r.owners),'VLR-OWNER-ADD':(r,o)=>{r.owners.push(o);return o},'VLR-OWNER-REMOVE':(r,o)=>{r.owners=r.owners.filter(x=>x!==o);return o},
+  'VLR-TYPE':r=>lsym(':VLR-'+r.type.toUpperCase()+'-REACTOR'),'VLR-TYPES':()=>LL(['command','lisp','acdb','sysvar','editor','object'].map(t=>lsym(':VLR-'+t.toUpperCase()+'-REACTOR'))),
+  'VLR-REACTORS':(...t)=>{const ty=t.map(x=>lcbN(x).replace(/^:VLR-|-REACTOR$/g,'').toLowerCase()),g={};LRXS.filter(r=>r.on&&(!ty.length||ty.includes(r.type))).forEach(r=>(g[r.type]=g[r.type]||[]).push(r));return LL(Object.entries(g).map(([k,v])=>[lsym(':VLR-'+k.toUpperCase()+'-REACTOR'),...v]))},
+  'VLR-PERS':r=>r,'VLR-PERS-RELEASE':r=>r,'VLR-PERS-P':()=>null,'VLR-PERS-LIST':()=>null,'VLR-NOTIFICATION':()=>lsym(':ACTIVE-DOCUMENT-ONLY'),'VLR-SET-NOTIFICATION':r=>r,'VLR-BEEP-REACTION':()=>null,'VLR-TRACE-REACTION':()=>null,'VLR-CURRENT-REACTION-NAME':()=>null,
+  GETORIENT:function*(...a){return yield* LB.GETANGLE(...a)},
+  ENTMAKE:l=>lmake(l,false),ENTMAKEX:l=>lmake(l,true),
+  ENTGET:(e,apps)=>{const x=lent(e);return x?lentget2(x,apps?[...apps].map(String):null):null},
+  ENTMOD:l=>{const g=(l||[]).find(x=>x instanceof LDP&&Number(x.a)===-1);const e=g&&lent(g.d);if(!e)return null;
+    if(e.t==='attrib'){const G=lgroups(l),v=G.find(x=>x[0]===1);lsave1();if(v){e.ins.att=e.ins.att||{};e.ins.att[e.tag]=String(v[1])}if(G.some(x=>[10,11,40,50,7,8,62,70,72,73,74].includes(x[0]))){const g0=lattGeo(e.ins,e.tag);const chg=G.some(x=>(x[0]===10||x[0]===11)&&g0&&!lequal(x[1],fromP(g0.p),1e-9))||G.some(x=>x[0]===40&&g0&&Math.abs(lN(x[1])-g0.h)>1e-9)||G.some(x=>x[0]===50&&g0&&Math.abs(lN(x[1])-(g0.rot||0))>1e-9)||G.some(x=>x[0]===8&&g0&&String(x[1])!==(g0.layer||''))||G.some(x=>x[0]===62)||(e.ins.atx&&e.ins.atx[e.tag]);if(chg)lattSet(e.ins,e.tag,G)}const x3=G.find(x=>x[0]===-3);if(x3){const o={xd:(e.ins.attx||{})[e.tag]};xdSet(o,(x3[1]||[]).filter(Array.isArray));e.ins.attx=e.ins.attx||{};if(o.xd)e.ins.attx[e.tag]=o.xd;else delete e.ins.attx[e.tag]}lchg();return l}
+    if(e.t==='layerrec'){const G=lgroups(l),L=e.l,gv=c=>(G.find(x=>x[0]===c)||[])[1];lsave1();if(gv(62)!=null){const c=Number(gv(62));L.color=ACI[Math.abs(c)]||L.color;L.on=c>=0}if(gv(6)!=null)L.lt=dxfLt(String(gv(6)))||'cont';if(gv(370)!=null){const v=Number(gv(370));L.lw=v>0?v/100:.25}if(gv(70)!=null){const f=Number(gv(70));L.frz=!!(f&1);L.lock=!!(f&4)}if(gv(290)!=null)L.plot=Number(gv(290))!==0;const x3=G.find(x=>x[0]===-3);if(x3)xdSet(L,(x3[1]||[]).filter(Array.isArray));lchg();return l}
+    if(e.t==='seqend'||e.t==='tblrec')return l;
+    let c;try{c=lfromList2(l,clone(e))}catch(err){if(err instanceof LErr)return null;throw err}lsave1();vRepl(e,c);lchg();return l},
+  ENTDEL:e=>{const x=lent(e);if(!x)return null;if(x.t==='attrib'||x.t==='seqend'||x.t==='layerrec'||x.t==='tblrec')return e;lsave1();remove(x.id);lchg();return e},
+  ENTNEXT:e=>{const L=S.ents;if(e==null){const f=L[0];return f?new LEn(f.id):null}const x=lent(e);if(!x)return null;
+    if(x.t==='attrib'){const ids=lattIds(x.ins),k=ids.indexOf(x.id);return new LEn(k>=0&&k+1<ids.length?ids[k+1]:lpid('Q:'+x.ins.id,{kind:'seq',ins:x.ins.id}))}
+    const base=x.t==='seqend'?x.ins:x;if(x.t!=='seqend'&&x.t==='insert'){const ids=lattIds(x);if(ids.length)return new LEn(ids[0])}const k=L.indexOf(base);const n=k>=0?L[k+1]:null;return n?new LEn(n.id):null},
+  ENTLAST:()=>{const L=S.ents;const e=L[L.length-1];return e?new LEn(e.id):null},
+  TBLOBJNAME:(t,n)=>{t=lS(t).toUpperCase();n=lS(n);if(t==='LAYER'){const l=S.layers.find(x=>x.name.toLowerCase()===n.toLowerCase());return l?new LEn(lpid('L:'+l.name,{kind:'lay',name:l.name})):null}const r=LB.TBLSEARCH(t,n);if(!r)return null;const nm=String((r.find(x=>x instanceof LDP&&Number(x.a)===2)||{}).d||n);return new LEn(lpid(`T:${t}:${nm}`,{kind:'tbl',tt:t,name:nm}))},
+  SNVALID:(s,f)=>lB(typeof s==='string'&&s.length>0&&s.length<=255&&!/[<>\/\\":;?*|,=`]/.test(s)),
+  'VL-FILENAME-MKTEMP':(pat,dir,ext)=>{const b=String(pat||'$VL~~').replace(/\.[^.]*$/,'').replace(/[^A-Za-z0-9_$~-]/g,'').slice(0,5)||'tmp',e=ext!=null?String(ext):(String(pat||'').match(/\.[^.]*$/)||[''])[0];let n,i=0;do{n=`C:/Temp/${b}${(Date.now()%100000+i++).toString(36)}${e}`}while(lfsFind(n));return n},
+  'VL-FILENAME-DIRECTORY':p=>{const s=lS(p),i=Math.max(s.lastIndexOf('/'),s.lastIndexOf('\\'));return i<0?'':s.slice(0,i)},'VL-FILENAME-BASE':p=>lS(p).replace(/^.*[\\/]/,'').replace(/\.[^.]*$/,''),'VL-FILENAME-EXTENSION':p=>{const m=lS(p).replace(/^.*[\\/]/,'').match(/\.[^.]*$/);return m?m[0]:null},
+  'VL-FILE-DELETE':p=>{const k=lfsFind(lS(p));if(k==null)return null;delete LFS[k];lfsSave();return LT},'VL-FILE-SIZE':p=>{const k=lfsFind(lS(p));return k==null?null:BigInt(LFS[k].length)},'VL-FILE-DIRECTORY-P':()=>null,
+  'VL-FILE-COPY':(a,b,app)=>{const k=lfsFind(lS(a));if(k==null)return null;const t=lfsN(lS(b));LFS[t]=(app&&LFS[t]?LFS[t]:'')+LFS[k];lfsSave();return BigInt(LFS[k].length)},'VL-FILE-RENAME':(a,b)=>{const k=lfsFind(lS(a));if(k==null)return null;LFS[lfsN(lS(b))]=LFS[k];delete LFS[k];lfsSave();return LT},
+  'VL-DIRECTORY-FILES':(d,pat)=>LL(Object.keys(LFS).map(k=>k.replace(/^.*\//,'')).filter(n=>!pat||lwc(n.toUpperCase(),String(pat).toUpperCase()))),'VL-MKDIR':()=>LT,'VL-FILE-SYSTIME':()=>null,
+  FINDFILE:p=>{const s=lS(p);if(lfsFind(s)!=null)return s;if(lfind(s))return s;return null},'FINDTRUSTEDFILE':p=>LB.FINDFILE(p),
+  OPEN:(p,m)=>{const s=lS(p),md=lS(m).toLowerCase()[0];const k=lfsFind(s);if(md==='r'){if(k==null){const lk=lfind(s);if(lk)return new LFH(s,'r',LFILES[lk]);return null}return new LFH(s,'r',LFS[k])}return new LFH(s,md==='a'?'a':'w',md==='a'&&k!=null?LFS[k]:'')},
+  CLOSE:f=>{if(!(f instanceof LFH))throw new LErr('bad argument type: streamp '+lstr(f,1));if(f.open&&f.mode!=='r'){LFS[lfsN(f.name)]=f.buf;lfsSave()}f.open=false;return null},
+  'READ-LINE':f=>{if(!(f instanceof LFH)||f.mode!=='r')return null;if(f.pos>=f.buf.length)return null;let i=f.buf.indexOf('\n',f.pos);if(i<0)i=f.buf.length;const s=f.buf.slice(f.pos,i).replace(/\r$/,'');f.pos=i+1;return s},
+  'READ-CHAR':f=>{if(f==null)return 10n;if(f.pos>=f.buf.length)return null;return BigInt(f.buf.charCodeAt(f.pos++))},
+  'WRITE-LINE':(s,f)=>{if(f instanceof LFH){f.buf+=lS(s)+'\n';return s}lout('\n'+lS(s));return s},'WRITE-CHAR':(c,f)=>{const ch=String.fromCharCode(Number(c));if(f instanceof LFH)f.buf+=ch;else lout(ch);return c},
+  LOAD_DIALOG:p=>{const s=lS(p);const k=lfsFind(s);let src=k!=null?LFS[k]:null;if(src==null){const lk=lfind(s.replace(/\.dcl$/i,''));src=null}if(src==null)return-1n;const id=++LDN;try{LDCL[id]=dclParse(src)}catch(e){return-1n}return BigInt(id)},
+  UNLOAD_DIALOG:id=>{delete LDCL[Number(id)];return null},
+  NEW_DIALOG:(n,id,act,pos)=>{const defs=LDCL[Number(id)];if(!defs)return null;const d=defs[lS(n).toLowerCase()];if(!d)return null;const t=dclResolve(d,defs);LDLG={t,acts:{},vals:{},lists:{},modes:{},imgs:{},cdata:{},def:act&&act!==''?String(act):null,el:null,lk:null,ik:null,ops:null};return LT},
+  START_DIALOG:function*(){const D=LDLG;if(!D)throw new LErr('no dialog: call new_dialog first');dclShow(D);const v=yield* lask(Q('dlg',lmsg(D.t.attrs.label)||'Dialog'));if(LDLG===D){LDLG=null;D.el&&D.el.remove()}return v==null?(D.res!=null?BigInt(D.res):0n):v},
+  DONE_DIALOG:n=>{const v=n==null?1:Number(n);const D=LDLG;const pos=[100n,100n];setTimeout(()=>{if(LDLG===D)dclClose(v)},0);if(D){D.res=v;D.el&&(D.el.style.display='none')}return pos},
+  TERM_DIALOG:()=>{if(LDLG)dclClose(0);return null},
+  ACTION_TILE:(k,e)=>{if(LDLG)LDLG.acts[lS(k)]=lS(e);return LT},SET_TILE:(k,v)=>{if(!LDLG)return null;const s=lS(v);if(LDLG.el)dclSet(lS(k),s);else LDLG.vals[lS(k)]=s;return s},
+  GET_TILE:k=>{if(!LDLG)return null;if(LDLG.el)return dclGet(lS(k));return LDLG.vals[lS(k)]??(()=>{const f=(t)=>{if(t.attrs.key===k)return t;for(const c of t.kids){const r=f(c);if(r)return r}return null};const t=f(LDLG.t);return t?t.attrs.value??'':null})()},
+  GET_ATTR:(k,a)=>{if(!LDLG)return null;const f=t=>{if(t.attrs.key===k)return t;for(const c of t.kids){const r=f(c);if(r)return r}return null};const t=f(LDLG.t);return t?t.attrs[lS(a).toLowerCase()]??null:null},
+  MODE_TILE:(k,m)=>{dclMode(lS(k),m);return null},CLIENT_DATA_TILE:(k,d)=>{if(LDLG)LDLG.cdata[lS(k)]=d;return null},
+  START_LIST:(k,op,ix)=>{if(!LDLG)return null;const key=lS(k),o=op==null?3:Number(op);LDLG.lk={key,op:o,ix:ix==null?0:Number(ix),items:o===3?[]:[...(LDLG.lists[key]||[])]};return key},
+  ADD_LIST:s=>{const L=LDLG&&LDLG.lk;if(!L)return null;if(L.op===1){L.items[L.ix]=lS(s)}else L.items.push(lS(s));return s},
+  END_LIST:()=>{const L=LDLG&&LDLG.lk;if(!L)return null;LDLG.lists[L.key]=L.items;LDLG.lk=null;if(LDLG.el){const el=dclKeyEl(L.key);if(el&&el.tagName==='SELECT'){const v=dclGet(L.key);el.innerHTML=L.items.map(s=>`<option>${esc(s)}</option>`).join('');if(v)dclSet(L.key,v)}}return null},
+  START_IMAGE:k=>{if(!LDLG)return null;LDLG.ik=lS(k);LDLG.ops=[];return k},FILL_IMAGE:(x,y,w,h,c)=>{if(LDLG&&LDLG.ops)LDLG.ops.push(['f',Number(x),Number(y),Number(w),Number(h),Number(c)]);return c},
+  VECTOR_IMAGE:(x1,y1,x2,y2,c)=>{if(LDLG&&LDLG.ops)LDLG.ops.push(['v',Number(x1),Number(y1),Number(x2),Number(y2),Number(c)]);return c},SLIDE_IMAGE:()=>null,
+  END_IMAGE:()=>{if(!LDLG||!LDLG.ik)return null;const k=LDLG.ik;LDLG.imgs[k]=(LDLG.imgs[k]||[]).concat(LDLG.ops);if(LDLG.el)dclPaint(k,LDLG.ops);LDLG.ik=null;LDLG.ops=null;return null},
+  DIMX_TILE:k=>{const f=t=>{if(t.attrs.key===k)return t;for(const c of t.kids){const r=f(c);if(r)return r}return null};const t=LDLG&&f(LDLG.t);return BigInt(t?(+t.attrs.width||10)*8:80)},
+  DIMY_TILE:k=>{const f=t=>{if(t.attrs.key===k)return t;for(const c of t.kids){const r=f(c);if(r)return r}return null};const t=LDLG&&f(LDLG.t);return BigInt(t?(+t.attrs.height||3)*16:48)},
+  GRREAD:function*(tr,ak,ct){lflush();const v=yield* lask(Q('gr','',{track:tr!=null}));return v==null?[2n,13n]:v},
+  GRDRAW:()=>null,GRVECS:()=>null,GRTEXT:()=>null,
+  GETENV:n=>{try{return localStorage.getItem('draftline-env-'+lS(n).toUpperCase())}catch(e){return null}},SETENV:(n,v)=>{try{localStorage.setItem('draftline-env-'+lS(n).toUpperCase(),lS(v))}catch(e){}return v},
+  'VL-REGISTRY-READ':(k,n)=>{try{return localStorage.getItem('draftline-reg-'+lS(k)+'|'+(n??''))}catch(e){return null}},'VL-REGISTRY-WRITE':(k,n,v)=>{try{localStorage.setItem('draftline-reg-'+lS(k)+'|'+(n??''),lstr(v))}catch(e){}return v},'VL-REGISTRY-DELETE':()=>LT,'VL-REGISTRY-DESCENDENTS':()=>null,
+  'VL-STRING-TRANSLATE':(a,b,s)=>{a=lS(a);b=lS(b);return[...lS(s)].map(c=>{const i=a.indexOf(c);return i<0?c:(b[i]??b[b.length-1]??c)}).join('')},
+  'VL-STRING-POSITION':(c,s,st,fr)=>{s=lS(s);const ch=String.fromCharCode(Number(c));const k=fr?s.lastIndexOf(ch,st==null?undefined:Number(st)):s.indexOf(ch,st==null?0:Number(st));return k<0?null:BigInt(k)},
+  'VL-STRING-ELT':(s,i)=>BigInt(lS(s).charCodeAt(Number(i))||0),'VL-STRING-MISMATCH':(a,b)=>{a=lS(a);b=lS(b);let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return BigInt(i)},
+  'VL-LIST-LENGTH':l=>l==null?0n:Array.isArray(l)?BigInt(l.length):null,'VL-PRINC-TO-STRING':x=>lstr(x),
+  'VL-BB-REF':s=>LV.get(s)??null,'VL-PROPAGATE':s=>s,'VL-DOC-SET':(s,v)=>{LV.set(s,v);return v},'VL-DOC-REF':s=>LV.get(s)??null,'VL-DOC-EXPORT':()=>null,'VL-DOC-IMPORT':()=>null,'VL-ARX-IMPORT':()=>null,'VL-ACAD-DEFUN':()=>null,'VL-ACAD-UNDEFUN':()=>null,
+  'VL-LOAD-ALL':()=>null,'VL-LOAD-REACTORS':()=>null,'VL-VBALOAD':()=>null,'VL-VBARUN':()=>null,'VL-GET-RESOURCE':()=>null,'VL-INFP':()=>null,'VL-ANNOTATIVE-GET':()=>null,
+  STARTAPP:()=>null,'ACAD_COLORDLG':(c)=>c??7n,'ACAD_TRUECOLORDLG':c=>c,'ACAD-PUSH-DBMOD':()=>LT,'ACAD-POP-DBMOD':()=>LT,ACAD_HELPDLG:()=>null,HELP:()=>null,SETFUNHELP:()=>null,
+  TEXTBOX:l=>{const G=lgroups(l),gv=c=>(G.find(g=>g[0]===c)||[])[1];const s=String(gv(1)||''),h=Number(gv(40)||S.textH),w=textW(s,h,String(gv(7)||S.tstyle||'Standard'));return[[0,-h*.2,0],[w,h,0]]},
+  NENTSEL:function*(m){const r=yield* LB.ENTSEL(m);return r},NENTSELP:function*(m){const r=yield* LB.ENTSEL(m);return r},
+  XDROOM:()=>16383n,XDSIZE:l=>BigInt(lstr(l,1).length),
+  NAMEDOBJDICT:()=>new LEn(lpid('D:root',{kind:'tbl',tt:'DICTIONARY',name:'root'})),DICTSEARCH:()=>null,DICTADD:(d,k,o)=>o,DICTREMOVE:()=>null,DICTNEXT:()=>null,DICTRENAME:()=>null,
+  SSNAMEX:(s,i)=>{if(!(s instanceof LSS))return null;const ids=i==null?s.ids:[s.ids[Number(i)]].filter(x=>x!=null);return LL(ids.map(id=>[0n,new LEn(id),0n]))},
+  'VLAX-CURVE-GETSTARTPOINT':o=>{const e=lcurve(o),ps=tess(e)[0]||[];return ps.length?fromP(ps[0]):null},'VLAX-CURVE-GETENDPOINT':o=>{const e=lcurve(o),ps=tess(e)[0]||[];return ps.length?fromP(ps[ps.length-1]):null},
+  'VLAX-CURVE-GETDISTATPARAM':(o,p)=>{const e=lcurve(o);return lcurveLen(e)*Math.min(1,Number(p)/Math.max(1,(e.pts||[0,0]).length-1))},'VLAX-CURVE-GETDISTATPOINT':(o,q)=>{const e=lcurve(o),ps=tess(e)[0]||[],t=toP(q);let s=0;for(let i=0;i+1<ps.length;i++){const a=ps[i],b=ps[i+1],L=dist(a,b),u=L?Math.max(0,Math.min(1,dot(sub(t,a),sub(b,a))/(L*L))):0;if(dist(add(a,mul(sub(b,a),u)),t)<1e-6)return s+L*u;s+=L}return null},
+  'VLAX-CURVE-GETCLOSESTPOINTTO':(o,q)=>{const e=lcurve(o),t=toP(q);let best=null,bd=1/0;for(const ps of tess(e))for(let i=0;i+1<ps.length;i++){const a=ps[i],b=ps[i+1],d=sub(b,a),L=dot(d,d),u=L?Math.max(0,Math.min(1,dot(sub(t,a),d)/L)):0,p=add(a,mul(d,u)),dd=dist(p,t);if(dd<bd){bd=dd;best=p}}return best?fromP(best):null},
+  'VLAX-CURVE-GETAREA':o=>{const e=lcurve(o);return e.t==='circle'?Math.PI*e.r*e.r:e.pts?polyArea(e.pts):0},'VLAX-CURVE-ISCLOSED':o=>{const e=lcurve(o);return lB(e.t==='circle'||e.t==='ellipse'||!!e.closed)},
+  'VLAX-CURVE-GETENDPARAM':o=>{const e=lcurve(o);return e.pts?e.pts.length-(e.closed?0:1):e.t==='circle'?TAU:e.t==='arc'?sweep(e.a0,e.a1):1},'VLAX-CURVE-GETSTARTPARAM':()=>0,
+  'VLAX-CURVE-GETPOINTATPARAM':(o,p)=>{const e=lcurve(o);p=Number(p);if(e.pts){const n=e.pts.length,i=Math.floor(p),f=p-i,a=e.pts[i%n],b=e.pts[(i+1)%n];if(!a)return null;return fromP(b?add(a,mul(sub(b,a),f)):a)}if(e.t==='circle')return fromP(polar(e.c,e.r,p));if(e.t==='arc')return fromP(polar(e.c,e.r,e.a0+p));if(e.t==='line')return fromP(add(e.a,mul(sub(e.b,e.a),p)));return null},
+  'VLAX-CURVE-GETDISTATPARAM':(o,p)=>{const e=lcurve(o);p=Number(p);if(e.pts){let s=0;for(let i=0;i<Math.floor(p)&&i+1<=e.pts.length;i++){const b=e.pts[(i+1)%e.pts.length];if(b)s+=dist(e.pts[i],b)}const i=Math.floor(p),a=e.pts[i],b=e.pts[(i+1)%e.pts.length];if(a&&b)s+=dist(a,b)*(p-i);return s}if(e.t==='circle'||e.t==='arc')return e.r*p;if(e.t==='line')return dist(e.a,e.b)*p;return 0},
+  'VLAX-CURVE-GETPOINTATDIST':(o,d)=>{const e=lcurve(o);d=Number(d);for(const ps of tess(e)){let s=0;for(let i=0;i+1<ps.length;i++){const L=dist(ps[i],ps[i+1]);if(s+L>=d-1e-9)return fromP(add(ps[i],mul(sub(ps[i+1],ps[i]),L?(d-s)/L:0)));s+=L}}return null},
+  'VLAX-CURVE-GETFIRSTDERIV':(o,p)=>{const e=lcurve(o);if(e.pts){const i=Math.min(Math.floor(Number(p)),e.pts.length-2),a=e.pts[i],b=e.pts[i+1]||e.pts[0];return fromP(sub(b,a))}if(e.t==='line')return fromP(sub(e.b,e.a));if(e.t==='circle'||e.t==='arc'){const t=(e.a0||0)+Number(p);return[-e.r*Math.sin(t),e.r*Math.cos(t),0]}return null}
+});
+/* entities inside block definitions, reachable from (tblsearch "BLOCK" n) -> -2 -> entnext */
+const LBE=new WeakMap();
+function lbent(name,e){let id=LBE.get(e);if(id==null){id=LPN++;LBE.set(e,id)}LPI.set(id,{kind:'bent',name,e});return id}
+function lbOwner(e){const id=LBE.get(e);if(id==null)return null;const o=LPI.get(id);return o&&S.blocks[o.name]&&S.blocks[o.name].ents.includes(e)?o.name:null}
+{const ts1=LB.TBLSEARCH;LB.TBLSEARCH=(t,n,nx)=>{const r=ts1(t,n,nx);if(r&&lS(t).toUpperCase()==='BLOCK'){const k=String((r.find(x=>x instanceof LDP&&Number(x.a)===2)||{}).d);const b=S.blocks[k];if(b&&b.ents.length)r.push(lPair(-2,new LEn(lbent(k,b.ents[0]))));r.push(lPair(3,k),lPair(1,''))}return r}}
+{const eg=LB.ENTGET;LB.ENTGET=(en,apps)=>{const x=lent(en);if(!x)return null;const bn=lbOwner(x);const o=lentget2(bn?{...x,id:LBE.get(x)}:x,apps?[...apps].map(String):null);if(bn){o[0]=lPair(-1,new LEn(LBE.get(x)));const i=o.findIndex(y=>y instanceof LDP&&Number(y.a)===5);if(i>=0)o[i]=lPair(5,LBE.get(x).toString(16).toUpperCase())}return o}}
+{const en0=LB.ENTNEXT;LB.ENTNEXT=e=>{if(e!=null){const x=lent(e);const bn=x&&lbOwner(x);if(bn){const L=S.blocks[bn].ents,k=L.indexOf(x);return k>=0&&k+1<L.length?new LEn(lbent(bn,L[k+1])):null}}return en0(e)}}
+{const ed0=LB.ENTDEL;LB.ENTDEL=e=>{const x=lent(e);const bn=x&&lbOwner(x);if(bn){const b=S.blocks[bn];b.ents=b.ents.filter(y=>y!==x);lchg();return e}return ed0(e)}}
+function lcurve(o){if(o instanceof LEn){const e=lent(o);if(!e)throw new LErr('bad argument type: curve');return e}return vObj(o).e}
+function lcurveLen(e){return tess(e).reduce((s,ps)=>s+ps.slice(1).reduce((a,p,i)=>a+dist(ps[i],p),0),0)}
+/* type names, printing, :keywords */
+{const t0=LB.TYPE;LB.TYPE=x=>x instanceof LVO?lsym('VLA-OBJECT'):x instanceof LSA?lsym('SAFEARRAY'):x instanceof LVar?lsym('VARIANT'):x instanceof LRx?lsym('VLR-'+x.type.toUpperCase()+'-REACTOR'):x instanceof LFH?lsym('FILE'):t0(x)}
+{const p0=LB.PRINC,p1=LB.PRIN1,pr=LB.PRINT;LB.PRINC=function(x,f){if(!arguments.length)return LVOID;if(f instanceof LFH){f.buf+=lstr(x);return x}return p0(x)};LB.PRIN1=function(x,f){if(!arguments.length)return LVOID;if(f instanceof LFH){f.buf+=lstr(x,1);return x}return p1(x)};LB.PRINT=function(x,f){if(f instanceof LFH){f.buf+='\n'+lstr(x,1)+' ';return x}return pr(x)}}
+/* tables */
+{const ts0=LB.TBLSEARCH;LB.TBLSEARCH=(t,n,nx)=>{t=lS(t).toUpperCase();n=lS(n);
+  if(t==='LTYPE'){const k=/^(continuous|bylayer|byblock)$/i.test(n)?n:Object.values(LTDXF||{}).find(x=>x.toLowerCase()===n.toLowerCase());return k||dxfLt(n)&&dxfLt(n)!=='cont'&&Object.values(LTDXF||{}).some(x=>x.toUpperCase()===n.toUpperCase())?[lPair(0,'LTYPE'),lPair(2,k||n),lPair(70,0n),lPair(3,'')]:null}
+  if(t==='APPID'){const k=(S.regapps||[]).find(x=>x===n.toUpperCase());return k?[lPair(0,'APPID'),lPair(2,k),lPair(70,0n)]:null}
+  if(t==='LAYER'){const l=S.layers.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!l)return null;return[lPair(0,'LAYER'),lPair(2,l.name),lPair(70,BigInt((l.frz?1:0)|(l.lock?4:0))),lPair(62,BigInt(aciOf(l.color)*(l.on===false?-1:1))),lPair(6,(LTDXF&&LTDXF[l.lt])||'Continuous'),lPair(370,BigInt(l.lw>0?Math.round(l.lw*100):-3))]}
+  if(t==='STYLE'){const k=Object.keys(S.tstyles).find(x=>x.toLowerCase()===n.toLowerCase());if(!k)return null;const y={...TSDEF,...S.tstyles[k]};return[lPair(0,'STYLE'),lPair(2,k),lPair(70,0n),lPair(40,y.h||0),lPair(41,y.wf||1),lPair(50,y.obl||0),lPair(3,(y.ff||y.font||'arial')+'.ttf'),lPair(4,'')]}
+  if(t==='DIMSTYLE'){const k=Object.keys(S.dstyles||{}).find(x=>x.toLowerCase()===n.toLowerCase());if(!k)return null;const D={...DSDEF,...S.dstyles[k]};return[lPair(0,'DIMSTYLE'),lPair(2,k),lPair(70,0n),lPair(3,(D.pre||'')+((D.pre||D.suf)?'<>':'')+(D.suf||'')),lPair(40,D.dsc||1),lPair(41,(D.asz||1)*D.h),lPair(42,(D.exo||0)*D.h),lPair(43,(D.dli||2.4)*D.h),lPair(44,(D.exe||0)*D.h),lPair(140,D.h),lPair(144,D.lf||1),lPair(147,(D.gap||0)*D.h),lPair(271,BigInt(D.prec|0)),lPair(77,BigInt(['centered','above','outside','jis','below'].indexOf(D.tv)>0?1:0)),lPair(340,D.ts||'Standard')]}
+  return ts0(t,n,nx)};
+ LB.TBLNEXT=(t,rw)=>{t=lS(t).toUpperCase();const L=t==='LAYER'?S.layers.map(l=>l.name):t==='BLOCK'?Object.keys(S.blocks):t==='STYLE'?Object.keys(S.tstyles):t==='DIMSTYLE'?Object.keys(S.dstyles||{}):t==='LTYPE'?['ByBlock','ByLayer','Continuous',...Object.values(LTDXF||{}).filter(x=>!/^continuous$/i.test(x))]:t==='APPID'?(S.regapps||[]):[];
+  const it=LB.TBLNEXT.it||(LB.TBLNEXT.it={});if(rw!=null||it[t]==null)it[t]=0;const n=L[it[t]++];return n==null?null:LB.TBLSEARCH(t,n)}}
+/* selection filters: -4 grouping, relational tests, xdata */
+function lfilter2(F){if(!F)return()=>true;const items=(F||[]).map(x=>x instanceof LDP?[Number(x.a),x.d]:Array.isArray(x)&&lnum(x[0])?[Number(x[0]),Number(x[0])===-3?x.slice(1):x.slice(1)]:null).filter(Boolean);let i=0;
+  function seq(){const out=[];while(i<items.length){const[c,v]=items[i];if(c===-4){const op=String(v).trim().toUpperCase();if(/^<(AND|OR|NOT|XOR)$/.test(op)){i++;out.push({op:op.slice(1),kids:seq()})}else if(/^(AND|OR|NOT|XOR)>$/.test(op)){i++;return out}else{i++;const g=items[i++];if(g)out.push({rel:op,g})}}else{i++;out.push({g:[c,v]})}}return out}
+  const tree=seq();const cache=new WeakMap();const el=e=>{let l=cache.get(e);if(!l){l=lentget2(e,['*']);cache.set(e,l)}return l};
+  const val=(e,c)=>{if(c===0)return ltyp(e);if(c===8)return e.layer||'0';if(c===2&&e.t==='insert')return e.name;if(c===2&&e.t==='hatch')return e.pat;if(c===62)return BigInt(e.color?aciOf(e.color):256);if(c===1&&e.t==='text')return e.s;
+    const g=el(e).find(x=>x instanceof LDP?Number(x.a)===c:Array.isArray(x)&&Number(x[0])===c);return g==null?undefined:g instanceof LDP?g.d:g.slice(1)};
+  const cmp=(a,b,op)=>{a=Number(a);b=Number(b);return op==='='?a===b:op==='!='||op==='/='||op==='<>'?a!==b:op==='<'?a<b:op==='>'?a>b:op==='<='?a<=b:op==='>='?a>=b:true};
+  const test=([c,v],e,rel)=>{if(c===-3){const apps=(Array.isArray(v)?v:[v]).map(a=>String(Array.isArray(a)?a[0]:a).toUpperCase());const have=xdGet(e).map(a=>String(a[0]).toUpperCase());return apps.every(p=>have.some(h=>lwc(h,p)))}
+    const x=val(e,c);if(x===undefined)return rel==='*'?false:c===62&&false;if(rel==='*')return true;
+    if(typeof v==='string'&&typeof x==='string')return(rel==='!='||rel==='/='||rel==='<>')?!lwc(x.toUpperCase(),v.toUpperCase()):lwc(x.toUpperCase(),v.toUpperCase());
+    if(Array.isArray(v)&&Array.isArray(x)){const ops=(rel||'=,=,=').split(',').map(s=>s.trim());return v.every((q,k)=>ops[k]==='*'||cmp(x[k],q,ops[k]||'='))}
+    if(lnum(v)&&lnum(x))return cmp(x,v,rel||'=');return x===v};
+  const ev=(n,e)=>n.op?(n.op==='AND'?n.kids.every(k=>ev(k,e)):n.op==='OR'?n.kids.some(k=>ev(k,e)):n.op==='NOT'?!n.kids.every(k=>ev(k,e)):n.kids.filter(k=>ev(k,e)).length===1):test(n.g,e,n.rel);
+  return e=>{try{return tree.every(n=>ev(n,e))}catch(x){return false}}}
+lfilter=lfilter2;
+/* system variables that LISP programs read */
+{const add=(k,g,s)=>{if(!(k in LSV)&&!LSVF[k])LSVF[k]=[g,s||(()=>{})]};
+  add('DWGPREFIX',()=>'C:/Draftline/');add('DWGNAME',()=>(S.name||'Drawing1')+'.dwg');add('MEASUREMENT',()=>1n,()=>{});add('MILLISECS',()=>BigInt(Math.round(performance.now())));add('DATE',()=>2440587.5+Date.now()/864e5);add('CDATE',()=>{const d=new Date();return+(`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}${String(d.getSeconds()).padStart(2,'0')}`)});
+  add('SCREENSIZE',()=>[W||1200,H||800]);add('CVPORT',()=>curL()&&!UIS.ms?1n:2n);add('TILEMODE',()=>curL()?0n:1n,v=>{});add('VIEWCTR',()=>[V.cx,V.cy,0]);add('VIEWSIZE',()=>(H||800)/V.s);add('LASTPOINT',()=>typeof lastPt!=='undefined'&&lastPt?fromP(lastPt):[0,0,0],v=>{try{lastPt=toP(v)}catch(e){}});
+  add('LWDISPLAY',()=>T.lwt?1n:0n,v=>{T.lwt=!!Number(v)});add('DIMDLI',()=>{const D=dsty({ds:S.dstyle});return(D.dli||2.4)*D.h});add('DIMSCALE',()=>dsty({ds:S.dstyle}).dsc||1,v=>{const n=S.dstyle||'Standard';S.dstyles=S.dstyles||{};S.dstyles[n]={...(S.dstyles[n]||{}),dsc:lN(v)}});
+  add('DIMLFAC',()=>dsty({ds:S.dstyle}).lf||1,v=>{const n=S.dstyle||'Standard';S.dstyles=S.dstyles||{};S.dstyles[n]={...(S.dstyles[n]||{}),lf:lN(v)}});add('DIMTXT',()=>dsty({ds:S.dstyle}).h);add('DIMASZ',()=>{const D=dsty({ds:S.dstyle});return(D.asz||1)*D.h});
+  add('INSUNITS',()=>4n,()=>{});add('ACADVER',()=>'24.0s (LMS Tech)');add('PRODUCT',()=>'Draftline');add('PLATFORM',()=>navigator.userAgent);add('LOGINNAME',()=>'user');add('TEMPPREFIX',()=>'C:/Temp/');add('MYDOCUMENTSPREFIX',()=>'C:/Draftline/');add('ROAMABLEROOTPREFIX',()=>'C:/Draftline/');add('LOCALROOTPREFIX',()=>'C:/Draftline/');
+  add('EXTMIN',()=>{const b=extents(S.ents);return b?[b.x0,b.y0,0]:[0,0,0]});add('EXTMAX',()=>{const b=extents(S.ents);return b?[b.x1,b.y1,0]:[0,0,0]});add('CTAB',()=>curL()?curL().name:'Model');add('UCSORG',()=>[0,0,0]);add('UCSXDIR',()=>[1,0,0]);add('UCSYDIR',()=>[0,1,0]);add('WORLDUCS',()=>1n);add('VIEWTWIST',()=>0);
+  add('HPNAME',()=>S.hpat||'ANSI31',v=>{S.hpat=String(v).toUpperCase()});add('HPSCALE',()=>S.hsc||1,v=>{S.hsc=lN(v)});add('HPANG',()=>S.hang||0,v=>{S.hang=lN(v)});add('CELWEIGHT',()=>-1n);add('CANNOSCALEVALUE',()=>1);add('CANNOSCALE',()=>'1:1');add('DBMOD',()=>1n);add('UNDOCTL',()=>5n);add('REGENMODE',()=>1n);
+  for(const k of['HPTRANSPARENCY','CETRANSPARENCY'])if(!(k in LSV)&&!LSVF[k])LSV[k]=k[0]==='H'?'use current':'ByLayer';
+  for(const k of['TEXTEDITMODE','HPASSOC','HPDRAWORDER','HPISLANDDETECTION','HPISLANDDETECTIONMODE','SELECTIONPREVIEW','TRANSPARENCYDISPLAY','PEDITACCEPT','QAFLAGS','DIMASSOC','MIRRTEXT','HPGAPTOL','DELOBJ','PICKADD','PICKAUTO','DRAGMODE','OSNAPZ','SNAPANG','ATTMODE','GRIPS','SDI','LISPINIT','TRAYICONS','DYNPROMPT','FIELDEVAL','XREFNOTIFY','PROXYNOTICE','DIMTFILL','FILLMODE','QTEXTMODE','UCSFOLLOW','UCSICON','VISRETAIN','LAYLOCKFADECTL','HPLAYER','HPCOLOR','HPBACKGROUNDCOLOR','CMLEADERSTYLE','PLINETYPE','EDGEMODE','TRIMEXTENDMODE','ZOOMFACTOR','MBUTTONPAN','DIMBLK','HIDEPRECISION','PICKSTYLE'])if(!(k in LSV)&&!LSVF[k])LSV[k]=0n;}
+{const sv0=lsetvar;lsetvar=(n,v)=>{const u=lS(n).toUpperCase();if(!(u in LSV)&&!LSVF[u]){LSV[u]=v;}const old=lgetvar(u);const r=sv0(n,v);if(lrxHas('sysvar')&&!LRXBUSY)lrxFire('sysvar','sysVarChanged',[u,LT]);return r}}
 Object.entries(LB).forEach(([k,f])=>{f.ln=k;LV.set(lsym(k),f)});LV.set(lsym('PI'),Math.PI);LV.set(lsym('PAUSE'),'\\');
 const lfind=n=>{const b=n.replace(/^.*[\\/]/,'').replace(/\.lsp$/i,'').toLowerCase();return Object.keys(LFILES).find(k=>k.toLowerCase().replace(/\.lsp$/i,'')===b)};
 /* running */
 function* lfinish(){while(LACT){const v=LACT.r.value.inplace&&LACT.r.value.k==='str'?null:yield* lask(LACT.r.value);lstep(v)}}
 function lsync(g){const r=g.next();if(!r.done){try{g.return()}catch(e){}throw new LErr('this needs input; run it from the command line instead')}return r.value}
 function lerrMsg(e){return e instanceof LErr?e.message:'error: '+e.message}
-function* ltop(body,echo){LSTEPS=0;LOUT='';LINIT=null;LCAN=false;let done=false;
+function* ltop(body,echo){LSTEPS=0;LOUT='';LINIT=null;LCAN=false;LCATCH=0;LSAVED=false;LMK={blk:null,ins:null};let done=false;
   try{const r=yield* body();yield* lfinish();lflush();if(echo&&r!==LVOID)log(lstr(r,1));done=true;return}
   catch(e){done=true;if(LACT){try{LACT.g.return()}catch(x){}LACT=null}lflush();if(!(e instanceof LErr))console.error(e);if(!e.handled)yield* lhandle(e)}
   finally{if(!done){if(LACT){try{LACT.g.return()}catch(x){}LACT=null}lcancelHook()}}}
