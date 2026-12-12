@@ -549,6 +549,7 @@ select option,select optgroup{background:var(--pan);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.scards button{transition:none}.scards button:hover{transform:none}}
 /* one ribbon height for every tab (with or without the scroll bar) */
 #ribbon{height:110px;box-sizing:border-box;overflow-y:hidden;align-items:flex-start}#ribbon .grp{height:93px;box-sizing:border-box}#ribbon .grp>.bt{flex:1 1 auto;min-height:0}#ribbon .grp>h3{flex:none}
+.sth{margin:12px 0 6px;padding-bottom:3px;font-size:12px;font-weight:600;border-bottom:1px solid var(--line);opacity:.85}.sth:first-child{margin-top:2px}.arrsel{display:flex;align-items:center;gap:6px;width:100%}.arrsel select{flex:1;min-width:0}.arri{flex:none;color:var(--ink)}
 </style>
 
 <header class="top">
@@ -681,15 +682,17 @@ const APPVER='1.3.0';
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
 function setJst(e,j){const s=annoS(e),base=add(e.p,s.jst&&s.jst!=='L'?jstOff(s):P(0,0));e.jst=j;const s2=annoS(e);e.p=sub(base,j==='L'?P(0,0):jstOff(s2));if(j==='L')delete e.jst}
-function annoS(e){if(!e||!e.anno)return e;const k=annoK();if(Math.abs(k-1)<1e-12)return e;const h=(e.t==='dim'||e.t==='leader')?(e.h||dsty(e).h):e.h;return{...e,h:h*k}}
+function annoSty(e){try{return e.t==='text'?!!tstyle(e.st).anno:e.t==='dim'?!!dsty(e).anno:e.t==='leader'?!!lsty(e).anno:false}catch(x){return false}}
+function annoS(e){if(!e||!(e.anno||annoSty(e)))return e;const k=annoK();if(Math.abs(k-1)<1e-12)return e;const h=(e.t==='dim'||e.t==='leader')?(e.h||dsty(e).h):e.h;return{...e,h:h*k}}
 function setAnno(e,on){if(!!e.anno===on)return;const h=(e.t==='dim'||e.t==='leader')?(e.h||dsty(e).h):e.h,k=1/((S.ascale)||1);if(on){e.anno=true;e.h=h/k}else{delete e.anno;e.h=h*k}}
 const annoF=e=>['Annotative',e.anno?'Yes':'No',v=>setAnno(e,v==='Yes'),['Yes','No']];
 const FS=1.4,LS=1.6;
 const FONTS={shx:"'ISOCPEUR','Arial Narrow','IBM Plex Sans',sans-serif",sans:"'IBM Plex Sans',Arial,sans-serif",mono:"'IBM Plex Mono','Courier New',monospace",serif:"Georgia,'Times New Roman',serif",narrow:"'Arial Narrow','IBM Plex Sans',sans-serif"};
 const FONTN={sans:'Sans (IBM Plex Sans)',shx:'CAD stroke look (for SHX fonts)',mono:'Mono (IBM Plex Mono)',serif:'Serif (Georgia)',narrow:'Narrow (Arial Narrow)'};
-const TSDEF={font:'sans',h:0,wf:1,obl:0,fs:'n',ud:false,bk:false},LSDEF={arrow:'closed',asz:1,h:0,land:1,ts:'Standard',type:'straight',lcol:'',tcol:'',landon:true,lgap:.4,attach:'mid',tframe:false},
+const TSDEF={font:'sans',h:0,wf:1,obl:0,fs:'n',ud:false,bk:false},LSDEF={arrow:'closed',asz:1,h:0,land:1,ts:'Standard',type:'straight',lcol:'',tcol:'',landon:true,lgap:.4,attach:'mid',tframe:false,llt:'',llw:'',maxp:3,a1:0,a2:0,lsc:1,ctype:'mtext',dtext:'',blk:'circle',bsc:1,bcol:''},
   DSDEF={h:4,ts:'Standard',arrow:'closed',asz:1,exo:.3,exe:.5,gap:.75,prec:2,aprec:0,pre:'',suf:'',lf:1,arrow2:'',dlc:'',elc:'',tc:'',tfill:'',tframe:false,tv:'above',ta:'aligned',sd1:false,sd2:false,se1:false,se2:false,efl:false,efll:5,dsc:1,arcs:'before',
-    uf:'dec',dsep:'.',rnd:0,zl:false,zt:true,afmt:'deg',alt:false,altf:.0393701,altp:2,altpre:'',altsuf:'',altpos:'after',tol:'none',tp:0,tm:0,tolp:2};
+    uf:'dec',dsep:'.',rnd:0,zl:false,zt:true,afmt:'deg',alt:false,altf:.0393701,altp:2,altpre:'',altsuf:'',altpos:'after',tol:'none',tp:0,tm:0,tolp:2,
+    dlt:'',dlw:'',elt1:'',elt2:'',elw:'',dle:0,dli:2.4,cen:'mark',cens:.5,brks:.5,jang:45,th:'c',tvd:'lr',fit:'best',tix:false,soxd:false,tmove:'beside',tofl:true,azl:false,azt:true,altuf:'dec',altrnd:0,altzl:false,altzt:false};
 let IPE=null,editingId=null;
 
 const PAPERS={'ISO A4':[297,210],'ISO A3':[420,297],'ISO A2':[594,420],'ISO A1':[841,594],'ISO A0':[1189,841],'ANSI A (Letter)':[279.4,215.9],'ANSI B (Tabloid)':[431.8,279.4],'ANSI C':[558.8,431.8],'ANSI D':[863.6,558.8]};
@@ -860,8 +863,8 @@ function polyArea(pts){let a=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pt
 function polyLen(pts,closed){let s=0;for(let i=0;i+1<pts.length;i++)s+=dist(pts[i],pts[i+1]);if(closed&&pts.length>1)s+=dist(pts[pts.length-1],pts[0]);return s}
 function dimDir(e){const d=e.mode==='h'?P(1,0):e.mode==='v'?P(0,1):unit(sub(e.b,e.a));return{d,n:P(-d.y,d.x)}}
 /* dimension numbers: unit format, precision, separator, round off, zero suppression, alternate units and tolerances from the dimension style */
-function dimNum(v,D,alt){const p=clamp((alt?D.altp:D.prec)|0,0,8),uf=alt?'dec':D.uf;if(!alt&&D.rnd>0)v=Math.round(v/D.rnd)*D.rnd;
-  const num=x=>{let t=x.toFixed(p);if(D.zt&&t.includes('.'))t=t.replace(/0+$/,'').replace(/\.$/,'');if(D.zl)t=t.replace(/^(-?)0\./,'$1.');if(/^-0?$/.test(t)||t==='-.')t='0';return t.replace('.',D.dsep||'.')};
+function dimNum(v,D,alt){const p=clamp((alt?D.altp:D.prec)|0,0,8),uf=alt?(D.altuf||'dec'):D.uf,rd=alt?D.altrnd:D.rnd,ZT=alt?D.altzt:D.zt,ZL=alt?D.altzl:D.zl;if(rd>0)v=Math.round(v/rd)*rd;
+  const num=x=>{let t=x.toFixed(p);if(ZT&&t.includes('.'))t=t.replace(/0+$/,'').replace(/\.$/,'');if(ZL)t=t.replace(/^(-?)0\./,'$1.');if(/^-0?$/.test(t)||t==='-.')t='0';return t.replace('.',D.dsep||'.')};
   if(uf==='arch'||uf==='frac'){const neg=v<0;v=Math.abs(v);const den=2**p;let ft=0,inch=v;if(uf==='arch'){ft=Math.floor(v/12+1e-9);inch=v-ft*12}const n=Math.round(inch*den);let w=Math.floor(n/den);const r=n-w*den;if(uf==='arch'&&w>=12){ft++;w-=12}
     let fr='';if(r){let a=r,b=den;while(a%2===0&&b%2===0){a/=2;b/=2}fr=a+'/'+b}const ins=fr?(w?w+' ':'')+fr:String(w);return(neg?'-':'')+(uf==='arch'?`${ft}'-${ins}"`:ins)}
   if(uf==='eng'){const neg=v<0;v=Math.abs(v);const ft=Math.floor(v/12+1e-9);return(neg?'-':'')+`${ft}'-${num(v-ft*12)}"`}
@@ -871,7 +874,7 @@ function dimText(e,val){const D=dsty(e),m=val*(D.lf||1),pv=x=>(D.pre||'')+dimNum
   if(D.alt){const a=(D.altpre||'')+dimNum(m*(D.altf||1),D,true)+(D.altsuf||'');v+=D.altpos==='below'?'\n['+a+']':' ['+a+']'}
   return e.txt?e.txt.replace('<>',v):v}
 function angTxt(D,a){if(D.afmt==='dms'){let d=Math.floor(a+1e-9),mf=(a-d)*60,m=Math.floor(mf+1e-9),s=Math.round((mf-m)*60);if(s>=60){s=0;m++}if(m>=60){m=0;d++}return D.aprec>=2?`${d}°${m}'${s}"`:D.aprec===1?`${d}°${Math.round(mf)}'`:`${Math.round(a)}°`}
-  if(D.afmt==='rad')return(a*Math.PI/180).toFixed(D.aprec).replace('.',D.dsep||'.')+'r';return fmt(a,D.aprec).replace('.',D.dsep||'.')+'°'}
+  if(D.afmt==='rad')return(a*Math.PI/180).toFixed(D.aprec).replace('.',D.dsep||'.')+'r';{let t=a.toFixed(clamp(D.aprec|0,0,8));if(D.azt!==false)t=t.replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');if(D.azl)t=t.replace(/^(-?)0\./,'$1.');return t.replace('.',D.dsep||'.')+'°'}}
 const arcSym=(D,t)=>D.arcs==='none'?t:D.arcs==='above'?'⌒\n'+t:'⌒'+t;
 function dimTB(g,D){const b=textBox(g.text.p,g.text.h,g.text.s,g.text.rot,true,D.ts),c=mul(add(add(b[0],b[1]),add(b[2],b[3])),.25);return b.map(q=>add(c,mul(sub(q,c),1.15)))}
 function readable(r){r=Math.atan2(Math.sin(r),Math.cos(r));if(r>Math.PI/2+1e-6||r<=-Math.PI/2+1e-6)r+=Math.PI;return r}
@@ -879,7 +882,7 @@ function dimGeom(e){const g=dimGeom0(e);if(e.brk){g.lines=dimBreakLines(e,g.line
 /* Cuts dimension and extension lines where other objects cross them (DIMBREAK). */
 const DBC=new Map();
 function dimBreakLines(e,lines){if(e.id==null)return dimBreakLines0(e,lines);const k=JSON.stringify(lines),c=DBC.get(e.id);if(c&&c.k===k&&c.m===S.model)return c.v;const v=dimBreakLines0(e,lines);if(DBC.size>2000)DBC.clear();DBC.set(e.id,{k,v,m:S.model});return v}
-function dimBreakLines0(e,lines){const gap=(e.h||dsty(e).h)*.5,ps=[];
+function dimBreakLines0(e,lines){const gap=(e.h||dsty(e).h)*(dsty(e).brks??.5),ps=[];
   for(const o of(ANVP!=null?S.model:S.ents||S.model||[])){if(o.id===e.id||o.t==='dim'||o.t==='text'||o.t==='hatch'||!visible(o))continue;for(const pr of prims(o))ps.push(pr)}
   const out=[];for(const[a,b]of lines){const L=dist(a,b);if(L<EPS){out.push([a,b]);continue}const ts=[];for(const pr of ps)for(const x of inter({k:'s',a,b},pr)){const t=dist(a,x)/L;if(t>1e-6&&t<1-1e-6)ts.push(t)}
     if(!ts.length){out.push([a,b]);continue}ts.sort((x,y)=>x-y);let s=0;const g=gap/L;for(const t of ts){if(t-g>s)out.push([lerp(a,b,s),lerp(a,b,t-g)]);s=Math.max(s,t+g)}if(s<1)out.push([lerp(a,b,s),b])}
@@ -899,33 +902,79 @@ function dimGeom0(e){
   if(e.mode==='arc'){const D=dsty(e),c=a,r=dist(c,b),s0=ang(c,b),s1=ang(c,e.q),sw=sweep(s0,s1),R=Math.max(dist(c,p),EPS),lines=[];
     for(const an of[s0,s1]){const out=R>=r;lines.push([polar(c,out?r+h*D.exo:r-h*D.exo,an),polar(c,out?R+h*D.exe:R-h*D.exe,an)])}
     const m=s0+sw/2;return{lines,arcs:[[c,R,s0,s1]],arrows:[[polar(c,R,s0),s0-Math.PI/2],[polar(c,R,s1),s1+Math.PI/2]],text:{p:polar(c,R+h*.9,m),rot:readable(m-Math.PI/2),s:arcSym(D,dimText(e,r*sw)),h},lk:lines.map(()=>'e')}}
-  if(e.mode==='jog'){const D=dsty(e),r=dist(a,b),q=e.q||a,u=unit(sub(b,q)),nn=P(-u.y,u.x),j1=p,j2=add(add(j1,mul(u,h)),mul(nn,h*1.2)),rot=readable(ang(j2,b)),up=P(-Math.sin(rot),Math.cos(rot));
+  if(e.mode==='jog'){const D=dsty(e),r=dist(a,b),q=e.q||a,u=unit(sub(b,q)),nn=P(-u.y,u.x),j1=p,j2=add(add(j1,mul(u,h*1.2/Math.tan(rad(clamp(D.jang??45,5,90))+1e-9))),mul(nn,h*1.2)),rot=readable(ang(j2,b)),up=P(-Math.sin(rot),Math.cos(rot));
     return{lines:[[q,j1],[j1,j2],[j2,b]],arcs:[],arrows:[[b,ang(j2,b)]],text:{p:add(lerp(j2,b,.5),mul(up,h*D.gap)),rot,s:'R'+dimText(e,r),h}}}
   if(e.mode==='ang'){const c=a,A1=ang(c,b),A2=ang(c,e.q),pa=ang(c,p),R=Math.max(dist(c,p),EPS);let s0,s1,e0,e1;if(inArc(pa,A1,A2)){s0=A1;s1=A2;e0=b;e1=e.q}else{s0=A2;s1=A1;e0=e.q;e1=b}
     const sw=sweep(s0,s1),lines=[];for(const[X,an]of[[e0,s0],[e1,s1]]){const d=dist(c,X);if(d<R-h*.3)lines.push([polar(c,d+h*.3,an),polar(c,R+h*.5,an)])}
     const m=s0+sw/2,rot=readable(m-Math.PI/2);return{lines,arcs:[[c,R,s0,s1]],arrows:[[polar(c,R,s0),s0-Math.PI/2],[polar(c,R,s1),s1+Math.PI/2]],text:{p:polar(c,R+h*.9,m),rot,s:(t=>e.txt?e.txt.replace('<>',t):t)(angTxt(dsty(e),deg(sw))),h},lk:lines.map(()=>'e')}}
-  if(e.mode==='r'||e.mode==='d'){const r=dist(a,b),dr=ang(a,p),b1=polar(a,r,dr),out=dist(a,p)>r,far=out?p:b1,rot=dsty(e).ta==='horizontal'?0:readable(dr),up=P(-Math.sin(rot),Math.cos(rot));
-    const val=e.mode==='d'?2*r:r,s=(e.mode==='d'?'Ø':'R')+dimText(e,val);
-    const tp=add(out?lerp(b1,p,.6):lerp(a,b1,.55),mul(up,h*dsty(e).gap));
-    if(e.mode==='d'){const b2=polar(a,r,dr+Math.PI);return{lines:[[b2,far]],arcs:[],arrows:[[b1,dr],[b2,dr+Math.PI]],text:{p:tp,rot,s,h}}}
-    return{lines:[[a,far]],arcs:[],arrows:[[b1,dr]],text:{p:tp,rot,s,h}}}
+  if(e.mode==='r'||e.mode==='d'){const D=dsty(e),r=dist(a,b),dr=ang(a,p),b1=polar(a,r,dr),out=dist(a,p)>r,far=out?p:b1,rot=D.ta==='horizontal'||(D.ta==='iso'&&out)?0:readable(dr)+(D.tvd==='rl'?Math.PI:0),up=P(-Math.sin(rot),Math.cos(rot));
+    const val=e.mode==='d'?2*r:r,s=(e.mode==='d'?'Ø':'R')+dimText(e,val),vs=D.tv==='below'?-1:D.tv==='centered'?0:1;
+    const tp=add(out?lerp(b1,p,.6):lerp(a,b1,.55),mul(up,vs*h*D.gap));
+    const cm=[],cs=h*(D.cens??.5);if(out&&(D.cen??'mark')!=='none'&&cs>0){cm.push([P(a.x-cs,a.y),P(a.x+cs,a.y)],[P(a.x,a.y-cs),P(a.x,a.y+cs)]);if(D.cen==='line')for(const k of[0,1,2,3]){const u=polar(P(0,0),1,k*Math.PI/2);cm.push([add(a,mul(u,cs*2)),add(a,mul(u,r+cs))])}}
+    const ck=cm.map(()=>'c');
+    if(e.mode==='d'){const b2=polar(a,r,dr+Math.PI);return{lines:[[b2,far],...cm],lk:['d',...ck],arcs:[],arrows:[[b1,dr],[b2,dr+Math.PI]],text:{p:tp,rot,s,h}}}
+    return{lines:[[a,far],...cm],lk:['d',...ck],arcs:[],arrows:[[b1,dr]],text:{p:tp,rot,s,h}}}
   const D=dsty(e),{d,n}=dimDir(e),oa=dot(sub(p,a),n),ob=dot(sub(p,b),n),a2=add(a,mul(n,oa)),b2=add(b,mul(n,ob)),val=Math.abs(dot(sub(b,a),d));
   const ext=(o,base)=>{const s=Math.sign(o)||1,end=add(base,mul(n,o+s*h*D.exe));return[D.efl?add(base,mul(n,o-s*Math.min(Math.abs(o),D.efll||0))):add(base,mul(n,s*h*D.exo)),end]};
-  const s=dimText(e,val),lr=Math.atan2(d.y,d.x),hz=D.ta==='horizontal',rot=hz?0:readable(lr),up=P(-Math.sin(rot),Math.cos(rot)),mid=lerp(a2,b2,.5),cen=D.tv==='centered'||(hz&&Math.abs(Math.sin(lr))>1e-6);
-  let cut=0;if(cen){const w=textW(s,h,D.ts),nl=tLines(s).length,bh=h*1.2+(nl-1)*h*LS,th=rot-lr,hg=Math.abs(Math.cos(th))*w/2+Math.abs(Math.sin(th))*bh/2+h*D.gap*.5;if(2*hg<dist(a2,b2))cut=hg}
-  const dd=dist(a2,b2)>EPS?unit(sub(b2,a2)):d,lines=[],lk=[];if(!D.se1){lines.push(ext(oa,a));lk.push('e')}if(!D.se2){lines.push(ext(ob,b));lk.push('e')}
-  if(!D.sd1){lines.push([a2,cut?sub(mid,mul(dd,cut)):mid]);lk.push('d')}if(!D.sd2){lines.push([cut?add(mid,mul(dd,cut)):mid,b2]);lk.push('d')}
-  return{lines,lk,arcs:[],arrows:val>EPS?[...(D.sd1?[]:[[a2,ang(b2,a2),0]]),...(D.sd2?[]:[[b2,ang(a2,b2),1]])]:[],text:{p:cen?mid:add(mid,mul(up,h*D.gap)),rot,s,h}};
+  const s=dimText(e,val),lr=Math.atan2(d.y,d.x),sz=h*D.asz,w=textW(s,h,D.ts),L=dist(a2,b2),dd=L>EPS?unit(sub(b2,a2)):d,gp=h*D.gap;
+  /* Fit: what moves out when text and arrows do not both fit between the extension lines */
+  const arrFit=L>=2*sz+h*.2,txtFit=L>=w+2*gp,bothFit=L>=w+2*sz+2*gp;let tOut=false,aOut=false;
+  if(!bothFit){const f=D.fit||'best';if(f==='always')aOut=true;else if(f==='both')aOut=tOut=true;else if(f==='arrows'){aOut=true;tOut=!txtFit}else if(f==='text'){tOut=true;aOut=!arrFit}else if(txtFit)aOut=true;else if(arrFit)tOut=true;else aOut=tOut=true}
+  if(D.tix)tOut=false;const noArr=aOut&&D.soxd;
+  const hz=D.ta==='horizontal'||(D.ta==='iso'&&tOut);let rot=hz?0:readable(lr);if(D.tvd==='rl'&&!hz)rot+=Math.PI;const up=P(-Math.sin(rot),Math.cos(rot));
+  let tp=lerp(a2,b2,.5);const lines=[],lk=[];
+  if(!D.se1){lines.push(ext(oa,a));lk.push('e1')}if(!D.se2){lines.push(ext(ob,b));lk.push('e2')}
+  const ob2=aOut&&!noArr?2*sz:0;
+  if(!tOut){if(D.th==='e1')tp=add(a2,mul(dd,sz+gp+w/2));else if(D.th==='e2')tp=sub(b2,mul(dd,sz+gp+w/2))}
+  else{const tm=D.tmove||'beside';if(tm==='beside'){tp=add(b2,mul(dd,ob2+gp+w/2));lines.push([b2,add(b2,mul(dd,ob2+w+2*gp))]);lk.push('d')}
+    else{tp=add(tp,mul(P(-Math.sin(lr),Math.cos(lr)),(Math.sign(oa||1))*h*2.2));if(tm==='leader'){tp=add(tp,mul(dd,w/2+h));lines.push([lerp(a2,b2,.5),sub(tp,mul(dd,w/2+h*.3))]);lk.push('d')}}}
+  const side=Math.sign(dot(up,n))*(Math.sign(oa)||1),tv=hz&&!tOut&&Math.abs(Math.sin(lr))>1e-6?'centered':tOut&&D.tmove&&D.tmove!=='beside'?'centered':D.tv==='outside'?(side>=0?'above':'below'):D.tv==='jis'?'above':D.tv||'above';
+  let cut=0;const tpos=dot(sub(tp,a2),dd);
+  if(tv==='centered'&&!tOut){const nl=tLines(s).length,bh=h*1.2+(nl-1)*h*LS,th=rot-lr,hg=Math.abs(Math.cos(th))*w/2+Math.abs(Math.sin(th))*bh/2+gp*.5;if(2*hg<L)cut=hg}
+  else if(tv==='above')tp=add(tp,mul(up,gp));else if(tv==='below')tp=sub(tp,mul(up,gp));
+  const tick=['tick','oblique'].includes(D.arrow)?h*(D.dle||0):0,A0=sub(a2,mul(dd,tick)),B0=add(b2,mul(dd,tick)),at=t=>add(a2,mul(dd,clamp(t,0,L)));
+  const inner=!aOut||D.tofl!==false;
+  if(inner&&!D.sd1){lines.push([A0,at(tOut?L/2:tpos-cut)]);lk.push('d')}if(inner&&!D.sd2){lines.push([at(tOut?L/2:tpos+cut),B0]);lk.push('d')}
+  if(ob2){if(!D.sd1){lines.push([a2,sub(a2,mul(dd,ob2))]);lk.push('d')}if(!D.sd2&&!(tOut&&(D.tmove||'beside')==='beside')){lines.push([b2,add(b2,mul(dd,ob2))]);lk.push('d')}}
+  const arr=val<=EPS?[]:[...(D.sd1?[]:[[a2,aOut?ang(a2,b2):ang(b2,a2),0]]),...(D.sd2?[]:[[b2,aOut?ang(b2,a2):ang(a2,b2),1]])];
+  return{lines,lk,arcs:[],arrows:arr,noArr,text:{p:tp,rot,s,h}};
 }
-function arrowGeom(type,tip,th,sz){const o={fill:null,lines:[],dot:null},wing=w=>{const b=polar(tip,-sz*.85,th),n=P(-Math.sin(th)*w,Math.cos(th)*w);return[add(b,n),sub(b,n)]};
-  if(type==='closed')o.fill=[tip,...wing(sz*.22)];else if(type==='open')o.lines=wing(sz*.3).map(q=>[tip,q]);else if(type==='dot')o.dot={c:tip,r:sz*.25};else if(type==='tick')o.lines=[[polar(tip,sz*.45,th+Math.PI/4),polar(tip,-sz*.45,th+Math.PI/4)]];return o}
-const dimArrows=(e,g)=>{const D=dsty(e);return g.arrows.map(([t,th,k],i)=>arrowGeom((k??i)===1&&D.arrow2?D.arrow2:D.arrow,t,th,g.text.h*D.asz))};
-const agTess=a=>[...(a.fill?[[...a.fill,a.fill[0]]]:[]),...a.lines,...(a.dot?[arcPts(a.dot.c,a.dot.r,0,0,true)]:[])];
-const agEnts=a=>[...(a.fill?[{t:'pline',pts:a.fill,closed:true}]:[]),...a.lines.map(([p,q])=>({t:'line',a:p,b:q})),...(a.dot?[{t:'hatch',pat:'SOLID',sc:1,ang:0,loops:[arcPts(a.dot.c,a.dot.r,0,0,true).slice(0,-1)]}]:[])];
-function agDraw(a){ctx.beginPath();a.lines.forEach(([p,q])=>{mvS(p);lnS(q)});ctx.stroke();ctx.beginPath();if(a.fill)polyPath(a.fill,true);if(a.dot)polyPath(arcPts(a.dot.c,a.dot.r,0,0,true),true);ctx.fill()}
-function leaderTxt(e){const ls=lsty(e),n=e.pts.length,L=e.pts[n-1],Pp=e.pts[n-2]||L,sg=L.x>=Pp.x?1:-1,h=ls.h>0?ls.h:(e.h||dsty(e).h),w=e.s?textW(e.s,h,ls.ts):0,nl=e.s?tLines(e.s).length:1,
+function arrowGeom(type,tip,th,sz){const o={fills:[],lines:[],rings:[],dots:[],thick:false},u=P(Math.cos(th),Math.sin(th)),n=P(-u.y,u.x),at=(a,b)=>add(add(tip,mul(u,-a*sz)),mul(n,b*sz)),pl=ps=>{for(let i=0;i+1<ps.length;i++)o.lines.push([ps[i],ps[i+1]])},sq=[at(-.25,.25),at(.25,.25),at(.25,-.25),at(-.25,-.25)];
+  switch(type){
+    case'closed':o.fills.push([tip,at(1,1/6),at(1,-1/6)]);break;
+    case'closedb':pl([tip,at(1,1/6),at(1,-1/6),tip]);break;
+    case'closedl':pl([tip,at(1,1/6),at(1,-1/6),tip]);o.lines.push([tip,at(1,0)]);break;
+    case'open':pl([at(1,1/6),tip,at(1,-1/6)]);break;
+    case'open30':pl([at(1,.268),tip,at(1,-.268)]);break;
+    case'right':pl([at(.5,.5),tip,at(.5,-.5)]);break;
+    case'dot':o.dots.push({c:tip,r:sz/4});break;
+    case'dotsm':o.dots.push({c:tip,r:sz/8});break;
+    case'dotb':o.rings.push({c:tip,r:sz/4});break;
+    case'dotsmb':o.rings.push({c:tip,r:sz/8});break;
+    case'origin':o.rings.push({c:tip,r:sz/4});break;
+    case'origin2':o.rings.push({c:tip,r:sz/4},{c:tip,r:sz/8});break;
+    case'tick':o.thick=true;o.lines.push([at(-.5,.5),at(.5,-.5)]);break;
+    case'oblique':o.lines.push([at(-.5,.5),at(.5,-.5)]);break;
+    case'box':pl([...sq,sq[0]]);break;
+    case'boxf':o.fills.push(sq);break;
+    case'datum':pl([at(0,.5),at(1,0),at(0,-.5),at(0,.5)]);break;
+    case'datumf':o.fills.push([at(0,.5),at(1,0),at(0,-.5)]);break;
+    case'integral':{const ps=[];for(let i=0;i<=16;i++){const s=-1+i/8;ps.push(at(.22*Math.sin(s*Math.PI),s*.5))}pl(ps);break}
+  }return o}
+const dimArrows=(e,g)=>{const D=dsty(e);return g.arrows.map(([t,th,k],i)=>g.noArr?arrowGeom('none',t,th,1):arrowGeom((k??i)===1&&D.arrow2?D.arrow2:D.arrow,t,th,g.text.h*D.asz))};
+const agTess=a=>[...a.fills.map(f=>[...f,f[0]]),...a.lines,...a.dots.map(d=>arcPts(d.c,d.r,0,0,true)),...a.rings.map(d=>arcPts(d.c,d.r,0,0,true))];
+const agEnts=a=>[...a.fills.map(f=>({t:'hatch',pat:'SOLID',sc:1,ang:0,loops:[f]})),...a.lines.map(([p,q])=>({t:'line',a:p,b:q,...(a.thick?{lw:.5}:{})})),...a.dots.map(d=>({t:'hatch',pat:'SOLID',sc:1,ang:0,loops:[arcPts(d.c,d.r,0,0,true).slice(0,-1)]})),...a.rings.map(d=>({t:'circle',c:d.c,r:d.r}))];
+function agDraw(a){const lw=ctx.lineWidth;if(a.thick)ctx.lineWidth=lw*2.2;ctx.beginPath();a.lines.forEach(([p,q])=>{mvS(p);lnS(q)});a.rings.forEach(d=>polyPath(arcPts(d.c,d.r,0,0,true),true));ctx.stroke();ctx.lineWidth=lw;
+  ctx.beginPath();a.fills.forEach(f=>polyPath(f,true));a.dots.forEach(d=>polyPath(arcPts(d.c,d.r,0,0,true),true));ctx.fill()}
+function leaderTxt(e){const ls=lsty(e),n=e.pts.length,L=e.pts[n-1],Pp=e.pts[n-2]||L,sg=L.x>=Pp.x?1:-1,h=(ls.h>0?ls.h:(e.h||dsty(e).h))*(ls.lsc||1),ct=ls.ctype||'mtext',s=ct==='none'?'':e.s,w=s?textW(s,h,ls.ts):0,nl=s?tLines(s).length:1,
   land=ls.landon===false?L:P(L.x+sg*h*(ls.land??1),L.y),g=h*(ls.lgap??.4),at=ls.attach||'mid',y=at==='top'?L.y-h:at==='bottom'||at==='ul'?L.y+h*.3+(nl-1)*h*LS:L.y-h*.45;
-  return{land,p:P(sg>0?land.x+g:land.x-g-w,y),h,w,ts:ls.ts,ul:at==='ul'&&e.s?[land,P(land.x+sg*(w+2*g),land.y)]:null}}
+  if(ct==='block'){const R=h*1.4*(ls.bsc||1),c=P(land.x+sg*R,land.y),t1=s?tLines(s)[0]:'',w1=t1?textW(t1,h,ls.ts):0;return{land,p:P(c.x-w1/2,c.y-h*.4),h,w:w1,ts:ls.ts,s:t1,ul:null,blk:{c,R,k:ls.blk||'circle'}}}
+  return{land,p:P(sg>0?land.x+g:land.x-g-w,y),h,w,ts:ls.ts,s,ul:at==='ul'&&s?[land,P(land.x+sg*(w+2*g),land.y)]:null}}
+/* outline of the block content of a leader (detail bubble, box, hexagon, slot, triangle) */
+function leaderBlk(b){const{c,R,k}=b;if(k==='box')return[P(c.x-R,c.y-R),P(c.x+R,c.y-R),P(c.x+R,c.y+R),P(c.x-R,c.y+R)];
+  if(k==='hex')return[0,1,2,3,4,5].map(i=>polar(c,R*1.12,i*Math.PI/3));if(k==='tri')return[0,1,2].map(i=>polar(c,R*1.5,Math.PI/2+i*2*Math.PI/3)).map(q=>add(q,P(0,-R*.25)));
+  if(k==='slot'){const o=[];for(let i=0;i<=12;i++)o.push(polar(P(c.x+R*.6,c.y),R*.7,-Math.PI/2+i*Math.PI/12));for(let i=0;i<=12;i++)o.push(polar(P(c.x-R*.6,c.y),R*.7,Math.PI/2+i*Math.PI/12));return o}
+  return arcPts(c,R,0,0,true).slice(0,-1)}
 function leaderPath(e,t){const L=lsty(e);if(L.type==='none')return null;const tail=L.landon===false?[]:[t.land];return L.type==='spline'&&e.pts.length>2?[...splinePts({pts:e.pts,closed:false}),...tail]:[...e.pts,...tail]}
 const leaderArrowGeom=(e,t)=>arrowGeom(lsty(e).arrow,e.pts[0],ang(e.pts[1]||e.pts[0],e.pts[0]),t.h*(lsty(e).asz||1));
 function insM(e){const b=S.blocks[e.name],base=b?b.base:P(0,0),co=Math.cos(e.rot||0),si=Math.sin(e.rot||0),sx=e.sx??1,sy=e.sy??1;const M=[co*sx,si*sx,-si*sy,co*sy,0,0];M[4]=e.p.x-(M[0]*base.x+M[2]*base.y);M[5]=e.p.y-(M[1]*base.x+M[3]*base.y);return M}
@@ -1003,7 +1052,7 @@ function tess(e){e=annoE(e);
     case'text':{const b=textBox(e.p,e.h,dispS(e.s),e.rot,false,e.st);return[[...b,b[0]]]}
     case'attdef':{const b=textBox(e.p,e.h,e.tag||'TAG',e.rot,false,e.st);return[[...b,b[0]]]}
     case'vport':{const R=vpRect(e);return[[P(R.x0,R.y0),P(R.x1,R.y0),P(R.x1,R.y1),P(R.x0,R.y1),P(R.x0,R.y0)]]}
-    case'leader':{const t=leaderTxt(e),o=[leaderPath(e,t)||[e.pts[0]]];o.push(...agTess(leaderArrowGeom(e,t)));o.push([e.pts[e.pts.length-1],t.land]);if(e.s){const b=textBox(t.p,t.h,e.s,0,false,t.ts);o.push([...b,b[0]])}return o}
+    case'leader':{const t=leaderTxt(e),o=[leaderPath(e,t)||[e.pts[0]]];o.push(...agTess(leaderArrowGeom(e,t)));o.push([e.pts[e.pts.length-1],t.land]);if(t.blk){const q=leaderBlk(t.blk);o.push([...q,q[0]])}if(t.s){const b=textBox(t.p,t.h,t.s,0,false,t.ts);o.push([...b,b[0]])}return o}
     case'insert':return blockEnts(e).flatMap(tess);
     case'dim':{const g=dimGeom(e),b=textBox(g.text.p,g.text.h,g.text.s,g.text.rot,true,dsty(e).ts);return[...g.lines,...g.arcs.map(([c,r,a0,a1])=>arcPts(c,r,a0,a1)),...dimArrows(e,g).flatMap(agTess),[...b,b[0]]]}
   }
@@ -1305,10 +1354,10 @@ function entArea(e){
   if(e.t==='hatch'){const a=e.loops.map(polyArea);return{area:a[0]-a.slice(1).reduce((s,x)=>s+x,0),per:e.loops.reduce((s,l)=>s+polyLen(l,true),0)}}
   return null;
 }
-function explodeDim(e){const g=dimGeom(e),D=dsty(e),kc=i=>((g.lk&&g.lk[i])||'d')==='e'?D.elc:D.dlc,dc=D.dlc?{color:D.dlc}:{},o=g.lines.map(([a,b],i)=>({t:'line',a,b,...(kc(i)?{color:kc(i)}:{})}));g.arcs.forEach(([c,r,a0,a1])=>o.push({t:'arc',c,r,a0,a1,...dc}));o.push(...dimArrows(e,g).flatMap(agEnts).map(x=>({...x,...dc})));
+function explodeDim(e){const g=dimGeom(e),D=dsty(e),kc=i=>((g.lk&&g.lk[i])||'d')[0]==='e'?D.elc:D.dlc,dc=D.dlc?{color:D.dlc}:{},o=g.lines.map(([a,b],i)=>{const k=(g.lk&&g.lk[i])||'d',lt=k==='e2'?D.elt2:k[0]==='e'?D.elt1:k==='d'?D.dlt:'',lw=k[0]==='e'?D.elw:D.dlw;return{t:'line',a,b,...(kc(i)?{color:kc(i)}:{}),...(lt?{lt}:{}),...(lw!==''&&lw!=null?{lw}:{})}});g.arcs.forEach(([c,r,a0,a1])=>o.push({t:'arc',c,r,a0,a1,...dc}));o.push(...dimArrows(e,g).flatMap(agEnts).map(x=>({...x,...dc})));
   const w=textW(g.text.s,g.text.h,dsty(e).ts),u=P(Math.cos(g.text.rot),Math.sin(g.text.rot)),v=P(-u.y,u.x);o.push({t:'text',p:add(add(g.text.p,mul(u,-w/2)),mul(v,-g.text.h*.5)),h:g.text.h,s:g.text.s,rot:g.text.rot,st:dsty(e).ts,...(D.tc?{color:D.tc}:{})});if(D.tframe||D.tol==='basic')o.push({t:'pline',pts:dimTB(g,D),closed:true,...(D.tc?{color:D.tc}:{})});return o}
-function explodeLeader(e){const t=leaderTxt(e),L=lsty(e),lc=L.lcol?{color:L.lcol}:{},tc=L.tcol?{color:L.tcol}:{},lp=leaderPath(e,t),o=lp?[{t:'pline',pts:lp,closed:false,...lc},...agEnts(leaderArrowGeom(e,t)).map(x=>({...x,...lc}))]:[];
-  if(t.ul)o.push({t:'line',a:t.ul[0],b:t.ul[1],...lc});if(e.s){o.push({t:'text',p:t.p,h:t.h,s:e.s,rot:0,st:t.ts,...tc});if(L.tframe)o.push({t:'pline',pts:textBox(t.p,t.h,e.s,0,false,t.ts),closed:true,...tc})}return o}
+function explodeLeader(e){const t=leaderTxt(e),L=lsty(e),lc=L.lcol?{color:L.lcol}:{},tc=L.tcol?{color:L.tcol}:{},lp=leaderPath(e,t),o=lp?[{t:'pline',pts:lp,closed:false,...lc,...(L.llt?{lt:L.llt}:{}),...(L.llw!==''&&L.llw!=null?{lw:L.llw}:{})},...agEnts(leaderArrowGeom(e,t)).map(x=>({...x,...lc}))]:[];
+  if(t.ul)o.push({t:'line',a:t.ul[0],b:t.ul[1],...lc});if(t.blk)o.push({t:'pline',pts:leaderBlk(t.blk),closed:true,...(L.bcol?{color:L.bcol}:lc)});if(t.s){o.push({t:'text',p:t.p,h:t.h,s:t.s,rot:0,st:t.ts,...tc});if(L.tframe&&!t.blk)o.push({t:'pline',pts:textBox(t.p,t.h,t.s,0,false,t.ts),closed:true,...tc})}return o}
 function flatten(e){e=annoE(e);switch(e.t){
   case'image':return e.frame===false?[]:[{t:'pline',pts:imgPts(e),closed:true,layer:e.layer,color:e.color}];
   case'mline':return tess(e).map(pl=>({t:'pline',pts:pl,closed:false,layer:e.layer,color:e.color,lt:e.lt,lw:e.lw}));
@@ -1333,6 +1382,7 @@ function drawTxt(s,p,h,rot,center,st){const y=tstyle(st),q=W2S(p),px=h*FS*V.s;if
   ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.transform(y.wf||1,0,-Math.tan(rad(y.obl||0)),1,0,0);if(y.bk||y.ud)ctx.scale(y.bk?-1:1,y.ud?-1:1);ctx.font=`${fsCss(y)}${px}px ${fontCss(y)}`;ctx.textAlign=center?'center':'left';ctx.textBaseline=center?'middle':'alphabetic';tLines(s).forEach((l,i)=>ctx.fillText(l,0,i*h*LS*V.s));ctx.restore()}
 function lwOf(e){return e.lw??lay(e.layer).lw??.25}
 function lwPx(e){return T.lwt?Math.max(1,lwOf(e)*3.8):1.25}
+function ltDash(lt){const pat=LTP[lt]||[];if(!pat.length)return[];const k=(S.lts||1)*(PAPER&&PVS?PVS:V.s),tot=pat.reduce((a,b)=>a+b,0)*k;if(tot<4)return[];return pat.map(x=>Math.max(1,x*k))}
 function dashPx(e){const lt=e.lt||lay(e.layer).lt,pat=LTP[lt]||[];if(!pat.length)return[];const k=(S.lts||1)*(PAPER&&PVS?PVS:V.s),tot=pat.reduce((a,b)=>a+b,0)*k;if(tot<4)return[];return pat.map(x=>Math.max(1,x*k))}
 const isLight=c=>{const v=parseInt((c||'#ffffff').slice(1),16);return((v>>16)*.299+(v>>8&255)*.587+(v&255)*.114)>200};
 const colOf=e=>{if(MONO)return'#000000';const c=e.color||lay(e.layer).color;return PAPER&&isLight(c)?'#000000':c};
@@ -1343,14 +1393,15 @@ function drawEnt(e,col,lw,dash,force){e=annoE(e);
     case'attdef':drawTxt(e.tag||'TAG',e.p,e.h,e.rot,false,e.st);return;
     case'vport':{ctx.setLineDash([]);const R=vpRect(e),a=W2S(P(R.x0,R.y1)),b=W2S(P(R.x1,R.y0));ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);return}
     case'dim':{const g=dimGeom(e),D=dsty(e),cc=k=>force||MONO||!k?col:(PAPER&&isLight(k)?'#000000':k);ctx.setLineDash([]);
-      for(const[c0,kd]of[[D.elc,'e'],[D.dlc,'d']]){ctx.strokeStyle=cc(c0);ctx.beginPath();g.lines.forEach(([a,b],i)=>{if(((g.lk&&g.lk[i])||'d')===kd){mvS(a);lnS(b)}});ctx.stroke()}
+      {const lw0=ctx.lineWidth;g.lines.forEach(([a,b],i)=>{const k=(g.lk&&g.lk[i])||'d',ex=k[0]==='e',lt=force?'':k==='e2'?D.elt2:ex?D.elt1:k==='d'?D.dlt:'',lw=ex?D.elw:D.dlw;ctx.strokeStyle=cc(ex?D.elc:D.dlc);ctx.setLineDash(lt?ltDash(lt):[]);if(!force&&lw!==''&&lw!=null&&T.lwt)ctx.lineWidth=PLOTTING?Math.max(1,lw*PLOTK):Math.max(1,lw*3.8);ctx.beginPath();mvS(a);lnS(b);ctx.stroke();ctx.lineWidth=lw0});ctx.setLineDash([])}
       ctx.strokeStyle=ctx.fillStyle=cc(D.dlc);for(const[c,r,a0,a1]of g.arcs)path({t:'arc',c,r,a0,a1}),ctx.stroke();dimArrows(e,g).forEach(agDraw);
       if(D.tfill&&!force){ctx.beginPath();polyPath(dimTB(g,D),true);ctx.fillStyle=D.tfill==='bg'?((PLOTTING||curL())?'#ffffff':UIS.bedit?'#232a36':OPT.bgModel):D.tfill;ctx.fill()}
       ctx.strokeStyle=ctx.fillStyle=cc(D.tc);if(D.tframe||D.tol==='basic'){ctx.beginPath();polyPath(dimTB(g,D),true);ctx.stroke()}
       drawTxt(g.text.s,g.text.p,g.text.h,g.text.rot,true,D.ts);return}
-    case'leader':{const t=leaderTxt(e),L=lsty(e),ag=leaderArrowGeom(e,t),lp=leaderPath(e,t),cc=k=>force||MONO||!k?col:(PAPER&&isLight(k)?'#000000':k);ctx.setLineDash([]);
-      ctx.strokeStyle=ctx.fillStyle=cc(L.lcol);if(lp){ctx.beginPath();polyPath(lp,false);ctx.stroke();agDraw(ag)}if(t.ul){ctx.beginPath();mvS(t.ul[0]);lnS(t.ul[1]);ctx.stroke()}
-      ctx.strokeStyle=ctx.fillStyle=cc(L.tcol);if(e.s){if(L.tframe){ctx.beginPath();polyPath(textBox(t.p,t.h,e.s,0,false,t.ts),true);ctx.stroke()}drawTxt(e.s,t.p,t.h,0,false,t.ts)}return}
+    case'leader':{const t=leaderTxt(e),L=lsty(e),ag=leaderArrowGeom(e,t),lp=leaderPath(e,t),cc=k=>force||MONO||!k?col:(PAPER&&isLight(k)?'#000000':k),lw0=ctx.lineWidth;ctx.setLineDash([]);
+      ctx.strokeStyle=ctx.fillStyle=cc(L.lcol);if(!force&&L.llw!==''&&L.llw!=null&&T.lwt)ctx.lineWidth=PLOTTING?Math.max(1,L.llw*PLOTK):Math.max(1,L.llw*3.8);if(lp){ctx.setLineDash(!force&&L.llt?ltDash(L.llt):[]);ctx.beginPath();polyPath(lp,false);ctx.stroke();ctx.setLineDash([]);agDraw(ag)}if(t.ul){ctx.beginPath();mvS(t.ul[0]);lnS(t.ul[1]);ctx.stroke()}ctx.lineWidth=lw0;
+      if(t.blk){ctx.strokeStyle=cc(L.bcol||L.lcol);ctx.beginPath();polyPath(leaderBlk(t.blk),true);ctx.stroke()}
+      ctx.strokeStyle=ctx.fillStyle=cc(L.tcol);if(t.s){if(L.tframe&&!t.blk){ctx.beginPath();polyPath(textBox(t.p,t.h,t.s,0,false,t.ts),true);ctx.stroke()}drawTxt(t.s,t.p,t.h,0,false,t.ts)}return}
     case'xline':{const u=polar(P(0,0),1,e.a),t=dot(sub(P(V.cx,V.cy),e.p),u),R=(W+H)/V.s,a=e.ray?Math.max(0,t-R):t-R;if(t+R<a)return;ctx.beginPath();mvS(add(e.p,mul(u,a)));lnS(add(e.p,mul(u,t+R)));ctx.stroke();return}
     case'point':{const q=W2S(e.p),pm=S.pdmode??3,b=pm&7;ctx.setLineDash([]);if(b===1&&!(pm&96))return;ctx.beginPath();if(b===2){ctx.moveTo(q.x-4,q.y);ctx.lineTo(q.x+4,q.y);ctx.moveTo(q.x,q.y-4);ctx.lineTo(q.x,q.y+4)}else if(b===3){ctx.moveTo(q.x-4,q.y-4);ctx.lineTo(q.x+4,q.y+4);ctx.moveTo(q.x+4,q.y-4);ctx.lineTo(q.x-4,q.y+4)}else if(b===4){ctx.moveTo(q.x,q.y);ctx.lineTo(q.x,q.y-4)}
       if(pm&32){ctx.moveTo(q.x+4,q.y);ctx.arc(q.x,q.y,4,0,TAU)}if(pm&64)ctx.rect(q.x-4,q.y-4,8,8);ctx.stroke();if(b===0||b===3){ctx.beginPath();ctx.arc(q.x,q.y,b===0?1:1.6,0,TAU);ctx.fill()}return}
@@ -1570,9 +1621,11 @@ C.TEXT=function*(){const p=yield Q('pt',`Specify start point of text (style ${S.
   let y=p;for(;;){const s=yield Q('str','Type on the drawing. Enter = next line, Enter on an empty line = done',{inplace:{p:y,h,rot:rad(r),st:S.tstyle,multi:false}});if(!s)return;save();addE({t:'text',p:y,h,s,rot:rad(r),st:S.tstyle});changed();y=polar(y,h*LS,rad(r)-Math.PI/2)}};
 C.MTEXT=function*(){const p=yield Q('pt','Specify first corner (top-left of text)');if(!isPt(p))return;
   const h=tstyle(S.tstyle).h||S.textH,tp=P(p.x,p.y-h),s=yield Q('str','Type on the drawing. Enter = new line, click outside or Ctrl+Enter = done, Esc = cancel',{inplace:{p:tp,h,rot:0,st:S.tstyle,multi:true}});if(!s||!s.trim())return;save();addE({t:'text',p:tp,h,s,rot:0,st:S.tstyle});changed()};
-C.LEADER=function*(){const pts=[];let v=yield Q('pt','Specify leader arrowhead location');if(!isPt(v))return;pts.push(v);
-  for(;;){v=yield Q('pt',pts.length<2?'Specify leader landing location':'Specify next point or Enter for text',{base:pts[pts.length-1],prev:p=>[{t:'leader',pts:[...pts,p],s:'',ds:S.dstyle}]});if(!isPt(v))break;pts.push(v);if(pts.length>=3)break}
-  if(pts.length<2)return;const tmp={t:'leader',pts,s:'',ds:S.dstyle,ls:S.lstyle},tt=leaderTxt(tmp),s=yield Q('str','Type the leader text. Enter = new line, click outside or Ctrl+Enter = done',{inplace:{p:tt.p,h:tt.h,rot:0,st:tt.ts,multi:true},prev:()=>[tmp]});save();addE({...tmp,s:s||''});changed()};
+C.LEADER=function*(){const pts=[],LS0=lsty({ls:S.lstyle}),mx=LS0.maxp>1?LS0.maxp:99,cons=(p)=>{const k=pts.length,a=k===1?LS0.a1:LS0.a2;if(!(a>0))return p;const b=pts[k-1],d=dist(b,p),an=Math.round(deg(ang(b,p))/a)*a;return polar(b,d,rad(an))};
+  let v=yield Q('pt','Specify leader arrowhead location');if(!isPt(v))return;pts.push(v);
+  for(;;){v=yield Q('pt',pts.length<2?'Specify leader landing location':'Specify next point or Enter for text',{base:pts[pts.length-1],prev:p=>[{t:'leader',pts:[...pts,cons(p)],s:'',ds:S.dstyle,ls:S.lstyle}]});if(!isPt(v))break;pts.push(cons(v));if(pts.length>=mx)break}
+  if(pts.length<2)return;const tmp={t:'leader',pts,s:'',ds:S.dstyle,ls:S.lstyle};if((LS0.ctype||'mtext')==='none'){save();addE(tmp);changed();return}
+  const tt=leaderTxt({...tmp,s:LS0.dtext||'X'}),q=LS0.ctype==='block'?'Type the bubble text (one line)':'Type the leader text. Enter = new line, click outside or Ctrl+Enter = done'+(LS0.dtext?` (empty uses "${LS0.dtext}")`:''),s=yield Q('str',q,{inplace:{p:tt.p,h:tt.h,rot:0,st:tt.ts,multi:LS0.ctype!=='block'},prev:()=>[tmp]});save();addE({...tmp,s:s||LS0.dtext||''});changed()};
 C.TEXTEDIT=function*(id){let e=id&&byId(id);if(!e){const pk=yield Q('pick','Select an annotation object',{filter:x=>['text','leader','dim'].includes(x.t)});if(pk==null)return;e=byId(pk.id)}
   if(!e)return;const isDim=e.t==='dim';let ip,s;
   if(e.t==='text'){const t=jstE(annoS(e));ip={p:t.p,h:t.h,rot:t.rot,st:t.st,multi:true}}
@@ -1668,7 +1721,7 @@ function* radDim(mode){const pk=yield Q('pick','Select arc or circle',{filter:e=
 C.DIMRADIUS=function*(){yield*radDim('r')};
 C.DIMDIAMETER=function*(){yield*radDim('d')};
 function* dimChain(base){let d=byId(S.lastDim);if(!d||d.t!=='dim'||!['h','v','al'].includes(d.mode)){const pk=yield Q('pick','Select linear dimension',{filter:e=>e.t==='dim'&&['h','v','al'].includes(e.mode)});if(pk==null)return;d=byId(pk.id)}
-  if(!d)return;const{n}=dimDir(d),sg=Math.sign(dot(sub(d.p,d.a),n))||1,gap=(d.h||dsty(d).h)*2.4;let prev=d,k=0;
+  if(!d)return;const{n}=dimDir(d),sg=Math.sign(dot(sub(d.p,d.a),n))||1,gap=(d.h||dsty(d).h)*(dsty(d).dli??2.4);let prev=d,k=0;
   const mk=x=>base?{t:'dim',mode:d.mode,a:d.a,b:x,p:add(d.p,mul(n,sg*gap*(k+1))),h:d.h,ds:d.ds}:{t:'dim',mode:prev.mode,a:prev.b,b:x,p:prev.p,h:prev.h,ds:prev.ds};
   for(;;){const x=yield Q('pt','Specify next extension line origin or Enter to finish',{base:base?d.a:prev.b,prev:x=>[mk(x)]});if(!isPt(x))return;save();prev=bindDim(addE(mk(x)));S.lastDim=prev.id;k++;changed()}}
 C.DIMCONTINUE=function*(){yield*dimChain(false)};
@@ -2925,24 +2978,28 @@ function optionsDialog(tab){if(cmd)cancel(true);optTab=tab||optTab;showModal({ti
   m.onchange=ev=>{const t=ev.target,d=t.dataset,v=readIn(t);if(v==null)return;
     if(d.snap)OPT.snaps[d.snap]=v;else if(d.o)OPT[d.o]=v;else if(d.t){if(T[d.t]!==v)tog(d.t)}else if(d.s){save();S[d.s]=d.s==='polarAdd'?v.split(/[,\s]+/).filter(Boolean).map(Number).filter(isFinite):v}done()}}
 const SK={text:{n:'Text',c:'tstyles',cur:'tstyle',ref:'st'},leader:{n:'Leader',c:'lstyles',cur:'lstyle',ref:'ls'},dims:{n:'Dimension',c:'dstyles',cur:'dstyle',ref:'ds'}};
-const ARR=[['closed','Closed filled'],['open','Open'],['dot','Dot'],['tick','Architectural tick'],['none','None']];
+const ARR=[['closed','Closed filled'],['closedb','Closed blank'],['closedl','Closed'],['dot','Dot'],['tick','Architectural tick'],['oblique','Oblique'],['open','Open'],['origin','Origin indicator'],['origin2','Origin indicator 2'],['right','Right angle'],['open30','Open 30'],['dotsm','Dot small'],['dotb','Dot blank'],['dotsmb','Dot small blank'],['box','Box'],['boxf','Box filled'],['datum','Datum triangle'],['datumf','Datum triangle filled'],['integral','Integral'],['none','None']];
+const LTO=[['','ByBlock'],...Object.entries(LTN)],LWO=[['','ByBlock'],...LWS.map(w=>[String(w),w.toFixed(2)+' mm'])];
+function arrIcon(t){if(!t)return'';const a=arrowGeom(t,P(30,0),0,16),y=q=>(-q.y).toFixed(1),x=q=>q.x.toFixed(1),pp=f=>f.map((q,i)=>(i?'L':'M')+x(q)+' '+y(q)).join('')+'Z';
+  return`<svg class="arri" viewBox="0 -10 40 20" width="40" height="20" aria-hidden="true"><path d="M2 0H30" stroke="currentColor" stroke-opacity=".45" fill="none"/><path d="${a.lines.map(([p,q])=>`M${x(p)} ${y(p)}L${x(q)} ${y(q)}`).join('')}${a.rings.map(r=>`M${(r.c.x+r.r).toFixed(1)} ${y(r.c)}a${r.r} ${r.r} 0 1 0 ${-2*r.r} 0a${r.r} ${r.r} 0 1 0 ${2*r.r} 0`).join('')}" stroke="currentColor" stroke-width="${a.thick?2.4:1.2}" fill="none"/><path d="${a.fills.map(pp).join('')}${a.dots.map(r=>`M${(r.c.x+r.r).toFixed(1)} ${y(r.c)}a${r.r} ${r.r} 0 1 0 ${-2*r.r} 0a${r.r} ${r.r} 0 1 0 ${2*r.r} 0`).join('')}" fill="currentColor"/></svg>`}
+const arrSel=(k,v,same)=>`<span class="arrsel">${arrIcon(v||(same?'':'closed'))}${oSel('y',k,v,same?[['','Same as first'],...ARR]:ARR)}</span>`;
 const stList=()=>{const K=SK[stTab];return Object.keys(S[K.c]).map(n=>`<button class="${n===stSel?'on':''}" data-pick="${esc(n)}">${esc(n)}${n===S[K.cur]?' (current)':''}</button>`).join('')};
 function stBody(){const K=SK[stTab],C=S[K.c];if(!C[stSel])stSel=S[K.cur];const s=C[stSel],ts=oSel('y','ts',s.ts,Object.keys(S.tstyles).map(n=>[n,n]));
   const V=k=>s[k]??({text:TSDEF,leader:LSDEF,dims:DSDEF}[stTab])[k],ycol=k=>{const v=s[k]||'';return`<button type="button" class="dd" data-ycol="${k}" style="max-width:280px">${v?swH(v):'<span class="sw sw-var"></span>'}<span class="ddl">${v?esc(colName(v)):'ByBlock (object colour)'}</span></button>`},
     sub=T=>{const cur=T[stSub[stTab]]?stSub[stTab]:Object.keys(T)[0];stSub[stTab]=cur;return[cur,`<div class="otabs stsub">${Object.entries(T).map(([k,l])=>`<button type="button" class="otab ${k===cur?'on':''}" data-st="${k}">${l}</button>`).join('')}</div>`]},
     fills=[['','None'],['bg','Background'],...[1,2,3,4,5,6,7].map(i=>[ACI[i],ACIN[i]])];
-  const F={text:()=>(s.ff||s.file?oRow('Font in the drawing',`<span>${esc(s.ff||'')}${s.file?' ('+esc(s.file)+')':''}</span>`,s.ff?'Shown with this font when it is installed on this computer. Pick another font below to replace it.':'SHX fonts are shown with a similar font.'):'')+oRow('Font',oSel('y','font',V('font'),Object.entries(FONTN)))+oRow('Font style',oSel('y','fs',V('fs'),[['n','Regular'],['b','Bold'],['i','Italic'],['bi','Bold italic']]))+oRow('Height',oNum('y','h',V('h'),0,1e5),'0 asks for a height each time.')+oRow('Width factor',oNum('y','wf',V('wf'),.1,5,.05))+oRow('Oblique angle (°)',oNum('y','obl',V('obl'),-60,60,1))+oRow('Upside down',oChk('y','ud',V('ud')))+oRow('Backwards',oChk('y','bk',V('bk'))),
+  const F={text:()=>'<h4 class="sth">Font</h4>'+(s.ff||s.file?oRow('Font in the drawing',`<span>${esc(s.ff||'')}${s.file?' ('+esc(s.file)+')':''}</span>`,s.ff?'Shown with this font when it is installed on this computer. Pick another font below to replace it.':'SHX fonts are shown with a similar font.'):'')+oRow('Font',oSel('y','font',V('font'),Object.entries(FONTN)))+oRow('Font style',oSel('y','fs',V('fs'),[['n','Regular'],['b','Bold'],['i','Italic'],['bi','Bold italic']]))+'<h4 class="sth">Size</h4>'+oRow('Annotative',oChk('y','anno',V('anno')),'Text of this style follows the annotation scale of the viewport or the model.')+oRow(V('anno')?'Paper text height':'Height',oNum('y','h',V('h'),0,1e5),'0 asks for a height each time.')+'<h4 class="sth">Effects</h4>'+oRow('Width factor',oNum('y','wf',V('wf'),.1,5,.05))+oRow('Oblique angle (°)',oNum('y','obl',V('obl'),-60,60,1))+oRow('Upside down',oChk('y','ud',V('ud')))+oRow('Backwards',oChk('y','bk',V('bk'))),
     leader:()=>{const[t,nav]=sub({fmt:'Leader format',str:'Leader structure',con:'Content'});return nav+({
-      fmt:()=>oRow('Type',oSel('y','type',V('type'),[['straight','Straight'],['spline','Spline'],['none','None']]))+oRow('Colour',ycol('lcol'))+oRow('Arrowhead',oSel('y','arrow',V('arrow'),ARR))+oRow('Arrow size (× text)',oNum('y','asz',V('asz'),.1,5,.1)),
-      str:()=>oRow('Include landing',oChk('y','landon',V('landon')))+oRow('Landing distance (× text)',oNum('y','land',V('land'),0,20,.1)),
-      con:()=>oRow('Text style',ts)+oRow('Text colour',ycol('tcol'))+oRow('Text height',oNum('y','h',V('h'),0,1e5),'0 uses the dimension text height.')+oRow('Frame text',oChk('y','tframe',V('tframe')))+oRow('Text attachment',oSel('y','attach',V('attach'),[['top','Top of top line'],['mid','Middle of text'],['bottom','Bottom of bottom line'],['ul','Underline bottom line']]))+oRow('Landing gap (× text)',oNum('y','lgap',V('lgap'),0,5,.05))})[t]()},
+      fmt:()=>'<h4 class="sth">General</h4>'+oRow('Type',oSel('y','type',V('type'),[['straight','Straight'],['spline','Spline'],['none','None']]))+oRow('Colour',ycol('lcol'))+oRow('Linetype',oSel('y','llt',V('llt'),LTO))+oRow('Lineweight',oSel('y','llw',V('llw'),LWO))+'<h4 class="sth">Arrowhead</h4>'+oRow('Symbol',arrSel('arrow',V('arrow')))+oRow('Size (× text)',oNum('y','asz',V('asz'),.1,5,.1)),
+      str:()=>'<h4 class="sth">Constraints</h4>'+oRow('Maximum leader points',oNum('y','maxp',V('maxp'),2,99,1))+oRow('First segment angle',oSel('y','a1',V('a1'),[[0,'Any angle'],[15,'15°'],[30,'30°'],[45,'45°'],[60,'60°'],[90,'90°']],1))+oRow('Second segment angle',oSel('y','a2',V('a2'),[[0,'Any angle'],[15,'15°'],[30,'30°'],[45,'45°'],[60,'60°'],[90,'90°']],1))+'<h4 class="sth">Landing settings</h4>'+oRow('Automatically include landing',oChk('y','landon',V('landon')))+oRow('Landing distance (× text)',oNum('y','land',V('land'),0,20,.1))+'<h4 class="sth">Scale</h4>'+oRow('Annotative',oChk('y','anno',V('anno')),'Leaders of this style follow the annotation scale.')+oRow('Specify scale',oNum('y','lsc',V('lsc'),.0001,1e5),'Multiplies text height, arrowhead, landing and gaps.'),
+      con:()=>oRow('Multileader type',oSel('y','ctype',V('ctype'),[['mtext','Mtext'],['block','Block'],['none','None']]))+(V('ctype')==='none'?'<p class="muted">Leaders of this style have no text or block.</p>':V('ctype')==='block'?'<h4 class="sth">Block options</h4>'+oRow('Source block',oSel('y','blk',V('blk'),[['circle','Detail callout (circle)'],['box','Box'],['hex','Hexagon'],['slot','Slot'],['tri','Triangle']]))+oRow('Colour',ycol('bcol'))+oRow('Scale',oNum('y','bsc',V('bsc'),.1,20,.1))+oRow('Text style',ts)+oRow('Text colour',ycol('tcol'))+oRow('Text height',oNum('y','h',V('h'),0,1e5),'0 uses the dimension text height.'):'<h4 class="sth">Text options</h4>'+oRow('Default text',oTxt('y','dtext',V('dtext')),'Used when you leave the text empty.')+oRow('Text style',ts)+oRow('Text colour',ycol('tcol'))+oRow('Text height',oNum('y','h',V('h'),0,1e5),'0 uses the dimension text height.')+oRow('Frame text',oChk('y','tframe',V('tframe')))+oRow('Text attachment',oSel('y','attach',V('attach'),[['top','Top of top line'],['mid','Middle of text'],['bottom','Bottom of bottom line'],['ul','Underline bottom line']]))+oRow('Landing gap (× text)',oNum('y','lgap',V('lgap'),0,5,.05)))})[t]()},
     dims:()=>{const[t,nav]=sub({lines:'Lines',sym:'Symbols and arrows',text:'Text',fit:'Fit',pu:'Primary units',alt:'Alternate units',tol:'Tolerances'});return nav+({
-      lines:()=>oRow('Dimension line colour',ycol('dlc'))+oRow('Suppress dim line 1',oChk('y','sd1',V('sd1')))+oRow('Suppress dim line 2',oChk('y','sd2',V('sd2')))+oRow('Extension line colour',ycol('elc'))+oRow('Suppress ext line 1',oChk('y','se1',V('se1')))+oRow('Suppress ext line 2',oChk('y','se2',V('se2')))+oRow('Extend beyond dim lines (× text)',oNum('y','exe',V('exe'),0,5,.05))+oRow('Offset from origin (× text)',oNum('y','exo',V('exo'),0,5,.05))+oRow('Fixed length extension lines',oChk('y','efl',V('efl')))+oRow('Fixed length',oNum('y','efll',V('efll'),0,1e5)),
-      sym:()=>oRow('First arrowhead',oSel('y','arrow',V('arrow'),ARR))+oRow('Second arrowhead',oSel('y','arrow2',V('arrow2'),[['','Same as first'],...ARR]))+oRow('Arrow size (× text)',oNum('y','asz',V('asz'),.1,5,.1))+oRow('Arc length symbol',oSel('y','arcs',V('arcs'),[['before','Preceding dimension text'],['above','Above dimension text'],['none','None']])),
-      text:()=>oRow('Text style',ts)+oRow('Text colour',ycol('tc'))+oRow('Fill colour',oSel('y','tfill',V('tfill'),fills))+oRow('Text height',oNum('y','h',V('h'),.001,1e5))+oRow('Draw frame around text',oChk('y','tframe',V('tframe')))+oRow('Vertical placement',oSel('y','tv',V('tv'),[['above','Above'],['centered','Centered']]))+oRow('Text alignment',oSel('y','ta',V('ta'),[['aligned','Aligned with dimension line'],['horizontal','Horizontal']]))+oRow('Offset from dim line (× text)',oNum('y','gap',V('gap'),0,5,.05)),
-      fit:()=>oRow('Use overall scale of',oNum('y','dsc',V('dsc'),.0001,1e5),'Multiplies text height, arrows, gaps and offsets.'),
-      pu:()=>oRow('Unit format',oSel('y','uf',V('uf'),[['dec','Decimal'],['eng','Engineering'],['arch','Architectural'],['frac','Fractional'],['sci','Scientific']]))+oRow('Precision',oSel('y','prec',V('prec'),precs(6),1),'Architectural and fractional: 0 = whole, 1 = 1/2, 2 = 1/4 … 6 = 1/64.')+oRow('Decimal separator',oSel('y','dsep',V('dsep'),[['.','Period ( . )'],[',','Comma ( , )'],[' ','Space']]))+oRow('Round off',oNum('y','rnd',V('rnd'),0,1e5))+oRow('Prefix',oTxt('y','pre',V('pre')))+oRow('Suffix',oTxt('y','suf',V('suf'),' mm'))+oRow('Measurement scale',oNum('y','lf',V('lf'),.000001,1e6))+oRow('Suppress leading zeros',oChk('y','zl',V('zl')))+oRow('Suppress trailing zeros',oChk('y','zt',V('zt')))+oRow('Angle format',oSel('y','afmt',V('afmt'),[['deg','Decimal degrees'],['dms','Degrees minutes seconds'],['rad','Radians']]))+oRow('Angle precision',oSel('y','aprec',V('aprec'),precs(4),1)),
-      alt:()=>oRow('Display alternate units',oChk('y','alt',V('alt')))+oRow('Multiplier',oNum('y','altf',V('altf'),.000001,1e6),'0.0393701 turns mm into inches.')+oRow('Precision',oSel('y','altp',V('altp'),precs(6),1))+oRow('Prefix',oTxt('y','altpre',V('altpre')))+oRow('Suffix',oTxt('y','altsuf',V('altsuf'),' in'))+oRow('Placement',oSel('y','altpos',V('altpos'),[['after','After primary value'],['below','Below primary value']])),
+      lines:()=>'<h4 class="sth">Dimension lines</h4>'+oRow('Colour',ycol('dlc'))+oRow('Linetype',oSel('y','dlt',V('dlt'),LTO))+oRow('Lineweight',oSel('y','dlw',V('dlw'),LWO))+oRow('Extend beyond ticks (× text)',oNum('y','dle',V('dle'),0,10,.05),'Used with the architectural tick and oblique arrowheads.')+oRow('Baseline spacing (× text)',oNum('y','dli',V('dli'),0,50,.1))+oRow('Suppress dim line 1',oChk('y','sd1',V('sd1')))+oRow('Suppress dim line 2',oChk('y','sd2',V('sd2')))+'<h4 class="sth">Extension lines</h4>'+oRow('Colour',ycol('elc'))+oRow('Linetype ext line 1',oSel('y','elt1',V('elt1'),LTO))+oRow('Linetype ext line 2',oSel('y','elt2',V('elt2'),LTO))+oRow('Lineweight',oSel('y','elw',V('elw'),LWO))+oRow('Suppress ext line 1',oChk('y','se1',V('se1')))+oRow('Suppress ext line 2',oChk('y','se2',V('se2')))+oRow('Extend beyond dim lines (× text)',oNum('y','exe',V('exe'),0,5,.05))+oRow('Offset from origin (× text)',oNum('y','exo',V('exo'),0,5,.05))+oRow('Fixed length extension lines',oChk('y','efl',V('efl')))+oRow('Fixed length',oNum('y','efll',V('efll'),0,1e5)),
+      sym:()=>'<h4 class="sth">Arrowheads</h4>'+oRow('First',arrSel('arrow',V('arrow')))+oRow('Second',arrSel('arrow2',V('arrow2'),1))+oRow('Arrow size (× text)',oNum('y','asz',V('asz'),.1,5,.1))+'<h4 class="sth">Centre marks</h4>'+oRow('Type',oSel('y','cen',V('cen'),[['none','None'],['mark','Mark'],['line','Line']]),'Drawn for radius and diameter dimensions placed outside the circle.')+oRow('Size (× text)',oNum('y','cens',V('cens'),0,10,.05))+'<h4 class="sth">Dimension break</h4>'+oRow('Break size (× text)',oNum('y','brks',V('brks'),0,10,.05))+'<h4 class="sth">Radius jog dimension</h4>'+oRow('Jog angle (°)',oNum('y','jang',V('jang'),5,90,1))+'<h4 class="sth">Arc length symbol</h4>'+oRow('Placement',oSel('y','arcs',V('arcs'),[['before','Preceding dimension text'],['above','Above dimension text'],['none','None']])),
+      text:()=>oRow('Text style',ts)+oRow('Text colour',ycol('tc'))+oRow('Fill colour',oSel('y','tfill',V('tfill'),fills))+oRow('Text height',oNum('y','h',V('h'),.001,1e5))+oRow('Draw frame around text',oChk('y','tframe',V('tframe')))+'<h4 class="sth">Text placement</h4>'+oRow('Vertical',oSel('y','tv',V('tv'),[['centered','Centered'],['above','Above'],['outside','Outside'],['jis','JIS'],['below','Below']]))+oRow('Horizontal',oSel('y','th',V('th'),[['c','Centered'],['e1','At ext line 1'],['e2','At ext line 2']]))+oRow('View direction',oSel('y','tvd',V('tvd'),[['lr','Left-to-right'],['rl','Right-to-left']]))+'<h4 class="sth">Text alignment</h4>'+oRow('Alignment',oSel('y','ta',V('ta'),[['horizontal','Horizontal'],['aligned','Aligned with dimension line'],['iso','ISO standard']]),'ISO standard: aligned when the text is inside the extension lines, horizontal when it is outside.')+oRow('Offset from dim line (× text)',oNum('y','gap',V('gap'),0,5,.05)),
+      fit:()=>'<h4 class="sth">Fit options</h4><p class="muted" style="margin:0 0 6px">If there is not enough room for both the text and the arrows between the extension lines, move out:</p>'+oRow('Move outside first',oSel('y','fit',V('fit'),[['best','Either text or arrows (best fit)'],['arrows','Arrows'],['text','Text'],['both','Both text and arrows'],['always','Always keep text between ext lines']]))+oRow('Suppress arrows if they do not fit',oChk('y','soxd',V('soxd')))+'<h4 class="sth">Text placement</h4><p class="muted" style="margin:0 0 6px">When the text is not in the default position, place it:</p>'+oRow('Place text',oSel('y','tmove',V('tmove'),[['beside','Beside the dimension line'],['leader','Over the dimension line, with leader'],['over','Over the dimension line, without leader']]))+'<h4 class="sth">Scale for dimension features</h4>'+oRow('Annotative',oChk('y','anno',V('anno')),'Dimensions of this style follow the annotation scale.')+oRow('Use overall scale of',oNum('y','dsc',V('dsc'),.0001,1e5),'Multiplies text height, arrows, gaps and offsets.')+'<h4 class="sth">Fine tuning</h4>'+oRow('Always keep text between ext lines',oChk('y','tix',V('tix')))+oRow('Draw dim line between ext lines',oChk('y','tofl',V('tofl'))),
+      pu:()=>oRow('Unit format',oSel('y','uf',V('uf'),[['dec','Decimal'],['eng','Engineering'],['arch','Architectural'],['frac','Fractional'],['sci','Scientific']]))+oRow('Precision',oSel('y','prec',V('prec'),precs(6),1),'Architectural and fractional: 0 = whole, 1 = 1/2, 2 = 1/4 … 6 = 1/64.')+oRow('Decimal separator',oSel('y','dsep',V('dsep'),[['.','Period ( . )'],[',','Comma ( , )'],[' ','Space']]))+oRow('Round off',oNum('y','rnd',V('rnd'),0,1e5))+oRow('Prefix',oTxt('y','pre',V('pre')))+oRow('Suffix',oTxt('y','suf',V('suf'),' mm'))+oRow('Measurement scale',oNum('y','lf',V('lf'),.000001,1e6))+oRow('Suppress leading zeros',oChk('y','zl',V('zl')))+oRow('Suppress trailing zeros',oChk('y','zt',V('zt')))+'<h4 class="sth">Angular dimensions</h4>'+oRow('Units format',oSel('y','afmt',V('afmt'),[['deg','Decimal degrees'],['dms','Degrees minutes seconds'],['rad','Radians']]))+oRow('Precision',oSel('y','aprec',V('aprec'),precs(4),1))+oRow('Suppress leading zeros',oChk('y','azl',V('azl')))+oRow('Suppress trailing zeros',oChk('y','azt',V('azt'))),
+      alt:()=>oRow('Display alternate units',oChk('y','alt',V('alt')))+oRow('Unit format',oSel('y','altuf',V('altuf'),[['dec','Decimal'],['eng','Engineering'],['arch','Architectural'],['frac','Fractional'],['sci','Scientific']]))+oRow('Multiplier',oNum('y','altf',V('altf'),.000001,1e6),'0.0393701 turns mm into inches.')+oRow('Precision',oSel('y','altp',V('altp'),precs(6),1))+oRow('Round distances to',oNum('y','altrnd',V('altrnd'),0,1e5))+oRow('Prefix',oTxt('y','altpre',V('altpre')))+oRow('Suffix',oTxt('y','altsuf',V('altsuf'),' in'))+oRow('Suppress leading zeros',oChk('y','altzl',V('altzl')))+oRow('Suppress trailing zeros',oChk('y','altzt',V('altzt')))+oRow('Placement',oSel('y','altpos',V('altpos'),[['after','After primary value'],['below','Below primary value']])),
       tol:()=>oRow('Method',oSel('y','tol',V('tol'),[['none','None'],['sym','Symmetrical'],['dev','Deviation'],['lim','Limits'],['basic','Basic']]))+oRow('Precision',oSel('y','tolp',V('tolp'),precs(6),1))+oRow('Upper value',oNum('y','tp',V('tp'),0,1e5))+oRow('Lower value',oNum('y','tm',V('tm'),0,1e5))})[t]()}};
   return`<canvas id="stprev" width="1300" height="220"></canvas><div class="ost"><div><div class="slist">${stList()}</div><div class="sbtns"><button class="fb" data-act="new">New</button><button class="fb" data-act="cur">Set current</button><button class="fb" data-act="del">Delete</button>${stTab==='dims'?'<button class="fb" data-act="apply" title="Give every dimension this style">Apply to all</button>':''}</div></div><div class="pform wide">${oRow('Name',`<input type="text" data-ren value="${esc(stSel)}" ${stSel==='Standard'?'disabled':''}>`)}${F[stTab]()}</div></div>`}
 function stPreview(){const c=$('#stprev');if(!c)return;const e=stTab==='text'?{t:'text',p:P(0,0),h:10,s:'AaBbCc 123 Ø56',rot:0,st:stSel}:stTab==='leader'?{t:'leader',pts:[P(0,0),P(12,10)],s:'Leader note',ls:stSel}:{t:'dim',mode:'h',a:P(0,0),b:P(60,0),p:P(0,12),ds:stSel},sv={ctx,W,H,V,dpr};
@@ -2959,7 +3016,7 @@ function stylesDialog(tab,keep){if(cmd)cancel(true);stTab=tab||stTab;stSel=keep&
     if(a)changed();m.innerHTML=stBody();stPreview()};
   m.onchange=ev=>{const t=ev.target,C=S[SK[stTab].c];
     if(t.dataset.ren!=null){const n=t.value.trim();if(!n||n===stSel||C[n]){t.value=stSel;return}save();C[n]=C[stSel];swapRef(stSel,n);delete C[stSel];stSel=n}
-    else if(t.dataset.y){const v=readIn(t);if(v==null)return;save();C[stSel][t.dataset.y]=v;if(t.dataset.y==='font'){delete C[stSel].ff;m.innerHTML=stBody()}}else return;
+    else if(t.dataset.y){const v=readIn(t);if(v==null)return;save();C[stSel][t.dataset.y]=v;if(t.dataset.y==='font')delete C[stSel].ff;if(['font','arrow','arrow2','ctype','anno'].includes(t.dataset.y)){const sc=m.scrollTop;m.innerHTML=stBody();m.scrollTop=sc}}else return;
     changed();m.querySelector('.slist').innerHTML=stList();stPreview()}}
 /* drag any dialog by its title */
 {let md=null,mx=0,my=0;const h=$('#mt'),bx=document.querySelector('.mbox');
