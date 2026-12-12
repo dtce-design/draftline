@@ -700,12 +700,12 @@ const PAPERS={'ISO A4':[297,210],'ISO A3':[420,297],'ISO A2':[594,420],'ISO A1':
 const SCALES=[['1:1',1],['1:2',.5],['1:4',.25],['1:5',.2],['1:8',.125],['1:10',.1],['1:16',1/16],['1:20',.05],['1:25',.04],['1:30',1/30],['1:40',.025],['1:50',.02],['1:100',.01],['1:200',.005],['1:500',.002],['1:1000',.001],['2:1',2],['4:1',4],['5:1',5],['8:1',8],['10:1',10]];
 let S,V={cx:100,cy:50,s:3},MONO=false,PAPER=false,PLOTTING=false,PLOTK=5,CURDRAWL=null,PVS=null;
 const UIS={tab:-1,ms:null,bedit:null,bview:null};
-const OPTD={undoMB:200,undoMax:200,asDelay:.4,saveFmt:'json',warnClose:false,hatchMax:3000,hoverMax:20000,textMinPx:2,imgMax:2400,lockFade:55,crossCol:'',menubar:false,bgModel:'#212830',bgLayout:'#4a505b',cross:100,ucs:true,navbar:true,snaps:{end:true,mid:true,cen:true,qua:true,int:true,ins:true,nod:true,per:true,tan:true,gce:false,nea:false},aperture:12,markerSz:6,polarTol:4,markerCol:'#b5ff3b',snapX:0,gridX:0,gridMaj:5,pickbox:7,grip:9,gripCol:'#3d9bff',hover:true,rclick:'enter',dblEdit:true,histFade:5,autosave:true,startup:true};
+const OPTD={undoMB:200,undoMax:200,asDelay:.4,saveFmt:'json',warnClose:false,hatchMax:3000,hoverMax:20000,textMinPx:2,imgMax:2400,lockFade:55,crossCol:'',menubar:false,bgModel:'#212830',bgLayout:'#4a505b',cross:100,ucs:true,navbar:true,snaps:{end:true,mid:true,cen:true,qua:true,int:true,ins:true,nod:true,per:true,tan:true,gce:false,nea:false},aperture:12,markerSz:6,polarTol:4,markerCol:'#b5ff3b',snapX:0,gridX:0,gridMaj:5,pickbox:7,magnet:14,grip:9,gripCol:'#3d9bff',hover:true,rclick:'enter',dblEdit:true,histFade:5,autosave:true,startup:true};
 let OPT=clone(OPTD);try{const o=JSON.parse(localStorage.getItem('draftline-options-v1'));if(o)OPT={...OPT,...o,snaps:{...OPTD.snaps,...(o.snaps||{})}}}catch(e){}
 function saveOpt(){try{localStorage.setItem('draftline-options-v1',JSON.stringify(OPT))}catch(e){}}
 const T={grid:true,snap:false,ortho:false,polar:true,osnap:true,otrack:true,dyn:true,lwt:false,tpy:true};
 let DI={f:0,v:['','']},ONE=null,acq=[],dwell=null,alignInfo=[];
-let sel=new Set(),hover=null,mouse=P(0,0),mscr=null,cp=P(0,0),snapInfo=null,trackInfo=null,cmd=null,lastCmd=null,lastPt=P(0,0),box=null,undoS=[],redoS=[],W=0,H=0,dpr=1,clip=null,zoomHist=[];
+let sel=new Set(),hover=null,GM=null,hoverPt=null,touchUp=false,mouse=P(0,0),mscr=null,cp=P(0,0),snapInfo=null,trackInfo=null,cmd=null,lastCmd=null,lastPt=P(0,0),box=null,undoS=[],redoS=[],W=0,H=0,dpr=1,clip=null,zoomHist=[];
 const logs=[];
 
 /* ---------- document ---------- */
@@ -1504,10 +1504,10 @@ function render(){
     if(r.base&&(r.k==='pt'||r.k==='num')&&!r.noRubber){const a=W2S(r.base),b=W2S(cp);ctx.strokeStyle='#9aa6b4';ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
     if(r.prev&&(mscr||r.k==='form')){const v=r.k==='num'?(isN(ci.value.trim())?+ci.value:numFromPt(r,cp)):r.k==='form'?formVals():cp;if(v!=null){let list=[];try{list=r.prev(v)||[]}catch(err){}for(const e of list)drawEnt(e,'#a8d4ff',1.4,[],true)}}
   }
-  if((!cmd||cmd.name==='GRIP')&&!isLocked()){ctx.setLineDash([]);for(const id of sel){const e=byId(id);if(!e||!visible(e))continue;grips(e).forEach((g,i)=>{const q=W2S(g),hot=cmd&&cmd.gi===i&&cmd.gid===id;const gz=OPT.grip,g2=gz/2;ctx.fillStyle=hot?'#ff4d4d':OPT.gripCol;ctx.strokeStyle='#0b1a2b';ctx.lineWidth=1;ctx.fillRect(q.x-g2,q.y-g2,gz,gz);ctx.strokeRect(q.x-g2,q.y-g2,gz,gz)})}}
+  if((!cmd||cmd.name==='GRIP')&&!isLocked()){ctx.setLineDash([]);for(const id of sel){const e=byId(id);if(!e||!visible(e))continue;grips(e).forEach((g,i)=>{const q=W2S(g),hot=cmd&&cmd.gi===i&&cmd.gid===id,mg=!cmd&&GM&&GM.e.id===id&&GM.i===i;const gz=OPT.grip+(mg?2:0),g2=gz/2;ctx.fillStyle=hot?'#ff4d4d':mg?'#ff9a3d':OPT.gripCol;ctx.strokeStyle='#0b1a2b';ctx.lineWidth=1;ctx.fillRect(q.x-g2,q.y-g2,gz,gz);ctx.strokeRect(q.x-g2,q.y-g2,gz,gz)})}}
   if(box&&box.lasso&&box.lasso.length>1)drawLasso(ctx);else if(box&&box.end){const a=box.s,b=box.end,win=b.x>=a.x;ctx.fillStyle=win?'rgba(61,155,255,.12)':'rgba(80,220,120,.12)';ctx.strokeStyle=win?'#3d9bff':'#50dc78';ctx.lineWidth=1;ctx.setLineDash(win?[]:[6,4]);ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y))}
   if(snapInfo)marker(snapInfo);
-  if(mscr&&mscr.mouse){const isP=r&&(r.k==='pt'||r.k==='num'),{x,y}=isP?W2S(cp):mscr;ctx.setLineDash([]);ctx.strokeStyle=OPT.crossCol||((!curL()&&!UIS.bedit&&isLight(OPT.bgModel))?'#1c2128':'#e9eef4');ctx.lineWidth=1;ctx.beginPath();const L=Math.max(8,Math.max(W,H)*OPT.cross/200);ctx.moveTo(x-L,y+.5);ctx.lineTo(x+L,y+.5);ctx.moveTo(x+.5,y-L);ctx.lineTo(x+.5,y+L);ctx.stroke();if(!r||r.k==='sel'||r.k==='pick'){const pb=Math.max(2,Math.round(OPT.pickbox*.7));ctx.strokeRect(x-pb+.5,y-pb+.5,pb*2,pb*2)}}
+  if(mscr&&mscr.mouse){const isP=r&&(r.k==='pt'||r.k==='num'),gm=!isP&&GM&&!cmd&&sel.has(GM.e.id)?W2S(GM.w):null,{x,y}=isP?W2S(cp):gm||mscr;ctx.setLineDash([]);ctx.strokeStyle=OPT.crossCol||((!curL()&&!UIS.bedit&&isLight(OPT.bgModel))?'#1c2128':'#e9eef4');ctx.lineWidth=1;ctx.beginPath();const L=Math.max(8,Math.max(W,H)*OPT.cross/200);ctx.moveTo(x-L,y+.5);ctx.lineTo(x+L,y+.5);ctx.moveTo(x+.5,y-L);ctx.lineTo(x+.5,y+L);ctx.stroke();if(!r||r.k==='sel'||r.k==='pick'){const pb=Math.max(2,Math.round(OPT.pickbox*.7));if(!gm)ctx.strokeRect(x-pb+.5,y-pb+.5,pb*2,pb*2);if(hoverPt&&!gm){const q=W2S(hoverPt),c='#ff9a3d';ctx.strokeStyle=c;ctx.setLineDash([2,2]);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=c;ctx.beginPath();ctx.arc(q.x,q.y,3.5,0,7);ctx.fill()}}}
 }
 
 /* ---------- command engine ---------- */
@@ -1858,7 +1858,7 @@ const ptrs=new Map();let pan=null,pinch=null,spaceDown=false,down=null;
 function screenXY(ev){const r=view.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top}}
 function boxSelect(a,b,addIt){const w0=S2W(a.x,a.y),w1=S2W(b.x,b.y),R=normR(w0,w1),win=b.x>=a.x;for(const e of S.ents){if(!editable(e))continue;if(win?insideR(e,R):crossesR(e,R)){pickG(e,addIt)}}}
 function pickG(e,on){(e.g?S.ents.filter(x=>x.g===e.g):[e]).forEach(x=>on?sel.add(x.id):sel.delete(x.id))}
-function clickSelect(p,shift){const e=pick(p);if(e){pickG(e,!shift);changed();return true}return false}
+function clickSelect(p,shift){const e=pickM(p,editable,touchUp);if(e){pickG(e,!shift);changed();return true}return false}
 view.addEventListener('contextmenu',ev=>ev.preventDefault());
 view.addEventListener('pointerdown',ev=>{
   view.setPointerCapture(ev.pointerId);const s=screenXY(ev);ptrs.set(ev.pointerId,s);rtipHide();
@@ -1872,7 +1872,7 @@ view.addEventListener('pointerdown',ev=>{
   if(!cmd&&UIS.ms){const L=curL(),pp=paperPt(s.x,s.y),vp=activeVP();if(vp&&!inRect(pp,vpRect(vp))){const o=[...L.ents].reverse().find(e=>e.t==='vport'&&e.id!==vp.id&&inRect(pp,vpRect(e)));if(o){activateVP(o.id);return}}}
   if(!cmd&&(ev.ctrlKey||ev.metaKey)){const le=pick(mouse);if(le&&le.url&&followLink(le))return}
   down={x:s.x,y:s.y,t:ev.pointerType};
-  if(!cmd)for(const id of sel){const e=byId(id);if(!e||!editable(e))continue;const gs=grips(e);for(let i=0;i<gs.length;i++){const q=W2S(gs[i]);if(Math.abs(q.x-s.x)<=OPT.grip/2+3&&Math.abs(q.y-s.y)<=OPT.grip/2+3){if(isLocked()){lockMsg();return}down.grip=true;cmd={name:'GRIP',g:gripCmd(e,i),gid:id,gi:i};lrxStart(cmd,'GRIP_STRETCH',false);cmd.req=null;step(undefined);return}}}
+  if(!cmd){const g=gripAt(s,ev.pointerType!=='mouse');if(g){if(isLocked()){lockMsg();return}GM=null;down.grip=true;cmd={name:'GRIP',g:gripCmd(g.e,g.i),gid:g.e.id,gi:g.i};lrxStart(cmd,'GRIP_STRETCH',false);cmd.req=null;step(undefined);return}}
   if(!cmd&&pick(mouse))down.onEnt=true;
 });
 view.addEventListener('pointermove',ev=>{
@@ -1884,7 +1884,9 @@ view.addEventListener('pointermove',ev=>{
   mscr={...s,mouse:ev.pointerType==='mouse'};mouse=S2W(s.x,s.y);cp=curPt();
   const r=cmd&&cmd.req;
   if(r&&r.k==='gr'&&r.track){renderDyn();req();step([5n,fromP(cp)]);return}
-  if(!r||r.k==='sel'||r.k==='pick'){const e=pick(mouse,OPT.pickbox,r&&r.filter?(x=>editable(x)&&r.filter(x)):editable);hover=e&&OPT.hover&&S.ents.length<=(OPT.hoverMax||20000)?e.id:null}else hover=null;
+  {const tch=ev.pointerType!=='mouse';GM=!cmd&&!down&&!box&&!tch?gripAt(s):null;hoverPt=null;
+   if(!GM&&(!r||r.k==='sel'||r.k==='pick')){const e=pickM(mouse,r&&r.filter?(x=>editable(x)&&r.filter(x)):editable,tch);hover=e&&OPT.hover&&S.ents.length<=(OPT.hoverMax||20000)?e.id:null;
+     if(hover!=null&&magPx()>0)try{const q=nearestOn(e,mouse);if(q&&dist(q,mouse)*V.s>1.5)hoverPt=q}catch(x){}}else hover=null}
   if(ev.pointerType==='mouse'){gripHover(s,ev.clientX,ev.clientY);rollTip(ev.clientX,ev.clientY)}
   if(box){box.end=s;if(box.lasso){const l=box.lasso[box.lasso.length-1];if(Math.hypot(s.x-l.x,s.y-l.y)>3)box.lasso.push(s)}}
   if(down&&!box&&Math.hypot(s.x-down.x,s.y-down.y)>6&&(!cmd||r.k==='sel')&&!down.grip&&down.t==='mouse'&&!down.onEnt){box={s:{x:down.x,y:down.y},end:s,drag:true,lasso:OPT.lasso===false?null:[{x:down.x,y:down.y},s],lm:0};rtipHide()}
@@ -1893,7 +1895,7 @@ view.addEventListener('pointermove',ev=>{
 function endPtr(ev){
   ptrs.delete(ev.pointerId);if(pinch){if(ptrs.size<2)pinch=null;return}
   if(pan){pan=null;persist();return}
-  const s=screenXY(ev),d=down;down=null;if(!d)return;
+  const s=screenXY(ev),d=down;down=null;if(!d)return;touchUp=ev.pointerType!=='mouse';
   const moved=Math.hypot(s.x-d.x,s.y-d.y)>6;
   if(box&&box.drag){if(box.lasso)lassoSelect(box,!ev.shiftKey);else boxSelect(box.s,s,!ev.shiftKey);box=null;changed();if(cmd&&cmd.req&&cmd.req.k==='sel')$('#prm').textContent=`Select objects (${sel.size} selected, Enter to finish):`;return}
   if(d.grip){if(moved)click(s,false);return}
@@ -1910,7 +1912,7 @@ function click(s,shift){
     if(r.k==='gr'){lastPt=cp;step([3n,fromP(cp)]);return}
     if(r.k==='pt'){lastPt=cp;step(cp);return}
     if(r.k==='num'){if(r.base)step(numFromPt(r,cp));return}
-    if(r.k==='pick'){const e=pick(mouse,OPT.pickbox,r.filter?(x=>editable(x)&&r.filter(x)):editable);if(e)step({id:e.id,p:mouse});return}
+    if(r.k==='pick'){const e=pickM(mouse,r.filter?(x=>editable(x)&&r.filter(x)):editable,touchUp);if(e)step({id:e.id,p:mouse});return}
     if(r.k==='sel'){if(!clickSelect(mouse,shift))box={s,end:s};$('#prm').textContent=`Select objects (${sel.size} selected, Enter to finish):`;return}
     return;
   }
@@ -1928,7 +1930,9 @@ view.addEventListener('dblclick',ev=>{if(cmd&&cmd.name!=='GRIP')return;const s=s
   if(e&&OPT.qprops!==false&&matchMedia('(pointer:fine)').matches&&editable(e)){qProps(e,ev.clientX,ev.clientY);return}
   if(e)showSide()});
 /* ---------- multi-function grips: rest the pointer on a grip of a selected object to see what else it can do ---------- */
-function gripAt(s){for(const id of sel){const e=byId(id);if(!e||!editable(e))continue;let gs;try{gs=grips(e)}catch(x){continue}for(let i=0;i<gs.length;i++){const q=W2S(gs[i]);if(Math.abs(q.x-s.x)<=OPT.grip/2+3&&Math.abs(q.y-s.y)<=OPT.grip/2+3)return{e,i}}}return null}
+function magPx(touch){const m=OPT.magnet===undefined?14:+OPT.magnet||0;return touch?m*1.6:m}
+function gripAt(s,touch){const r=Math.max(OPT.grip/2+3,magPx(touch));let best=null,bd=r*r+1e-9;for(const id of sel){const e=byId(id);if(!e||!editable(e))continue;let gs;try{gs=grips(e)}catch(x){continue}for(let i=0;i<gs.length;i++){const q=W2S(gs[i]),dx=q.x-s.x,dy=q.y-s.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best={e,i,w:gs[i]}}}}return best}
+function pickM(p,filter,touch){return pick(p,Math.max(OPT.pickbox,magPx(touch)),filter||editable)}
 function startGrip(e,i,gen){if(!byId(e.id))return;if(isLocked()){lockMsg();return}if(cmd)cancel(true);cmd={name:'GRIP',g:gen(e,i),gid:e.id,gi:i};lrxStart(cmd,'GRIP_STRETCH',false);cmd.req=null;step(undefined)}
 function gripOpts(e,i){
   const st=l=>[l||'Stretch',()=>startGrip(e,i,gripCmd)],vx=(min,noun)=>[st('Stretch '+noun),['Add '+noun,()=>startGrip(e,i,gripAddV)],...(e.pts.length>min?[['Remove '+noun,()=>{save();e.pts.splice(i,1);changed();log(noun+' removed')}]]:[])];
@@ -3037,7 +3041,7 @@ function optBody(){const t=optTab,B={
   snap:()=>oRow('Snap (F9)',oChk('t','snap',T.snap))+oRow('Snap spacing',oNum('o','snapX',OPT.snapX,0,1e6),'0 follows the visible grid.')+oRow('Grid (F7)',oChk('t','grid',T.grid))+oRow('Grid spacing',oNum('o','gridX',OPT.gridX,0,1e6),'0 adapts the grid as you zoom.')+oRow('Major line every',oNum('o','gridMaj',OPT.gridMaj,1,100,1))+oRow('Ortho (F8)',oChk('t','ortho',T.ortho)),
   polar:()=>oRow('Polar tracking (F10)',oChk('t','polar',T.polar))+oRow('Increment angle',oSel('s','pinc',S.pinc,[90,60,45,30,22.5,18,15,10,5].map(a=>[a,a+'°']),1))+oRow('Additional angles',oTxt('s','polarAdd',(S.polarAdd||[]).join(', '),'12, 33.5'),'Separate with commas. The opposite of each angle is tracked too.')+oRow('Tolerance (°)',oNum('o','polarTol',OPT.polarTol,.5,15,.5))+oRow('Object snap tracking (F11)',oChk('t','otrack',T.otrack),'Pause on a snap point, then move away to line up with it.'),
   osnap:()=>oRow('Object snap (F3)',oChk('t','osnap',T.osnap))+`<div class="snapg">${Object.keys(SNAPN).map(k=>`<label>${oChk('snap',k,OPT.snaps[k])}${SNAPN[k]}</label>`).join('')}</div><div class="sbtns"><button class="fb" data-act="all">Select all</button><button class="fb" data-act="none">Clear all</button></div>`+oRow('Aperture size (px)',oNum('o','aperture',OPT.aperture,3,50,1))+oRow('Marker size (px)',oNum('o','markerSz',OPT.markerSz,3,20,1))+oRow('Marker colour',oCol('markerCol',OPT.markerCol))+'<p>For one point only: type END, MID, CEN, TAN and so on, or Shift + right-click.</p>',
-  selection:()=>oRow('Pickbox size (px)',oNum('o','pickbox',OPT.pickbox,2,30,1))+oRow('Grip size (px)',oNum('o','grip',OPT.grip,5,24,1))+oRow('Grip colour',oCol('gripCol',OPT.gripCol))+oRow('Highlight under cursor',oChk('o','hover',OPT.hover))+oRow('Rollover tooltips',oChk('o','rollTip',OPT.rollTip!==false),'Rest the pointer on an object to see its type, colour, layer and linetype.')+oRow('Grip menus',oChk('o','gripMenu',OPT.gripMenu!==false),'Rest the pointer on a grip for options such as Lengthen, Add vertex or Radius.')+oRow('Lasso when dragging',oChk('o','lasso',OPT.lasso!==false),'Press and drag on an empty spot to draw a free-form selection. Space switches window, crossing and fence.')+oRow('Quick properties on double-click',oChk('o','qprops',OPT.qprops!==false),'Double-click an object for a small panel of its main properties.'),
+  selection:()=>oRow('Pickbox size (px)',oNum('o','pickbox',OPT.pickbox,2,30,1))+oRow('Magnet range (px)',oNum('o','magnet',OPT.magnet??14,0,40,1),'The pointer is pulled to the nearest object or grip within this distance. 0 turns it off.')+oRow('Grip size (px)',oNum('o','grip',OPT.grip,5,24,1))+oRow('Grip colour',oCol('gripCol',OPT.gripCol))+oRow('Highlight under cursor',oChk('o','hover',OPT.hover))+oRow('Rollover tooltips',oChk('o','rollTip',OPT.rollTip!==false),'Rest the pointer on an object to see its type, colour, layer and linetype.')+oRow('Grip menus',oChk('o','gripMenu',OPT.gripMenu!==false),'Rest the pointer on a grip for options such as Lengthen, Add vertex or Radius.')+oRow('Lasso when dragging',oChk('o','lasso',OPT.lasso!==false),'Press and drag on an empty spot to draw a free-form selection. Space switches window, crossing and fence.')+oRow('Quick properties on double-click',oChk('o','qprops',OPT.qprops!==false),'Double-click an object for a small panel of its main properties.'),
   user:()=>oRow('Right-click',oSel('o','rclick',OPT.rclick,[['enter','Enter, or repeat last command'],['none','Does nothing']]))+oRow('Double-click to edit',oChk('o','dblEdit',OPT.dblEdit))+oRow('Dynamic input (F12)',oChk('t','dyn',T.dyn))+oRow('Command history fades after (s)',oNum('o','histFade',OPT.histFade,0,120,1),'0 keeps it on screen.'),
   units:()=>oRow('Unit label',oSel('s','unitName',S.unitName,['mm','cm','m','in','ft'].map(u=>[u,u])),'A label only. It does not rescale the drawing.')+oRow('Length precision',oSel('s','prec',S.prec,precs(6),1))+oRow('Angle precision',oSel('s','aprec',S.aprec,precs(4,'°'),1))};
   return`<div class="otabs">${Object.entries(OTABS).map(([k,l])=>`<button class="otab ${k===t?'on':''}" data-ot="${k}">${l}</button>`).join('')}</div><div class="pform wide">${B[t]()}</div><div class="sbtns" style="margin-top:14px"><button class="fb" data-act="reset">Reset options</button><button class="fb" data-act="export">Export settings</button><button class="fb" data-act="import">Import settings</button></div>`}
