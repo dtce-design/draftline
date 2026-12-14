@@ -88,21 +88,23 @@ static class Codes
 
     static Form Window()
     {
-        var f = new Form { Text = "Draftline Codes", FormBorderStyle = FormBorderStyle.FixedSingle, MaximizeBox = false, StartPosition = FormStartPosition.CenterScreen, AutoScaleMode = AutoScaleMode.Dpi, AutoScaleDimensions = new SizeF(96, 96), Font = new Font("Segoe UI", 9.75f), BackColor = Color.White, ClientSize = new Size(520, 480) };
+        var f = new Form { Text = "Draftline Codes", FormBorderStyle = FormBorderStyle.FixedSingle, MaximizeBox = false, StartPosition = FormStartPosition.CenterScreen, AutoScaleMode = AutoScaleMode.Dpi, AutoScaleDimensions = new SizeF(96, 96), Font = new Font("Segoe UI", 9.75f), BackColor = Color.White, ClientSize = new Size(520, 510) };
         try { f.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         Func<string, int, Label> lab = (t, y) => new Label { Text = t, Location = new Point(22, y), Size = new Size(470, 22) };
         var name = new TextBox { Location = new Point(24, 42), Size = new Size(470, 26), AccessibleName = "Name" };
         var pc = new TextBox { Location = new Point(24, 106), Size = new Size(470, 31), Font = new Font("Consolas", 14f), AccessibleName = "Computer code" };
-        var opt = new[] { "1 month", "1 year", "No end" }; var radio = new RadioButton[3];
-        for (int i = 0; i < 3; i++) radio[i] = new RadioButton { Text = opt[i], Location = new Point(24 + i * 130, 176), Size = new Size(125, 26), Checked = i == 0 };
-        var make = new Button { Text = "Make code", Location = new Point(24, 214), Size = new Size(470, 38) };
-        var res = new TextBox { Multiline = true, ReadOnly = true, Location = new Point(24, 286), Size = new Size(470, 76), Font = new Font("Consolas", 10f), BackColor = Color.FromArgb(242, 244, 247), AccessibleName = "Access code" };
-        var info = new Label { Location = new Point(22, 368), Size = new Size(350, 44) };
-        var copy = new Button { Text = "Copy code", Enabled = false, Location = new Point(384, 370), Size = new Size(110, 34) };
-        var list = new Button { Text = "Codes given", Location = new Point(24, 430), Size = new Size(110, 32) };
-        var back = new Button { Text = "Back up key…", Location = new Point(144, 430), Size = new Size(120, 32) };
-        var rest = new Button { Text = "Restore key…", Location = new Point(274, 430), Size = new Size(120, 32) };
-        f.Controls.AddRange(new Control[] { lab("Name of the person:", 18), name, lab("Computer code they sent (example AB12C-D34EF):", 82), pc, lab("How long:", 152), radio[0], radio[1], radio[2], make, lab("Access code to send back:", 262), res, info, copy, list, back, rest });
+        var opt = new[] { "1 month", "3 months", "6 months", "9 months", "12 months", "5 years", "No end" }; var months = new[] { 1, 3, 6, 9, 12, 60, 0 }; var radio = new RadioButton[opt.Length];
+        for (int i = 0; i < opt.Length; i++) radio[i] = new RadioButton { Text = opt[i], Location = new Point(24 + i % 4 * 118, 176 + i / 4 * 28), Size = new Size(114, 26), Checked = i == 0 };
+        var make = new Button { Text = "Make code", Location = new Point(24, 244), Size = new Size(470, 38) };
+        var res = new TextBox { Multiline = true, ReadOnly = true, Location = new Point(24, 316), Size = new Size(470, 76), Font = new Font("Consolas", 10f), BackColor = Color.FromArgb(242, 244, 247), AccessibleName = "Access code" };
+        var info = new Label { Location = new Point(22, 398), Size = new Size(350, 44) };
+        var copy = new Button { Text = "Copy code", Enabled = false, Location = new Point(384, 400), Size = new Size(110, 34) };
+        var list = new Button { Text = "Codes given", Location = new Point(24, 460), Size = new Size(110, 32) };
+        var back = new Button { Text = "Back up key…", Location = new Point(144, 460), Size = new Size(120, 32) };
+        var rest = new Button { Text = "Restore key…", Location = new Point(274, 460), Size = new Size(120, 32) };
+        f.Controls.AddRange(new Control[] { lab("Name of the person:", 18), name, lab("Computer code they sent (example AB12C-D34EF):", 82), pc, lab("How long:", 152), make, lab("Access code to send back:", 292), res, info, copy, list, back, rest });
+        f.Controls.AddRange(radio); for (int i = 0; i < radio.Length; i++) radio[i].TabIndex = 3;
+        name.TabIndex = 1; pc.TabIndex = 2; make.TabIndex = 4; res.TabIndex = 5; copy.TabIndex = 6; list.TabIndex = 7; back.TabIndex = 8; rest.TabIndex = 9;
         f.AcceptButton = make;
         Action<string> bad = t => MessageBox.Show(f, t, "Draftline Codes", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         Action clear = () => { res.Text = ""; info.Text = ""; copy.Enabled = false; copy.Text = "Copy code"; };
@@ -114,7 +116,7 @@ static class Codes
                 var c = LicenseCode.ReadComputerCode(pc.Text);
                 if (c == null) { bad("The computer code is not complete or has a typing mistake."); pc.Focus(); return; }
                 if (!File.Exists(KeyFile)) { bad("The key is not here. Use Restore key."); return; }
-                var now = DateTime.UtcNow; DateTime? end = radio[0].Checked ? now.AddMonths(1) : radio[1].Checked ? now.AddYears(1) : (DateTime?)null;
+                var now = DateTime.UtcNow; int m = months[Array.FindIndex(radio, x => x.Checked)]; DateTime? end = m == 0 ? (DateTime?)null : now.AddMonths(m);
                 string code; using (var k = LoadKey()) code = LicenseCode.Make(k, c, now, end);
                 string till = end == null ? "No end" : end.Value.ToLocalTime().ToString("yyyy-MM-dd");
                 if (!File.Exists(ListFile)) File.WriteAllText(ListFile, "Date,Name,Computer code,Until,Access code\r\n", new UTF8Encoding(true));
