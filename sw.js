@@ -1,5 +1,5 @@
 // Draftline offline cache. Bump VERSION whenever index.html changes.
-const VERSION = 'draftline-20261214111358';
+const VERSION = 'draftline-20261214135216';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './privacy.html',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png', './icons/favicon-32.png', './icons/apple-touch-icon.png'];
 
@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(VERSION).then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;
-      try { const res = await fetch(req); c.put(req, res.clone()); return res; } catch (err) { return hit || Response.error(); }
+      try { const res = await fetch(req); if (res.ok) c.put(req, res.clone()); return res; } catch (err) { return hit || Response.error(); }
     }));
     return;
   }

@@ -65,6 +65,10 @@ try {
   Check 'PDF reader' ($r -eq 'pages 1') $r
   $r = Ev "Promise.all(['400 14px `"IBM Plex Sans`"','600 14px `"IBM Plex Sans`"','400 14px `"IBM Plex Mono`"'].map(f=>document.fonts.load(f))).then(x=>x.map(y=>y.length).join(),e=>''+e)"
   Check 'fonts' ($r -match '^[1-9]\d*,[1-9]\d*,[1-9]\d*$') $r
+  $r = Ev "''+window.DL_FONTS.length"
+  $n = [int]($r -replace '\D', '')
+  $r2 = Ev "(async()=>{[...document.querySelectorAll('button')].find(b=>/Text styles/.test(b.title+b.ariaLabel+b.textContent)).click();await new Promise(r=>setTimeout(r,2500));const c=document.querySelectorAll('#mhtml [data-y=font] optgroup')[1].children.length;[...document.querySelectorAll('#modal button')].find(b=>b.textContent.trim()==='Close').click();return ''+c})().catch(e=>''+e)"
+  Check "Text Style lists the fonts on this computer ($r2 of $n)" ($n -gt 20 -and $r2 -match '^\d+$' -and [int]$r2 -ge $n * 0.95) "$r / $r2"
   $r = Ev "performance.getEntriesByType('resource').map(x=>x.name).filter(x=>!x.startsWith(location.origin)&&!x.startsWith('https://github.com')&&/^http/.test(x)).join(' ')"
   Check 'nothing is asked from the internet' (-not $r) $r
   [void]$p1.CloseMainWindow()

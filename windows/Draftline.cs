@@ -173,6 +173,11 @@ static class Program
             };
             core.WebMessageReceived += OnPageMessage;
             core.NavigationCompleted += (s, e) => { if (e.IsSuccess && !ready) { ready = true; SendWaiting(); web.Focus(); } };
+            // The fonts installed on this computer, by the names other Windows programs show.
+            var fonts = new StringBuilder();
+            using (var all = new System.Drawing.Text.InstalledFontCollection())
+                foreach (var x in all.Families) if (x.Name.Length > 0) fonts.Append(fonts.Length > 0 ? "," : "").Append(Json(x.Name));
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("if(location.hostname==='" + Host + "')window.DL_FONTS=[" + fonts + "]");
             // The version in the address makes sure an updated app never shows an old kept copy.
             core.Navigate("https://" + Host + "/index.html?v=" + Application.ProductVersion);
         }
