@@ -96,8 +96,15 @@ def prepare(submission, filename, version):
     if families:
         submission['allowTargetFutureDeviceFamilies'] = {name: name == 'Desktop' for name in families}
     submission['notesForCertification'] = (HERE / 'certification-notes.txt').read_text(encoding='utf-8').strip()
+    trial = (HERE / 'trial-note.txt').read_text(encoding='utf-8').strip()
     for listing in submission.get('listings', {}).values():
-        listing['baseListing']['releaseNotes'] = notes
+        base = listing['baseListing']
+        base['releaseNotes'] = notes
+        # The last paragraph of the description tells about the trial; the rest is kept.
+        kept = (base.get('description') or '').split('\n\nFree trial: ')[0].rstrip()
+        base['description'] = kept + '\n\n' + trial
+        if len(base['description']) > 10000:
+            raise ValueError('The description is too long')
         for override in (listing.get('platformOverrides') or {}).values():
             if isinstance(override, dict) and 'releaseNotes' in override:
                 override['releaseNotes'] = notes
@@ -116,6 +123,7 @@ def status(headers):
         sub, state = request(url, headers=headers), request(url + '/status', headers=headers)
         print('%s: %s, versions %s, status %s' % (label, ref['id'], ', '.join(str(p.get('version')) for p in sub.get('applicationPackages', [])) or 'none', state.get('status')))
         print('  publishing: %s, visibility: %s, languages: %s' % (sub.get('targetPublishMode'), sub.get('visibility'), ', '.join(sub.get('listings', {}))))
+        print('  price: %s, trial: %s' % ((sub.get('pricing') or {}).get('priceId'), (sub.get('pricing') or {}).get('trialPeriod')))
         for kind in ('errors', 'warnings'):
             for item in (state.get('statusDetails') or {}).get(kind) or []:
                 print('  %s: %s %s' % (kind[:-1], item.get('code', ''), item.get('details', '')))

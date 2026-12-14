@@ -1,4 +1,4 @@
-# Checks the 15-day trial and the access codes, with a throwaway key, its own folders and its own clock.
+# Checks the 7-day trial and the access codes, with a throwaway key, its own folders and its own clock.
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $d = Join-Path $env:TEMP ('dllic-' + [guid]::NewGuid().ToString('N').Substring(0, 8)); New-Item -ItemType Directory $d | Out-Null
@@ -15,9 +15,9 @@ static class T {
     var key = CngKey.Create(CngAlgorithm.ECDsaP256); var other = CngKey.Create(CngAlgorithm.ECDsaP256);
     Environment.SetEnvironmentVariable("DLT_KEY", Convert.ToBase64String(key.Export(CngKeyBlobFormat.EccPublicBlob)));
     var t0 = new DateTime(2026, 12, 20, 3, 0, 0, DateTimeKind.Utc);
-    Clock(t0); License.Load(A); Ok("first start: 15 days", License.Status == "Free trial: 15 days left" && License.Allowed);
-    Clock(t0.AddDays(14.5)); License.Load(A); Ok("last day", License.Status == "Free trial: 1 day left" && License.Allowed);
-    Clock(t0.AddDays(15.01)); License.Load(A); Ok("locked after 15 days", !License.Allowed);
+    Clock(t0); License.Load(A); Ok("first start: 7 days", License.Status == "Free trial: 7 days left" && License.Allowed);
+    Clock(t0.AddDays(6.5)); License.Load(A); Ok("last day", License.Status == "Free trial: 1 day left" && License.Allowed);
+    Clock(t0.AddDays(7.01)); License.Load(A); Ok("locked after 7 days", !License.Allowed);
     Clock(t0.AddDays(1)); License.Load(A); Ok("clock set back: still locked", !License.Allowed);
     Clock(t0.AddDays(16)); Directory.Delete(A, true); License.Load(A); Ok("installed again: still locked", !License.Allowed);
     File.WriteAllText(B + "\\" + Path.GetFileName(Directory.GetFiles(B)[0]), "broken"); License.Load(A); Ok("one damaged file: still locked", !License.Allowed);

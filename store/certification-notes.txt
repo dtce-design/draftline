@@ -1,4 +1,4 @@
-No account, sign-in or code is needed to test. Everything works during the 15-day free trial, which starts the first time the app is opened. Start the app and choose "New drawing", or open any DWG or DXF file.
+No account, sign-in or code is needed to test. Everything works during the 7-day free trial, which starts the first time the app is opened. Start the app and choose "New drawing", or open any DWG or DXF file.
 
 After the trial the app asks for an access code. The codes are given by DTCE directly and checked on the computer, without internet. The Start page shows the days left and has "Enter access code".
 

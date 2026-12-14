@@ -1,6 +1,6 @@
 Draftline 2D is a full Windows app that works without internet.
 
-- Everything can be used free for 15 days. After that, an access code from DTCE is needed. Your drawings stay on your computer.
+- Everything can be used free for 7 days. After that, an access code from DTCE is needed. Your drawings stay on your computer.
 - The Start page shows how many days are left, and "Enter access code" opens the window for the code.
 - Save goes straight back to the DWG or DXF you opened, in its own folder. The original is kept once as a .bak file.
 - Layouts and viewports of DWG files are opened and kept when saving.

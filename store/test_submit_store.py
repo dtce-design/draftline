@@ -59,7 +59,10 @@ class Tests(unittest.TestCase):
         self.assertTrue(s.changes()[3][1].endswith('/new/commit'))
         self.assertEqual([p['fileStatus'] for p in s.put['applicationPackages']], ['PendingDelete', 'PendingUpload'])
         listing = s.put['listings']['en-us']['baseListing']
-        self.assertEqual((listing['description'], listing['images']), ('keep', ['keep']))
+        self.assertEqual(listing['images'], ['keep'])
+        self.assertTrue(listing['description'].startswith('keep\n\nFree trial: '))
+        again = S.prepare(copy.deepcopy(s.put) | {'applicationPackages': []}, 'x', '1.4.9.0')
+        self.assertEqual(again['listings']['en-us']['baseListing']['description'].count('Free trial: '), 1)
         self.assertIn('DWG', listing['releaseNotes'])
         self.assertEqual(s.put['allowTargetFutureDeviceFamilies'], {'Desktop': True, 'Holographic': False})
         self.assertEqual((s.put['visibility'], s.put['targetPublishMode']), ('Public', 'Immediate'))

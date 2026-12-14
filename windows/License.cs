@@ -1,4 +1,4 @@
-// The 15-day trial and the access code of the Windows app.
+// The 7-day trial and the access code of the Windows app.
 // The first day, the last day used and the code are kept in two places, so an update or a new installation does not lose them.
 using System;
 using System.Collections.Generic;
@@ -11,7 +11,7 @@ using System.Windows.Forms;
 
 static class License
 {
-    public const int TrialDays = 15;
+    public const int TrialDays = 7;
     // Only checks codes. The private key that makes them stays with the owner.
 #if LICTEST
     static string PublicKey { get { return Environment.GetEnvironmentVariable("DLT_KEY"); } }
