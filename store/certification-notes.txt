@@ -1,0 +1,3 @@
+No account or sign-in is needed. Start the app and choose "New drawing", or open any DWG or DXF file.
+
+The app declares runFullTrust because it is a classic Windows desktop app (.NET Framework, WebView2) packaged as MSIX. It uses this only to show its own window, to open and save the drawings the user picks, and to list the installed fonts. It works offline, does not run in the background and does not change system settings.

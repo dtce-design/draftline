@@ -1,0 +1,47 @@
+# Sends the newest Windows package of main to the Microsoft Store. Started by hand only.
+# Needs the repository secrets STORE_TENANT_ID, STORE_CLIENT_ID and STORE_CLIENT_SECRET.
+name: Microsoft Store
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: status only looks; submit sends the package
+        type: choice
+        options: [status, submit]
+        default: status
+      replace_draft:
+        description: Delete a draft that was never submitted
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: microsoft-store
+jobs:
+  store:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      STORE_TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
+      STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
+      STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the script
+        run: python3 store/test_submit_store.py
+      - name: Status
+        if: inputs.action == 'status'
+        run: python3 store/submit_store.py status
+      - name: Submit
+        if: inputs.action == 'submit'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STORE_REPLACE_DRAFT: ${{ inputs.replace_draft }}
+        run: |
+          id=$(gh run list -w "Windows app" -b main -s success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$id" -n Draftline-Windows -D package
+          set -- package/*.msix
+          [ $# -eq 1 ] || { echo "Exactly one package is expected"; exit 1; }
+          python3 store/submit_store.py submit "$1"

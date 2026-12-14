@@ -1,0 +1,7 @@
+Draftline 2D is now a full Windows app that works without internet.
+
+- Save goes straight back to the DWG or DXF you opened, in its own folder. The original is kept once as a .bak file.
+- Layouts and viewports of DWG files are opened and kept when saving.
+- All fonts installed on your computer are in the font list, together with the SHX fonts.
+- In the style windows, the preview and the list of styles stay in place while you scroll.
+- Grips, snaps, selection, trim, extend and fillet work the way CAD users expect.
