@@ -7,7 +7,6 @@
 #   Secrets:   AZURE_AD_TENANT_ID, AZURE_AD_APPLICATION_CLIENT_ID,
 #              AZURE_AD_APPLICATION_SECRET, SELLER_ID
 #   Variables: STORE_PRODUCT_ID  (e.g. 9NXXXXXXXXXX, from Partner Center)
-#              APP_URL           (e.g. https://USERNAME.github.io/draftline/)
 name: Publish to Microsoft Store
 
 on:
@@ -50,16 +49,20 @@ jobs:
           --clientId '${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}'
           --clientSecret '${{ secrets.AZURE_AD_APPLICATION_SECRET }}'
 
-      - name: Build the package from the live site
-        shell: pwsh
-        run: msstore package '${{ vars.APP_URL }}' --output out --version '${{ steps.ver.outputs.version }}'
+      - name: Build the package
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force dist, out | Out-Null
+          .\windows\build-windows.ps1
+          .\windows\build-msix.ps1 -Version ('${{ steps.ver.outputs.version }}' -replace '\.0$', '')
+          Copy-Item dist\*.msix out
 
       - name: Upload to Partner Center
         shell: pwsh
         run: |
           $pkg = Get-ChildItem out -Recurse -Include *.msixbundle,*.msixupload,*.msix | Select-Object -First 1
           if (-not $pkg) { throw 'No package was made. See the step above.' }
-          $cli = @('publish', '${{ vars.APP_URL }}', '-i', $pkg.FullName, '-id', '${{ vars.STORE_PRODUCT_ID }}')
+          $cli = @('publish', '.', '-i', $pkg.FullName, '-id', '${{ vars.STORE_PRODUCT_ID }}')
           if ('${{ github.event.inputs.commit }}' -eq 'false') { $cli += '--noCommit' }
           msstore @cli
 

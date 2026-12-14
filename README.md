@@ -54,13 +54,15 @@ Kailangan ng PWABuilder at ng Store ang isang HTTPS na address. Libre ito sa Git
    - **Package/Identity/Publisher** (nagsisimula sa `CN=`)
    - **Package/Properties/PublisherDisplayName**
 
-## Hakbang 3: Gawin ang package sa PWABuilder
+## Hakbang 3: Kunin ang package
 
-1. Pumunta sa **pwabuilder.com**, ilagay ang address mula sa Hakbang 1, tapos **Start**.
-2. Tingnan ang report. Dapat pasado ang manifest, service worker at icons.
-3. I-click ang **Package for stores → Windows → Generate package**.
-4. Ilagay ang tatlong value mula sa Hakbang 2 at ang version, halimbawa `1.0.0`.
-5. I-download ang zip. Nandoon ang `.msixbundle` at ang mga tagubilin ng PWABuilder.
+Sariling Windows app na ang nasa Store (`Draftline.exe`). Kasama na rito ang lahat ng file, kaya gumagana ito nang walang internet.
+
+1. Taasan ang `APPVER` sa `src/draftline.html`, patakbuhin ang `build.ps1`, tapos i-push.
+2. Sa GitHub, buksan ang **Actions → Windows app** at ang pinakabagong run.
+3. I-download ang **Draftline-Windows** sa *Artifacts*. Nandoon ang `Draftline2D_<version>_x64.msix`.
+
+Hindi pa ito pirmado, kaya hindi ito mai-install nang diretso. Ang Store ang pipirma.
 
 ## Hakbang 4: I-submit sa Store
 
@@ -71,7 +73,7 @@ Sa Partner Center, buksan ang app at i-click ang **Start your submission**:
    - Category: **Productivity** o **Utilities & tools**
    - Privacy policy URL: `https://USERNAME.github.io/draftline/privacy.html`
 3. **Age ratings**: sagutan ang questionnaire. Walang chat, walang pagkolekta ng data, at walang bayad sa loob ng app.
-4. **Packages**: i-upload ang `.msixbundle` mula sa zip ng PWABuilder.
+4. **Packages**: i-upload ang `.msix` mula sa Hakbang 3, at alisin ang lumang package. Kapag tinanong kung bakit kailangan ang `runFullTrust`: *"Draftline 2D is a classic Win32 desktop application."*
 5. **Store listings**:
    - Description: maikling paliwanag kung ano ang app
    - Screenshots: `screenshots/drawing.png`, at magdagdag pa ng iba kung gusto mo
@@ -100,7 +102,6 @@ Sa repository, pumunta sa **Settings → Secrets and variables → Actions**.
 | Secret | `AZURE_AD_APPLICATION_SECRET` | Key |
 | Secret | `SELLER_ID` | Seller ID |
 | Variable | `STORE_PRODUCT_ID` | Store ID ng app |
-| Variable | `APP_URL` | `https://USERNAME.github.io/draftline/` |
 
 Huwag ilagay ang mga ito sa kahit anong file sa repository. Sa Secrets lang.
 
@@ -118,14 +119,14 @@ Pumili ng isa sa dalawa:
   git push origin store-v1.0.1
   ```
 
-Gagawa ang GitHub ng package mula sa live na site, ia-upload ito sa Partner Center, at isusumite para marepaso. Kapag inalis mo ang tsek sa *Submit for certification right away*, mananatili itong draft para masilip mo muna sa Partner Center.
+Gagawa ang GitHub ng package mula sa repository, ia-upload ito sa Partner Center, at isusumite para marepaso. Kapag inalis mo ang tsek sa *Submit for certification right away*, mananatili itong draft para masilip mo muna sa Partner Center.
 
 Kailangang mas mataas ang bawat version kaysa sa nauna.
 
 ## Kailan kailangang mag-upload ulit sa Store
 
-- **Code lang ang binago** (bagong command, ayos sa bug): i-push lang sa `main`. Kusang lalabas ito sa mga naka-install na app. Hindi na kailangang dumaan sa Store.
-- **Pangalan, icon o manifest ang binago:** patakbuhin ang Publish to Microsoft Store na may bagong version.
+- **Website:** i-push lang sa `main`. Kusang lalabas ang bago.
+- **App sa Store:** kailangan ng bagong version sa Store sa bawat pagbabago, dahil nasa loob na ng app ang lahat at hindi na ito kumukuha sa website.
 
 ## Lisensya (dahil sa DWG reader)
 
