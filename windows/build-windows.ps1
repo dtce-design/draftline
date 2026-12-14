@@ -33,7 +33,8 @@ $info = Join-Path $dist 'Version.cs'
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 & $csc /nologo /target:winexe /optimize+ /platform:x64 "/out:$out\Draftline.exe" "/win32icon:$here\Draftline.ico" `
   "/reference:$lib\Microsoft.Web.WebView2.Core.dll" "/reference:$lib\Microsoft.Web.WebView2.WinForms.dll" `
-  /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "$here\Draftline.cs" $info
+  /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll /reference:System.Core.dll `
+  "$here\Draftline.cs" "$here\License.cs" "$here\LicenseCode.cs" $info
 if ($LASTEXITCODE -ne 0) { throw 'Compile failed' }
 Copy-Item "$lib\*.dll" $out
 

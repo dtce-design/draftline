@@ -19,6 +19,7 @@ jobs:
         shell: powershell
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
+          .\windows\test-license.ps1
           .\windows\build-windows.ps1
           .\windows\build-msix.ps1
       - name: Install the package and start it

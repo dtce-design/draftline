@@ -51,6 +51,7 @@ $p1 = $null
 try {
   $p1 = Start-Process $Exe -ArgumentList "`"$a`"" -PassThru; Connect
   Check 'no internet in this test' ((Ev "fetch('https://github.com',{mode:'no-cors'}).then(()=>'online',()=>'offline')") -eq 'offline')
+  Check 'the Start page shows the trial or the access code' ((Ev "document.querySelector('#sver').textContent+'|'+document.querySelector('#stLic').hidden") -match '(Free trial: \d+ days? left|Full version.*)\|false$') (Ev "document.querySelector('#sver').textContent")
   Check 'opens the file it was started with' ((Ev $tabs) -like "*$name*") (Ev $tabs)
   # Ctrl+O shows the Windows Open window; a file picked there is saved back to its own folder too.
   $o = Join-Path $pd 'Picked.dxf'; [IO.File]::WriteAllText($o, $dxf); $ho = (Get-FileHash $o).Hash

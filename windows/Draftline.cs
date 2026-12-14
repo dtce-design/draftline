@@ -60,6 +60,7 @@ static class Program
         DataDir = pkg != null ? Path.Combine(local, "Packages", pkg, "LocalState") : Path.Combine(local, "Draftline");
         PipeName = "Draftline2D-" + (pkg != null ? "store" : "desktop") + "-" + Process.GetCurrentProcess().SessionId + "-" + Environment.UserName;
 
+        License.Load(DataDir);
         var files = new List<string>();
         foreach (var a in args) { try { files.Add(Path.GetFullPath(a)); } catch { } }
 
@@ -127,6 +128,7 @@ static class Program
 
         async Task Start()
         {
+            if (!License.Allowed && !License.Ask(this)) { Quit(); return; }
             string appDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "app");
             if (!File.Exists(Path.Combine(appDir, "index.html")))
             {
@@ -188,7 +190,7 @@ static class Program
                                 full.Append(full.Length > 0 ? "," : "").Append(Json(one.Trim()));
                 }
                 catch { }
-            await core.AddScriptToExecuteOnDocumentCreatedAsync("if(location.hostname==='" + Host + "'){window.DL_HOST=1;window.DL_FONTS=[" + fonts + "];window.DL_FULL=[" + full + "]}");
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("if(location.hostname==='" + Host + "'){window.DL_HOST=1;window.DL_FONTS=[" + fonts + "];window.DL_FULL=[" + full + "];window.DL_LIC=" + Json(License.Status) + "}");
             // The version in the address makes sure an updated app never shows an old kept copy.
             core.Navigate("https://" + Host + "/index.html?v=" + Application.ProductVersion);
         }
@@ -266,6 +268,11 @@ static class Program
             Uri u;
             if (!Uri.TryCreate(e.Source, UriKind.Absolute, out u) || u.Host != Host) return;
             if (e.WebMessageAsJson == "{\"type\":\"openDialog\"}") { BeginInvoke((Action)OpenDialog); return; }
+            if (e.WebMessageAsJson == "{\"type\":\"license\"}")
+            {
+                BeginInvoke((Action)(() => { License.Ask(this); web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"lic\",\"text\":" + Json(License.Status) + "}"); web.Focus(); }));
+                return;
+            }
             var k = Regex.Match(e.WebMessageAsJson, "^\\{\"type\":\"bak\",\"n\":(\\d{1,6}),\"path\":\"((?:[^\"\\\\]|\\\\.)*)\"\\}$");
             if (k.Success) { KeepOriginal(k.Groups[1].Value, Regex.Replace(k.Groups[2].Value, "\\\\(u([0-9a-fA-F]{4})|.)", x => x.Groups[2].Success ? ((char)Convert.ToInt32(x.Groups[2].Value, 16)).ToString() : x.Groups[1].Value)); return; }
             var m = Regex.Match(e.WebMessageAsJson, "^\\{\"type\":\"copy\",\"id\":(\\d{1,6})\\}$");

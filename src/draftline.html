@@ -632,7 +632,7 @@ select option,select optgroup{background:var(--pan);color:var(--ink)}
 <div id="startup" hidden>
   <section class="sl"><div class="sbrand"><svg class="slogo" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><div><h1>Draftline 2D</h1><p>2D CAD drafting · <span id="sver"></span></p></div></div>
     <button id="stNew" class="sbig">＋ New drawing</button><button id="stOpen" class="sbig">Open…</button>
-    <nav class="snav"><button id="stKeys">Keyboard shortcuts</button><button id="stClose">Close Start page</button></nav>
+    <nav class="snav"><button id="stKeys">Keyboard shortcuts</button><button id="stClose">Close Start page</button><button id="stLic" hidden>Enter access code…</button></nav>
     <label><input type="checkbox" id="stShow"> Show at startup</label>
     <div class="scredit"><img src="icons/dtce-logo.png" alt="DTCE logo"><div>Developed by <b>DTCE</b><br>Engr. Daryl Obra Tomaneng</div></div></section>
   <section class="sr"><h2>Open drawings</h2><div class="scards" id="stDocs"></div><h2>Templates</h2><div class="scards" id="stTpl"></div></section>
@@ -680,7 +680,7 @@ const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.4.6';
+const APPVER='1.4.7';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -3987,7 +3987,7 @@ Object.assign(ALIAS,{LAS:'LAYERSTATE',W:'WBLOCK',DX:'DATAEXTRACTION',EATTEXT:'DA
 /* ---------- drawing lock: view only, password needed to unlock ---------- */
 function isLocked(){return!!(typeof S!=='undefined'&&S&&S.lock)}
 let lockMsgT=0;function lockMsg(){const t=Date.now();if(t-lockMsgT>1500){lockMsgT=t;log('This drawing is locked (view only). Use UNLOCKDWG with the password to edit it.')}}
-const LOCKOK=new Set(['EXTENTS','ZOOM','ZOOMPREV','ZOOMIN','ZOOMOUT','PAN','REGEN','HIDEOBJECTS','ISOLATEOBJECTS','UNISOLATEOBJECTS','PALPROPS','PALLAYERS','PALBLOCKS','PALRESET','CMDLINE','MENUBAR','RIBBONMIN','CLEANSCREEN','DIST','AREA','ID','LIST','MASSPROP','QSELECT','SELECTSIMILAR','SELECTALL','PLOT','EXPORTPDF','PUBLISH','NEWDOC','NEW','QNEW','OPEN','CLOSE','CLOSEALL','SAVE','SAVEAS','HELP','ABOUT','OPTIONS','DSETTINGS','OSNAPSET','DWGINFO','LOCKDWG','UNLOCKDWG','MODELTAB','MSPACE','PSPACE','GRID','SNAP','ORTHO','OSNAP','POLAR','DATAEXTRACTION','UNDO','REDO']);
+const LOCKOK=new Set(['LICENSE','EXTENTS','ZOOM','ZOOMPREV','ZOOMIN','ZOOMOUT','PAN','REGEN','HIDEOBJECTS','ISOLATEOBJECTS','UNISOLATEOBJECTS','PALPROPS','PALLAYERS','PALBLOCKS','PALRESET','CMDLINE','MENUBAR','RIBBONMIN','CLEANSCREEN','DIST','AREA','ID','LIST','MASSPROP','QSELECT','SELECTSIMILAR','SELECTALL','PLOT','EXPORTPDF','PUBLISH','NEWDOC','NEW','QNEW','OPEN','CLOSE','CLOSEALL','SAVE','SAVEAS','HELP','ABOUT','OPTIONS','DSETTINGS','OSNAPSET','DWGINFO','LOCKDWG','UNLOCKDWG','MODELTAB','MSPACE','PSPACE','GRID','SNAP','ORTHO','OSNAP','POLAR','DATAEXTRACTION','UNDO','REDO']);
 const LOCKEXP=new Set(['EXPDXF','SAVEDWG','EXPSVG','EXPORT','COPYCLIP','WBLOCK']);
 function lockBlocks(n){if(!isLocked()||LOCKOK.has(n)||(S.lock.exp&&LOCKEXP.has(n)))return false;lockMsg();return true}
 const b64=u=>btoa(String.fromCharCode(...u)),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),hexOf=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -4047,7 +4047,7 @@ Object.assign(IMM,{
         else{const L=S.layouts.find(l=>l.name===a);if(!L)return;save();L.name=b}
         log(`Renamed ${k} "${a}" to "${b}"`);changed()}}});
     $('#mhtml').onchange=ev=>{if(ev.target.id!=='rnT')return;const k=ev.target.value;$('#rnA').innerHTML=opt(k==='layer'?S.layers.map(l=>l.name):k==='block'?Object.keys(S.blocks):S.layouts.map(l=>l.name))}},
-  MENUBAR:()=>{OPT.menubar=!OPT.menubar;saveOpt();renderMenubar();log(`Menu bar ${OPT.menubar?'on':'off'}`)},ABOUT:()=>showModal({title:'About Draftline 2D',html:'<div class="about"><img src="icons/dtce-logo.png" alt="DTCE logo"><div><h4>Draftline 2D</h4><p>Version '+APPVER+' · 2D CAD drafting</p><p>Developed by <b>DTCE</b><br>Engr. Daryl Obra Tomaneng</p><p>Free software under the GNU GPL version 3. DWG reading uses LibreDWG (GPL-3.0).<br>Source: <a href="https://github.com/dtce-design/draftline" target="_blank" rel="noopener">github.com/dtce-design/draftline</a></p></div></div>'}),RIBBONMIN:()=>{document.body.classList.toggle('ribmin')},CLEANSCREEN:()=>document.body.classList.toggle('clean')});
+  MENUBAR:()=>{OPT.menubar=!OPT.menubar;saveOpt();renderMenubar();log(`Menu bar ${OPT.menubar?'on':'off'}`)},LICENSE:()=>{if(window.DL_LIC)window.chrome.webview.postMessage({type:'license'})},ABOUT:()=>showModal({title:'About Draftline 2D',html:'<div class="about"><img src="icons/dtce-logo.png" alt="DTCE logo"><div><h4>Draftline 2D</h4><p>Version '+APPVER+' · 2D CAD drafting</p>'+(window.DL_LIC?'<p>'+window.DL_LIC+'</p>':'')+'<p>Developed by <b>DTCE</b><br>Engr. Daryl Obra Tomaneng</p><p>Free software under the GNU GPL version 3. DWG reading uses LibreDWG (GPL-3.0).<br>Source: <a href="https://github.com/dtce-design/draftline" target="_blank" rel="noopener">github.com/dtce-design/draftline</a></p></div></div>'}),RIBBONMIN:()=>{document.body.classList.toggle('ribmin')},CLEANSCREEN:()=>document.body.classList.toggle('clean')});
 C.VIEW=function*(){const L=S.nviews||(S.nviews={}),names=()=>Object.keys(L),find=n=>names().find(k=>k.toUpperCase()===String(n||'').trim().toUpperCase());const k=yield Q('kw','Enter an option <Restore>',{kw:['Save','Restore','Delete','List']}),o=k?k.kw:'Restore';
   if(o==='List'){log(names().length?'Saved views: '+names().join(', '):'No saved views.');return}if(o!=='Save'&&!names().length){log('No saved views.');return}
   const n=((yield Q('str',o==='Save'?'Enter view name to save':`Enter view name (${names().join(', ')})`))||'').trim();if(!n)return;
@@ -4088,7 +4088,7 @@ const MENUS={File:[['New','NEWDOC'],['Open…','OPEN'],['Close','CLOSE'],['Close
   Draw:[['Line','LINE'],['Ray','RAY'],['Construction line','XLINE'],['Polyline','PLINE'],['Polygon','POLYGON'],['Rectangle','RECTANG'],['Arc','ARC'],['Circle','CIRCLE'],['Donut','DONUT'],['Spline','SPLINE'],['Ellipse','ELLIPSE'],['-'],['Block: make','BLOCK'],['Table','TABLE'],['Point','POINT'],['Divide','DIVIDE'],['Measure','MEASURE'],['Hatch','HATCH'],['Boundary','BOUNDARY'],['Revision cloud','REVCLOUD'],['-'],['Multiline text','MTEXT'],['Single line text','TEXT']],
   Dimension:[['Linear','DIMLINEAR'],['Aligned','DIMALIGNED'],['Angular','DIMANGULAR'],['Radius','DIMRADIUS'],['Diameter','DIMDIAMETER'],['Baseline','DIMBASELINE'],['Continue','DIMCONTINUE'],['Center mark','DIMCENTER'],['Leader','LEADER'],['-'],['Dimension style…','DIMSTYLE']],
   Modify:[['Properties','PALPROPS'],['Match properties','MATCHPROP'],['-'],['Erase','ERASE'],['Copy','COPY'],['Mirror','MIRROR'],['Offset','OFFSET'],['Array','ARRAY'],['Move','MOVE'],['Rotate','ROTATE'],['Scale','SCALE'],['Stretch','STRETCH'],['Lengthen','LENGTHEN'],['Trim','TRIM'],['Extend','EXTEND'],['Break','BREAK'],['Join','JOIN'],['Chamfer','CHAMFER'],['Fillet','FILLET'],['-'],['Polyline edit','PEDIT'],['Reverse','REVERSE'],['Text edit','TEXTEDIT'],['Explode','EXPLODE'],['Group','GROUP'],['Ungroup','UNGROUP'],['Align','ALIGN'],['Delete duplicates','OVERKILL']],
-  Window:[],Help:[['Keyboard shortcuts','HELP'],['DWG files','DWGINFO'],['About Draftline 2D','ABOUT']]};
+  Window:[],Help:[['Keyboard shortcuts','HELP'],['DWG files','DWGINFO'],...(window.DL_LIC?[['Access code…','LICENSE']]:[]),['About Draftline 2D','ABOUT']]};
 function goCmd(c){if(C[c])run(c);else{if(cmd)cancel(true);immediate(c)}}
 function renderMenubar(){const m=$('#mbar');m.hidden=!OPT.menubar;if(m.hidden)return;m.innerHTML=Object.keys(MENUS).map(k=>`<button data-mb="${k}">${k}</button>`).join('')}
 $('#mbar').addEventListener('click',ev=>{const b=ev.target.closest('[data-mb]');if(!b)return;const r=b.getBoundingClientRect(),k=b.dataset.mb;
@@ -5011,7 +5011,10 @@ function start(data){
   let fit=!d;view.addEventListener('pointerdown',()=>fit=false,{once:true});view.addEventListener('wheel',()=>fit=false,{once:true});
   const ro=new ResizeObserver(()=>{resize();if(fit&&!curL()){const b=extents(S.model.filter(visible));if(b)zoomBox(b)}});ro.observe(view);
   changed();setPrompt();
-  {const sv=document.getElementById('sver');if(sv)sv.textContent='Version '+APPVER}
+  {const sv=document.getElementById('sver');if(sv)sv.textContent='Version '+APPVER;
+    /* Windows app: what is left of the trial, or until when the access code works. */
+    if(window.DL_LIC){const b=document.getElementById('stLic'),show=()=>{sv.textContent='Version '+APPVER+' · '+window.DL_LIC};b.hidden=false;b.onclick=()=>goCmd('LICENSE');show();
+      window.chrome.webview.addEventListener('message',e=>{if(e.data&&e.data.type==='lic'){window.DL_LIC=e.data.text;show()}})}}
   log('Draftline 2D '+APPVER+'. Familiar CAD command aliases and F-keys work here. Press F1 for the full list.');lispStartup();initDesktop();renderMenubar();
   if(document.fonts){document.fonts.ready.then(fontReady);document.fonts.addEventListener?.('loadingdone',fontReady)}
   if(OPT.startup&&!(data&&data.docs))openStart();
