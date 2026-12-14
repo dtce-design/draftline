@@ -1,6 +1,7 @@
 # Starts the built Windows app with the internet cut off and checks the main things:
 # opening files, the one-window rule, Ctrl+S, DWG and PDF readers, fonts, closing, and autosave.
 # Uses its own data folder, so real drawings are not touched. Run after build-windows.ps1.
+# Run it from a normal (not administrator) PowerShell: WebView2 ignores the test settings otherwise.
 param([string]$Exe = (Join-Path (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)) 'dist\Draftline-Windows\Draftline.exe'))
 $ErrorActionPreference = 'Stop'
 $bad = 0
