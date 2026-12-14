@@ -31,8 +31,6 @@ def request(url, method='GET', headers=None, data=None, body=None):
     if body is not None:
         data = json.dumps(body).encode()
         headers['Content-Type'] = 'application/json'
-    elif data is None and method == 'POST':
-        data = b''
     try:
         with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers, method=method), timeout=300) as response:
             raw = response.read()
