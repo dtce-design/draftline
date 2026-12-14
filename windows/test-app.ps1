@@ -20,7 +20,7 @@ function Connect {
   foreach ($i in 1..60) {
     Start-Sleep -Milliseconds 500
     try { $t = (Invoke-RestMethod http://127.0.0.1:9333/json) | Where-Object { $_.type -eq 'page' -and $_.url -like '*index.html*' } | Select-Object -First 1 } catch { $t = $null }
-    if ($t) { Start-Sleep 4; $script:ws = New-Object Net.WebSockets.ClientWebSocket; $ws.ConnectAsync($t.webSocketDebuggerUrl, $ct).Wait(); return }
+    if ($t) { Start-Sleep 4; $script:ws = New-Object Net.WebSockets.ClientWebSocket; try { $ws.ConnectAsync($t.webSocketDebuggerUrl, $ct).Wait(); return } catch { } } # the page was just replaced: look again
   }
   # Say what is on screen instead, so a failed run can be understood.
   Get-Process Draftline, msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Id, Name, MainWindowTitle | Out-Host
@@ -58,8 +58,9 @@ try {
   Check 'Ctrl+S saves to the same file' ($changed -and [IO.File]::ReadAllText($a) -match 'LINE')
   $r = Ev "import(new URL('libredwg/dist/libredwg-web.js',document.baseURI).href).then(m=>m.LibreDwg.create()).then(()=>'ok',e=>''+e)"
   Check 'DWG reader' ($r -eq 'ok') $r
-  $r = Ev "new Promise(r=>{const s=document.createElement('script');s.src='libredwg/writer/dwgwriter.js';s.onload=()=>DwgWriter({locateFile:p=>'libredwg/writer/'+p}).then(()=>r('ok'),e=>r(''+e));s.onerror=()=>r('not loaded');document.head.append(s)})"
-  Check 'DWG writer' ($r -eq 'ok') $r
+  # Save as DWG, then open that file again with the reader: the line must still be there.
+  $r = Ev "(async()=>{let got=null;const pk=window.showSaveFilePicker;window.showSaveFilePicker=async()=>({name:'Saved.dwg',createWritable:async()=>({write:async b=>{got=b},close:async()=>{}})});const ci=document.querySelector('#ci');ci.focus();ci.value='SAVEAS';ci.dispatchEvent(new Event('input',{bubbles:true}));ci.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true,cancelable:true}));for(let i=0;i<20&&!got;i++)await new Promise(r=>setTimeout(r,300));window.showSaveFilePicker=pk;if(!got)return 'nothing was saved';const b=new Uint8Array(await got.arrayBuffer()),l=await (await import(new URL('libredwg/dist/libredwg-web.js',document.baseURI).href)).LibreDwg.create();const t=new TextDecoder().decode(l.dwg_write_dxf(b.buffer));return String.fromCharCode(...b.slice(0,6))+' '+(/AcDbLine\b/.test(t)?'line':'no line')})().catch(e=>''+e)"
+  Check 'DWG writer' ($r -eq 'AC1015 line') $r
   $pdf = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj\ntrailer<</Root 1 0 R>>'
   $r = Ev "(async()=>{const m=await import(new URL('offline/pdfjs/pdf.min.js',document.baseURI).href);m.GlobalWorkerOptions.workerSrc=new URL('offline/pdfjs/pdf.worker.min.js',document.baseURI).href;const d=await m.getDocument({data:new TextEncoder().encode('$pdf')}).promise;return 'pages '+d.numPages})().catch(e=>''+e)"
   Check 'PDF reader' ($r -eq 'pages 1') $r
