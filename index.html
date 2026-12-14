@@ -686,7 +686,7 @@ const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.4.2';
+const APPVER='1.4.3';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -708,8 +708,9 @@ const PAPERS={'ISO A4':[297,210],'ISO A3':[420,297],'ISO A2':[594,420],'ISO A1':
 const SCALES=[['1:1',1],['1:2',.5],['1:4',.25],['1:5',.2],['1:8',.125],['1:10',.1],['1:16',1/16],['1:20',.05],['1:25',.04],['1:30',1/30],['1:40',.025],['1:50',.02],['1:100',.01],['1:200',.005],['1:500',.002],['1:1000',.001],['2:1',2],['4:1',4],['5:1',5],['8:1',8],['10:1',10]];
 let S,V={cx:100,cy:50,s:3},MONO=false,PAPER=false,PLOTTING=false,PLOTK=5,CURDRAWL=null,PVS=null;
 const UIS={tab:-1,ms:null,bedit:null,bview:null};
-const OPTD={undoMB:200,undoMax:200,asDelay:.4,saveFmt:'json',warnClose:false,hatchMax:3000,hoverMax:20000,textMinPx:2,imgMax:2400,lockFade:55,crossCol:'',menubar:false,bgModel:'#212830',bgLayout:'#4a505b',cross:100,ucs:true,navbar:true,snaps:{end:true,mid:true,cen:true,qua:true,int:true,ins:true,nod:true,per:true,tan:true,gce:false,nea:false},aperture:12,markerSz:6,polarTol:4,markerCol:'#b5ff3b',snapX:0,gridX:0,gridMaj:5,pickbox:7,grip:9,gripCol:'#3d9bff',hover:true,rclick:'enter',dblEdit:true,histFade:5,autosave:true,startup:true};
-let OPT=clone(OPTD);try{const o=JSON.parse(localStorage.getItem('draftline-options-v1'));if(o)OPT={...OPT,...o,snaps:{...OPTD.snaps,...(o.snaps||{})}}}catch(e){}
+const OPTD={undoMB:200,undoMax:200,asDelay:.4,saveFmt:'json',warnClose:false,hatchMax:3000,hoverMax:20000,textMinPx:2,imgMax:2400,lockFade:55,crossCol:'',menubar:false,bgModel:'#212830',bgLayout:'#4a505b',cross:100,ucs:true,navbar:true,snaps:{end:true,mid:true,cen:true,qua:true,int:true,ins:true,nod:true,per:true,tan:true,gce:false,nea:false},aperture:12,markerSz:6,polarTol:4,markerCol:'#b5ff3b',snapX:0,gridX:0,gridMaj:5,pickbox:7,grip:11,gripCol:'#3d9bff',hover:false,rclick:'menu',dblEdit:true,histFade:5,autosave:true,startup:true};
+let OPT=clone(OPTD);try{const o=JSON.parse(localStorage.getItem('draftline-options-v1'));if(o)OPT={...OPT,...o,snaps:{...OPTD.snaps,...(o.snaps||{})}};if(o&&!o.feel){if(o.grip===9)OPT.grip=11;if(o.hover===true)OPT.hover=false;if(o.rclick==='enter')OPT.rclick='menu'}}catch(e){}
+OPT.feel=1;
 function saveOpt(){try{localStorage.setItem('draftline-options-v1',JSON.stringify(OPT))}catch(e){}}
 const T={grid:true,snap:false,ortho:false,polar:true,osnap:true,otrack:true,dyn:true,lwt:false,tpy:true};
 let DI={f:0,v:['','']},ONE=null,acq=[],dwell=null,alignInfo=[];
@@ -1182,7 +1183,8 @@ function applyM(ids,M){for(const id of ids){const e=byId(id);if(!e)continue;if(e
 function grips(e){
   switch(e.t){
     case'line':return[e.a,e.b,lerp(e.a,e.b,.5)];
-    case'pline':case'spline':case'leader':return e.pts;
+    case'pline':{const n=e.pts.length,m=n<2?0:e.closed?n:n-1;return[...e.pts,...Array.from({length:m},(_,i)=>lerp(e.pts[i],e.pts[(i+1)%n],.5))]}
+    case'spline':case'leader':return e.pts;
     case'region':case'wipeout':return e.loops[0];
     case'image':return imgPts(e);
     case'mline':return e.pts;
@@ -1198,7 +1200,8 @@ function grips(e){
 function setGrip(e,i,p){
   switch(e.t){
     case'line':if(i===0)e.a=p;else if(i===1)e.b=p;else{const d=sub(p,lerp(e.a,e.b,.5));e.a=add(e.a,d);e.b=add(e.b,d)}break;
-    case'pline':case'spline':case'leader':e.pts[i]=p;break;
+    case'pline':{const n=e.pts.length;if(i<n)e.pts[i]=p;else{const a=i-n,b=(a+1)%n,d=sub(p,lerp(e.pts[a],e.pts[b],.5));e.pts[a]=add(e.pts[a],d);e.pts[b]=add(e.pts[b],d)}break}
+    case'spline':case'leader':e.pts[i]=p;break;
     case'region':case'wipeout':e.loops[0][i]=p;break;
     case'mline':e.pts[i]=p;break;
     case'image':if(i===0){e.p=p}else{const c=imgPts(e)[i],k=dist(p,e.p)/Math.max(dist(c,e.p),EPS);if(k>0){e.u=mul(e.u,k);e.v=mul(e.v,k)}}break;
@@ -1512,12 +1515,12 @@ function render(){
       ctx.setLineDash([3,4]);ctx.beginPath();for(const a of alignInfo){mvS(a);lnS(cp)}ctx.stroke()}
     if(trackInfo&&r.base){const a=W2S(r.base);ctx.strokeStyle='#7ee0a0';ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x+Math.cos(trackInfo.a)*4000,a.y-Math.sin(trackInfo.a)*4000);ctx.stroke()}
     if(r.base&&(r.k==='pt'||r.k==='num')&&!r.noRubber){const a=W2S(r.base),b=W2S(cp);ctx.strokeStyle='#9aa6b4';ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
-    if(r.prev&&(mscr||r.k==='form')){const v=r.k==='num'?(isN(ci.value.trim())?+ci.value:numFromPt(r,cp)):r.k==='form'?formVals():cp;if(v!=null){let list=[];try{list=r.prev(v)||[]}catch(err){}for(const e of list)drawEnt(e,'#a8d4ff',1.4,[],true)}}
+    if(r.prev&&(mscr||r.k==='form')){const v=r.k==='num'?(isN(ci.value.trim())?+ci.value:numFromPt(r,cp)):r.k==='form'?formVals():cp;if(v!=null){let list=[];try{list=r.prev(v)||[]}catch(err){}for(const e of list)drawEnt(e,colOf(e.layer?e:{...e,layer:S.cur}),1,[],true)}}
   }
-  if((!cmd||cmd.name==='GRIP')&&!isLocked()){ctx.setLineDash([]);for(const id of sel){const e=byId(id);if(!e||!visible(e))continue;grips(e).forEach((g,i)=>{const q=W2S(g),hot=cmd&&cmd.gi===i&&cmd.gid===id,mg=!cmd&&GM&&GM.e.id===id&&GM.i===i;const gz=OPT.grip,g2=gz/2;ctx.fillStyle=hot?'#e00000':mg?'#ff8080':OPT.gripCol;ctx.strokeStyle='#0b1a2b';ctx.lineWidth=1;ctx.fillRect(q.x-g2,q.y-g2,gz,gz);ctx.strokeRect(q.x-g2,q.y-g2,gz,gz)})}}
-  if(box&&box.lasso&&box.lasso.length>1)drawLasso(ctx);else if(box&&box.end){const a=box.s,b=box.end,win=b.x>=a.x;ctx.fillStyle=win?'rgba(61,155,255,.12)':'rgba(80,220,120,.12)';ctx.strokeStyle=win?'#3d9bff':'#50dc78';ctx.lineWidth=1;ctx.setLineDash(win?[]:[6,4]);ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y))}
+  if((!cmd||cmd.name==='GRIP')&&!isLocked()){ctx.setLineDash([]);for(const id of sel){const e=byId(id);if(!e||!visible(e))continue;grips(e).forEach((g,i)=>{const q=W2S(g),hot=cmd&&cmd.gw&&dist(g,cmd.gw)<1e-6,mg=!cmd&&GM&&GM.e.id===id&&GM.i===i;const gz=OPT.grip,g2=gz/2;ctx.fillStyle=hot?'#e00000':mg?'#ff8080':OPT.gripCol;ctx.strokeStyle='#0b1a2b';ctx.lineWidth=1;const ed=e.t==='pline'&&i>=e.pts.length;if(ed){const A=W2S(e.pts[i-e.pts.length]),B=W2S(e.pts[(i-e.pts.length+1)%e.pts.length]);if(Math.hypot(A.x-B.x,A.y-B.y)<gz*3.5&&!hot)return;ctx.save();ctx.translate(q.x,q.y);ctx.rotate(Math.atan2(B.y-A.y,B.x-A.x));ctx.fillRect(-g2*1.4,-g2*.6,gz*1.4,gz*.6);ctx.strokeRect(-g2*1.4,-g2*.6,gz*1.4,gz*.6);ctx.restore();return}ctx.fillRect(q.x-g2,q.y-g2,gz,gz);ctx.strokeRect(q.x-g2,q.y-g2,gz,gz)})}}
+  if(box&&box.lasso&&box.lasso.length>1)drawLasso(ctx);else if(box&&box.end){const a=box.s,b=box.end,win=b.x>=a.x;ctx.fillStyle=win?'rgba(61,155,255,.25)':'rgba(80,220,120,.25)';ctx.strokeStyle=win?'#3d9bff':'#50dc78';ctx.lineWidth=1;ctx.setLineDash(win?[]:[6,4]);ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y))}
   if(snapInfo)marker(snapInfo);
-  if(mscr&&mscr.mouse){const isP=r&&(r.k==='pt'||r.k==='num'),gm=!isP&&GM&&!cmd&&sel.has(GM.e.id)?W2S(GM.w):null,{x,y}=isP?W2S(cp):gm||mscr;ctx.setLineDash([]);ctx.strokeStyle=OPT.crossCol||((!curL()&&!UIS.bedit&&isLight(OPT.bgModel))?'#1c2128':'#e9eef4');ctx.lineWidth=1;ctx.beginPath();const L=Math.max(8,Math.max(W,H)*OPT.cross/200);ctx.moveTo(x-L,y+.5);ctx.lineTo(x+L,y+.5);ctx.moveTo(x+.5,y-L);ctx.lineTo(x+.5,y+L);ctx.stroke();if(!r||r.k==='sel'||r.k==='pick'){const pb=Math.max(2,Math.round(OPT.pickbox*.7));ctx.strokeRect(x-pb+.5,y-pb+.5,pb*2,pb*2)}}
+  if(mscr&&mscr.mouse){const isP=r&&(r.k==='pt'||r.k==='num'),gm=!isP&&GM&&!cmd&&sel.has(GM.e.id)?W2S(GM.w):null,free=T.ortho&&!snapInfo&&!T.snap&&!(T.dyn&&diMode(r)&&ci.value.trim()),{x,y}=isP&&!free?W2S(cp):gm||mscr,pkOnly=r&&(r.k==='sel'||r.k==='pick');ctx.setLineDash([]);ctx.strokeStyle=OPT.crossCol||((!curL()&&!UIS.bedit&&isLight(OPT.bgModel))?'#1c2128':'#e9eef4');ctx.lineWidth=1;ctx.beginPath();const L=OPT.cross>=100?W+H:Math.max(8,Math.max(W,H)*OPT.cross/200);if(!pkOnly){ctx.moveTo(x-L,y+.5);ctx.lineTo(x+L,y+.5);ctx.moveTo(x+.5,y-L);ctx.lineTo(x+.5,y+L);ctx.stroke()}if(!r||r.k==='sel'||r.k==='pick'){const pb=Math.max(2,Math.round(OPT.pickbox));ctx.strokeRect(x-pb+.5,y-pb+.5,pb*2,pb*2)}}
 }
 
 /* ---------- command engine ---------- */
@@ -1615,7 +1618,7 @@ function submit(txt){
   if(r.k==='form'){step(formVals());return}
   if(T.dyn&&r.k==='pt'&&diMode(r)&&(isN(txt)||!txt)){const v=diVals(txt);if(v.some(x=>x!=null)){const p=diPoint(r,cp,v);lastPt=p;step(p);return}}
   if(!txt){step(null);return}
-  if(r.kw){const up=txt.toUpperCase(),k=r.kw.find(k=>k.toUpperCase().startsWith(up));if(k){step({kw:k});return}}
+  if(r.kw){const up=txt.toUpperCase(),k=r.kw.find(k=>k.replace(/[^A-Z0-9]/g,'')===up)||r.kw.find(k=>k.toUpperCase().startsWith(up));if(k){step({kw:k});return}}
   if((r.k==='pt'||r.k==='num')&&OVR[txt.toUpperCase()]){setOne(OVR[txt.toUpperCase()]);return}
   if(r.k==='pt'){const p=parsePt(txt,r.base);if(p){lastPt=p;step(p)}else log('Point or option keyword required.');return}
   if(r.k==='num'){const v=parseFloat(txt);if(isFinite(v)&&/^-?[\d.]/.test(txt)&&!/[,<]/.test(txt))step(v);else{const p=parsePt(txt,r.base);if(p&&r.base)step(numFromPt(r,p));else log('Requires a number.')}return}
@@ -1704,7 +1707,7 @@ C.TEXTEDIT=function*(id){let e=id&&byId(id);if(!e){const pk=yield Q('pick','Sele
 /* modify */
 C.MOVE=function*(){const ids=yield*getSel();if(!ids)return;const b=yield Q('pt','Specify base point',{kw:['Displacement']});if(b==null)return;
   if(b.kw){const d=yield Q('pt','Specify displacement as x,y');if(!isPt(d))return;save();applyM(ids,trM(d));sel.clear();changed();return}if(!isPt(b))return;
-  const t=yield Q('pt','Specify second point',{base:b,prev:p=>prevX(ids,trM(sub(p,b)))});if(!isPt(t))return;save();applyM(ids,trM(sub(t,b)));sel.clear();changed()};
+  let t=yield Q('pt','Specify second point',{base:b,prev:p=>prevX(ids,trM(sub(p,b)))});if(t==null)t=add(b,b);if(!isPt(t))return;save();applyM(ids,trM(sub(t,b)));sel.clear();changed()};
 C.ROTATE=function*(){const ids=yield*getSel();if(!ids)return;const b=yield Q('pt','Specify base point');if(!isPt(b))return;
   const a=yield Q('num','Specify rotation angle',{base:b,angle:true,kw:['Copy'],prev:a=>prevX(ids,rotM(b,rad(a)))});
   if(a&&a.kw){const a2=yield Q('num','Specify rotation angle',{base:b,angle:true,prev:a=>prevX(ids,rotM(b,rad(a)))});if(typeof a2!=='number')return;save();addCopies(ids,rotM(b,rad(a2)));sel.clear();changed();return}
@@ -1863,7 +1866,27 @@ C.LAYOUT=function*(){const o=yield Q('kw','Enter layout option <Set>',{kw:['New'
   if(cur<0){log('Switch to the layout first, or use Set.');return}
   if(k==='Copy'){setTimeout(()=>layoutCopy(cur),0);return}if(k==='Delete'){setTimeout(()=>layoutDelete(cur),0);return}
   const s=yield Q('str',`Enter new layout name <${S.layouts[cur].name}>`);if(s)setTimeout(()=>layoutRename(cur,s),0)};
-function* gripCmd(e,gi){const g=grips(e)[gi];const v=yield Q('pt','Specify stretch point',{base:g,prev:p=>{const c=clone(e);setGrip(c,gi,p);return[c]}});if(!isPt(v))return;save();setGrip(e,gi,v);if(e.t==='dim'&&['h','v','al','rot'].includes(e.mode)&&gi<2)bindDim(e);changed()}
+const GMODES=['Stretch','Move','Rotate','Scale','Mirror'];
+function* gripCmd(e,gi){const me=cmd,g0=P(grips(e)[gi].x,grips(e)[gi].y),ids=[...sel].filter(i=>{const o=byId(i);return o&&editable(o)});if(!ids.includes(e.id))ids.push(e.id);
+  /* every selected object with a grip on this point stretches with it */
+  const hot=[];for(const id of ids)grips(byId(id)).forEach((q,i)=>{if(id===e.id?i===gi:dist(q,g0)<1e-6)hot.push([id,i])});
+  const str=(o,i,q)=>{setGrip(o,i,q);return o},stretch=(f,q)=>{const m=new Map();for(const[id,i]of hot){if(!m.has(id))m.set(id,f(byId(id)));str(m.get(id),i,q)}return[...m.values()]};
+  let b=g0,mode=0,copy=false,saved=false;me.gm=GMODES;me.gw=g0;
+  const sv=()=>{if(!saved){save();saved=true}},bindAll=l=>{for(const o of l)if(o.t==='dim'&&['h','v','al','rot'].includes(o.mode))bindDim(o)};
+  for(;;){const nm=GMODES[mode];me.gmode=nm;me.rxName='GRIP_'+nm.toUpperCase();log('** '+nm.toUpperCase()+' **');
+    const kw=['Base point',...(copy?[]:['Copy']),...(mode===2||mode===3?['Reference']:[]),'eXit'];
+    const M=v=>mode===1?trM(sub(v,b)):mode===2?rotM(b,rad(v)):mode===3?(v>0?sclM(b,v):null):dist(b,v)>EPS?mirM(b,v):null;
+    const sp=v=>add(g0,sub(v,b)),prev=v=>{if(mode===0)return stretch(clone,sp(v));const m=M(v);return m?prevX(ids,m):[]};
+    const v=mode===2?yield Q('num','Specify rotation angle',{base:b,angle:true,kw,prev}):mode===3?yield Q('num','Specify scale factor',{base:b,kw,prev}):yield Q('pt',['Specify stretch point','Specify move point','','','Specify second point'][mode],{base:b,kw,prev});
+    if(v==null){mode=(mode+1)%5;continue}
+    let w=v;
+    if(v.kw){if(GMODES.includes(v.kw)){mode=GMODES.indexOf(v.kw);continue}if(v.kw==='eXit')return;if(v.kw==='Copy'){copy=true;continue}
+      if(v.kw==='Base point'){const q=yield Q('pt','Specify base point');if(isPt(q))b=q;continue}
+      if(mode===2){const r=yield Q('num','Specify reference angle <0>',{base:b,angle:true}),n=yield Q('num','Specify new angle',{base:b,angle:true,prev:x=>prev(x-(+r||0))});if(typeof n!=='number')continue;w=n-(+r||0)}
+      else{const r=yield Q('num','Specify reference length <1>'),n=yield Q('num','Specify new length',{base:b,prev:x=>prev(x/(r>0?r:1))});if(!(n>0))continue;w=n/(r>0?r:1)}}
+    if(mode===0){sv();if(copy){for(const o of stretch(clone,sp(w))){strip(o);delete o.g;addE(o)}}else bindAll(stretch(x=>x,sp(w)))}
+    else{const m=M(w);if(!m)continue;sv();if(copy)addCopies(ids,m);else applyM(ids,m)}
+    changed();if(!copy)return}}
 
 /* ---------- pointer input ---------- */
 const ptrs=new Map();let pan=null,pinch=null,spaceDown=false,down=null;
@@ -1878,13 +1901,14 @@ view.addEventListener('pointerdown',ev=>{
   const r=cmd&&cmd.req;
   if(ev.button===1||(ev.button===0&&(spaceDown||(r&&r.k==='pan')))){pan={x:s.x,y:s.y};ev.preventDefault();return}
   if(ev.button===2&&r&&r.k==='gr'){step([25n,0n]);return}
-  if(ev.button===2){if(ev.shiftKey){showCtx(ev.clientX,ev.clientY,[...(cmd?[...Object.keys(SNAPN),'non'].map(k=>[SNAPN[k]||'None',()=>setOne(k)]):[]),['Object snap settings…',()=>optionsDialog('osnap')]]);return}if(OPT.rclick==='none')return;if(cmd)submit('');else if(box){box=null;req()}else submit('');return}
+  if(ev.button===2){if(ev.shiftKey){showCtx(ev.clientX,ev.clientY,[...(cmd?[...Object.keys(SNAPN),'non'].map(k=>[SNAPN[k]||'None',()=>setOne(k)]):[]),['Object snap settings…',()=>optionsDialog('osnap')]]);return}if(OPT.rclick==='none')return;if(OPT.rclick==='menu'&&rcMenu(ev.clientX,ev.clientY))return;if(cmd)submit('');else if(box){box=null;req()}else submit('');return}
   if(ev.button!==0)return;
   mscr={...s,mouse:ev.pointerType==='mouse'};mouse=S2W(s.x,s.y);cp=curPt();
   if(!cmd&&UIS.ms){const L=curL(),pp=paperPt(s.x,s.y),vp=activeVP();if(vp&&!inRect(pp,vpRect(vp))){const o=[...L.ents].reverse().find(e=>e.t==='vport'&&e.id!==vp.id&&inRect(pp,vpRect(e)));if(o){activateVP(o.id);return}}}
   if(!cmd&&(ev.ctrlKey||ev.metaKey)){const le=pick(mouse);if(le&&le.url&&followLink(le))return}
   down={x:s.x,y:s.y,t:ev.pointerType};
-  if(!cmd){const g=gripAt(s,ev.pointerType!=='mouse');if(g){if(isLocked()){lockMsg();return}GM=null;down.grip=true;cmd={name:'GRIP',g:gripCmd(g.e,g.i),gid:g.e.id,gi:g.i};lrxStart(cmd,'GRIP_STRETCH',false);cmd.req=null;step(undefined);return}}
+  if(!cmd){const g=gripAt(s,ev.pointerType!=='mouse');if(g){if(isLocked()){lockMsg();return}GM=null;down.grip=true;cmd={name:'GRIP',g:gripCmd(g.e,g.i),gid:g.e.id,gi:g.i,gw:grips(g.e)[g.i]};lrxStart(cmd,'GRIP_STRETCH',false);cmd.req=null;step(undefined);return}}
+  if(ev.pointerType==='mouse'&&pressPick(s,ev.shiftKey)){down=null;return}
   if(!cmd&&pick(mouse))down.onEnt=true;
 });
 view.addEventListener('pointermove',ev=>{
@@ -1916,6 +1940,19 @@ view.addEventListener('pointerup',endPtr);
 view.addEventListener('pointerup',ev=>{if(ev.pointerType==='mouse'&&!IPE&&$('#fpanel').hidden)ci.focus({preventScroll:true})});
 view.addEventListener('pointercancel',ev=>{ptrs.delete(ev.pointerId);pinch=null;pan=null;down=null});
 view.addEventListener('pointerleave',()=>{rtipHide();if(mscr)mscr.mouse=false;renderDyn();req()});
+function pressPick(s,shift){const r=cmd&&cmd.req;touchUp=false;
+  if(box){if(box.drag)return false;click(s,shift);return true}
+  if(r&&['pt','num','pick','gr'].includes(r.k)){click(s,shift);return true}
+  if((!r||r.k==='sel')&&clickSelect(mouse,shift)){if(r)$('#prm').textContent=`Select objects (${sel.size} selected, Enter to finish):`;return true}
+  return false}
+/* right-click: a menu when idle or when the command offers options; otherwise it works as Enter */
+function rcMenu(x,y){const r=cmd&&cmd.req,go=n=>()=>exec(n);
+  if(cmd){if(!r||!r.kw||!r.kw.length||!['pt','num','kw','pick'].includes(r.k))return false;const me=cmd;
+    showCtx(x,y,[['Enter',()=>submit('')],['Cancel',()=>cancel()],...(me.gm||[]).filter(k=>k!==me.gmode).map(k=>[k,()=>{if(cmd===me)step({kw:k})}]),...r.kw.map(k=>[k,()=>{if(cmd===me)step({kw:k})}])]);return true}
+  if(box){box=null;req();return true}
+  const rep=lastCmd?[['Repeat '+lastCmd,()=>run(lastCmd)]]:[],n=sel.size;
+  showCtx(x,y,n?[...rep,['Erase',go('ERASE')],['Move',go('MOVE')],['Copy selection',go('COPY')],['Scale',go('SCALE')],['Rotate',go('ROTATE')],['Cut',go('CUTCLIP')],['Copy',go('COPYCLIP')],['Copy with base point',go('COPYBASE')],['Select similar',go('SELECTSIMILAR')],['Deselect all',()=>{sel.clear();changed()}],['Properties',()=>showSide()]]
+    :[...rep,['Paste',go('PASTECLIP')],['Undo',go('U')],['Redo',go('REDO')],['Pan',go('PAN')],['Zoom window',go('ZOOM')],['Zoom extents',go('EXTENTS')],['Quick select…',go('QSELECT')],['Options…',()=>optionsDialog('user')]]);return true}
 function click(s,shift){
   mouse=S2W(s.x,s.y);cp=curPt();const r=cmd&&cmd.req;
   if(box){boxSelect(box.s,s,!shift);box=null;changed();if(r&&r.k==='sel')$('#prm').textContent=`Select objects (${sel.size} selected, Enter to finish):`;return}
@@ -1942,15 +1979,15 @@ view.addEventListener('dblclick',ev=>{if(cmd&&cmd.name!=='GRIP')return;const s=s
   if(e)showSide()});
 /* ---------- multi-function grips: rest the pointer on a grip of a selected object to see what else it can do ---------- */
 /* the crosshair locks onto a grip only once it is on the grip box (a few px of slack, more for a finger); nothing is pulled from afar */
-function gripAt(s,touch){const r=OPT.grip/2+(touch?14:4);let best=null,bd=1/0;for(const id of sel){const e=byId(id);if(!e||!editable(e))continue;let gs;try{gs=grips(e)}catch(x){continue}for(let i=0;i<gs.length;i++){const q=W2S(gs[i]),dx=Math.abs(q.x-s.x),dy=Math.abs(q.y-s.y);if(dx>r||dy>r)continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best={e,i,w:gs[i]}}}}return best}
+function gripAt(s,touch){const r=OPT.grip/2+(touch?14:4);let best=null,bd=1/0;for(const id of sel){const e=byId(id);if(!e||!editable(e))continue;let gs;try{gs=grips(e)}catch(x){continue}for(let i=0;i<gs.length;i++){if(e.t==='pline'&&i>=e.pts.length){const n=e.pts.length,A=W2S(e.pts[i-n]),B=W2S(e.pts[(i-n+1)%n]);if(Math.hypot(A.x-B.x,A.y-B.y)<OPT.grip*3.5)continue}const q=W2S(gs[i]),dx=Math.abs(q.x-s.x),dy=Math.abs(q.y-s.y);if(dx>r||dy>r)continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best={e,i,w:gs[i]}}}}return best}
 function pickM(p,filter,touch){return pick(p,touch?Math.max(OPT.pickbox,18):OPT.pickbox,filter||editable)}
-function startGrip(e,i,gen){if(!byId(e.id))return;if(isLocked()){lockMsg();return}if(cmd)cancel(true);cmd={name:'GRIP',g:gen(e,i),gid:e.id,gi:i};lrxStart(cmd,'GRIP_STRETCH',false);cmd.req=null;step(undefined)}
+function startGrip(e,i,gen){if(!byId(e.id))return;if(isLocked()){lockMsg();return}if(cmd)cancel(true);cmd={name:'GRIP',g:gen(e,i),gid:e.id,gi:i,gw:grips(e)[i]};lrxStart(cmd,'GRIP_STRETCH',false);cmd.req=null;step(undefined)}
 function gripOpts(e,i){
   const st=l=>[l||'Stretch',()=>startGrip(e,i,gripCmd)],vx=(min,noun)=>[st('Stretch '+noun),['Add '+noun,()=>startGrip(e,i,gripAddV)],...(e.pts.length>min?[['Remove '+noun,()=>{save();e.pts.splice(i,1);changed();log(noun+' removed')}]]:[])];
   switch(e.t){
     case'line':return i<2?[st(),['Lengthen',()=>startGrip(e,i,gripLen)]]:[st()];
     case'arc':return i===0?[st()]:i===3?[['Stretch',()=>startGrip(e,i,gripArc)],['Radius',()=>startGrip(e,i,gripCmd)]]:[['Stretch',()=>startGrip(e,i,gripArc)],['Lengthen',()=>startGrip(e,i,gripCmd)]];
-    case'pline':return vx(e.closed?3:2,'Vertex');
+    case'pline':if(i>=e.pts.length){const j=i-e.pts.length;return[st(),['Add Vertex',()=>startGrip(e,j,gripAddV)]]}return vx(e.closed?3:2,'Vertex');
     case'mline':return vx(2,'Vertex');
     case'leader':return vx(2,'Vertex');
     case'spline':return vx(e.closed?3:2,'Fit Point');
@@ -2017,7 +2054,7 @@ function lassoSelect(b,addIt){const m=lassoMode(b),W=b.lasso.map(q=>S2W(q.x,q.y)
     else{if(!crossesR(e,R)&&!insideR(e,R))continue;const pl=e.t==='xline'?prims(e).map(s=>[s.a,s.b]):tess(e);ok=m===2?(pl.some(l=>l.some(p=>inPoly(p,W)))||segsHit(pl,W,true)):segsHit(pl,W,false)}}catch(x){}
     if(ok)pickG(e,addIt)}}
 function drawLasso(ctx){const b=box,m=lassoMode(b),L=b.lasso,col=m===1?'#3d9bff':m===2?'#50dc78':'#ffb02e';ctx.save();ctx.beginPath();L.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
-  if(m!==3){ctx.closePath();ctx.fillStyle=m===1?'rgba(61,155,255,.12)':'rgba(80,220,120,.12)';ctx.fill()}ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(m===1?[]:[6,4]);ctx.stroke();ctx.setLineDash([]);
+  if(m!==3){ctx.closePath();ctx.fillStyle=m===1?'rgba(61,155,255,.25)':'rgba(80,220,120,.25)';ctx.fill()}ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(m===1?[]:[6,4]);ctx.stroke();ctx.setLineDash([]);
   const e=L[L.length-1];ctx.font='12px system-ui,sans-serif';const t=LMN[m]+'  ·  Space to switch',w=ctx.measureText(t).width;ctx.fillStyle='rgba(15,18,22,.88)';ctx.fillRect(e.x+14,e.y+14,w+10,18);ctx.fillStyle='#e9eef4';ctx.fillText(t,e.x+19,e.y+27);ctx.restore()}
 document.addEventListener('keydown',ev=>{if(box&&box.lasso&&ev.key===' '){ev.preventDefault();ev.stopImmediatePropagation();box.lm=lassoMode(box)%3+1;req()}},true);
 
@@ -3281,7 +3318,7 @@ function optBody(){const t=optTab,B={
   polar:()=>oRow('Polar tracking (F10)',oChk('t','polar',T.polar))+oRow('Increment angle',oSel('s','pinc',S.pinc,[90,60,45,30,22.5,18,15,10,5].map(a=>[a,a+'°']),1))+oRow('Additional angles',oTxt('s','polarAdd',(S.polarAdd||[]).join(', '),'12, 33.5'),'Separate with commas. The opposite of each angle is tracked too.')+oRow('Tolerance (°)',oNum('o','polarTol',OPT.polarTol,.5,15,.5))+oRow('Object snap tracking (F11)',oChk('t','otrack',T.otrack),'Pause on a snap point, then move away to line up with it.'),
   osnap:()=>oRow('Object snap (F3)',oChk('t','osnap',T.osnap))+`<div class="snapg">${Object.keys(SNAPN).map(k=>`<label>${oChk('snap',k,OPT.snaps[k])}${SNAPN[k]}</label>`).join('')}</div><div class="sbtns"><button class="fb" data-act="all">Select all</button><button class="fb" data-act="none">Clear all</button></div>`+oRow('Aperture size (px)',oNum('o','aperture',OPT.aperture,3,50,1))+oRow('Marker size (px)',oNum('o','markerSz',OPT.markerSz,3,20,1))+oRow('Marker colour',oCol('markerCol',OPT.markerCol))+'<p>For one point only: type END, MID, CEN, TAN and so on, or Shift + right-click.</p>',
   selection:()=>oRow('Pickbox size (px)',oNum('o','pickbox',OPT.pickbox,2,30,1))+oRow('Grip size (px)',oNum('o','grip',OPT.grip,5,24,1))+oRow('Grip colour',oCol('gripCol',OPT.gripCol))+oRow('Highlight under cursor',oChk('o','hover',OPT.hover))+oRow('Rollover tooltips',oChk('o','rollTip',OPT.rollTip!==false),'Rest the pointer on an object to see its type, colour, layer and linetype.')+oRow('Grip menus',oChk('o','gripMenu',OPT.gripMenu!==false),'Rest the pointer on a grip for options such as Lengthen, Add vertex or Radius.')+oRow('Lasso when dragging',oChk('o','lasso',OPT.lasso!==false),'Press and drag on an empty spot to draw a free-form selection. Space switches window, crossing and fence.')+oRow('Quick properties on double-click',oChk('o','qprops',OPT.qprops!==false),'Double-click an object for a small panel of its main properties.'),
-  user:()=>oRow('Right-click',oSel('o','rclick',OPT.rclick,[['enter','Enter, or repeat last command'],['none','Does nothing']]))+oRow('Double-click to edit',oChk('o','dblEdit',OPT.dblEdit))+oRow('Dynamic input (F12)',oChk('t','dyn',T.dyn))+oRow('Command history fades after (s)',oNum('o','histFade',OPT.histFade,0,120,1),'0 keeps it on screen.'),
+  user:()=>oRow('Right-click',oSel('o','rclick',OPT.rclick,[['menu','Shortcut menu'],['enter','Enter, or repeat last command'],['none','Does nothing']]))+oRow('Double-click to edit',oChk('o','dblEdit',OPT.dblEdit))+oRow('Dynamic input (F12)',oChk('t','dyn',T.dyn))+oRow('Command history fades after (s)',oNum('o','histFade',OPT.histFade,0,120,1),'0 keeps it on screen.'),
   units:()=>oRow('Unit label',oSel('s','unitName',S.unitName,['mm','cm','m','in','ft'].map(u=>[u,u])),'A label only. It does not rescale the drawing.')+oRow('Length precision',oSel('s','prec',S.prec,precs(6),1))+oRow('Angle precision',oSel('s','aprec',S.aprec,precs(4,'°'),1))};
   return`<div class="otabs">${Object.entries(OTABS).map(([k,l])=>`<button class="otab ${k===t?'on':''}" data-ot="${k}">${l}</button>`).join('')}</div><div class="pform wide">${B[t]()}</div><div class="sbtns" style="margin-top:14px"><button class="fb" data-act="reset">Reset options</button><button class="fb" data-act="export">Export settings</button><button class="fb" data-act="import">Import settings</button></div>`}
 function applyOpt(){$('#navbar').hidden=$('#vbox').hidden=!OPT.navbar;req()}
@@ -4019,6 +4056,7 @@ const OSB={end:1,mid:2,cen:4,nod:8,qua:16,int:32,ins:64,per:128,tan:256,nea:512,
 const LSVF={CLAYER:[()=>S.cur,v=>{if(!S.layers.some(l=>l.name===v))throw new LErr(`layer "${v}" not found`);S.cur=v;lay(v).on=true}],
   OSMODE:[()=>BigInt(Object.entries(OSB).reduce((a,[k,b])=>a+(OPT.snaps[k]?b:0),0)+(T.osnap?0:16384)),v=>{v=Number(v);for(const k in OSB)OPT.snaps[k]=!!(v&OSB[k]);T.osnap=v>0&&!(v&16384);saveOpt()}],
   ORTHOMODE:[()=>T.ortho?1n:0n,v=>{T.ortho=!!Number(v);if(T.ortho)T.polar=false}],SNAPMODE:[()=>T.snap?1n:0n,v=>T.snap=!!Number(v)],GRIDMODE:[()=>T.grid?1n:0n,v=>T.grid=!!Number(v)],
+  PICKBOX:[()=>BigInt(Math.round(OPT.pickbox)),v=>{OPT.pickbox=Math.min(30,Math.max(2,Number(v)));saveOpt()}],CURSORSIZE:[()=>BigInt(Math.round(OPT.cross)),v=>{OPT.cross=Math.min(100,Math.max(1,Number(v)));saveOpt()}],SHORTCUTMENU:[()=>OPT.rclick==='menu'?11n:0n,v=>{OPT.rclick=Number(v)?'menu':'enter';saveOpt()}],
   DYNMODE:[()=>T.dyn?3n:0n,v=>T.dyn=!!Number(v)],TEXTSIZE:[()=>S.textH,v=>S.textH=lN(v)],LUPREC:[()=>BigInt(S.prec),v=>S.prec=Number(v)],AUPREC:[()=>BigInt(S.aprec||0),v=>S.aprec=Number(v)],
   LTSCALE:[()=>S.lts,v=>S.lts=lN(v)],TEXTSTYLE:[()=>S.tstyle,v=>{if(S.tstyles[v])S.tstyle=v}],DIMSTYLE:[()=>S.dstyle],CMDACTIVE:[()=>LACT?1n:0n],
   DWGNAME:[()=>S.name+'.dwg'],DWGPREFIX:[()=>''],ACADVER:[()=>'24.0s (Draftline)'],PRODUCT:[()=>'Draftline'],PLATFORM:[()=>navigator.platform||'Web'],
