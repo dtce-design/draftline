@@ -1,0 +1,72 @@
+# Starts the built Windows app with the internet cut off and checks the main things:
+# opening files, the one-window rule, Ctrl+S, DWG and PDF readers, fonts, closing, and autosave.
+# Uses its own data folder, so real drawings are not touched. Run after build-windows.ps1.
+param([string]$Exe = (Join-Path (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)) 'dist\Draftline-Windows\Draftline.exe'))
+$ErrorActionPreference = 'Stop'
+$bad = 0
+function Check([string]$what, $ok, $more = '') { if ($ok) { "PASS  $what" } else { $script:bad++; "FAIL  $what  $more" } }
+$d  = Join-Path $env:TEMP ('dltest-' + [guid]::NewGuid().ToString('N').Substring(0, 8))    # AppData: opened as a copy
+$pd = Join-Path $env:USERPROFILE ('dltest-' + [guid]::NewGuid().ToString('N').Substring(0, 8)) # normal folder: opened directly
+New-Item -ItemType Directory $d, $pd | Out-Null
+$dxf = "0`nSECTION`n2`nENTITIES`n0`nLINE`n8`n0`n10`n0`n20`n0`n11`n100`n21`n50`n0`nENDSEC`n0`nEOF`n"
+$name = 'Plano Ni' + [char]0xF1 + 'o'
+$a = Join-Path $pd "$name.dxf"; $b = Join-Path $d 'Second.dxf'
+[IO.File]::WriteAllText($a, $dxf); [IO.File]::WriteAllText($b, $dxf); $h0 = (Get-FileHash $a).Hash
+$env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $d 'wv'
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333 --remote-allow-origins=* --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"'
+$ct = [Threading.CancellationToken]::None
+function Connect {
+  foreach ($i in 1..60) {
+    Start-Sleep -Milliseconds 500
+    try { $t = (Invoke-RestMethod http://127.0.0.1:9333/json) | Where-Object { $_.type -eq 'page' -and $_.url -like '*index.html*' } | Select-Object -First 1 } catch { $t = $null }
+    if ($t) { Start-Sleep 4; $script:ws = New-Object Net.WebSockets.ClientWebSocket; $ws.ConnectAsync($t.webSocketDebuggerUrl, $ct).Wait(); return }
+  }
+  throw 'The app page did not start.'
+}
+$script:n = 0
+function Cdp($m, $pa) {
+  $script:n++; $y = [Text.Encoding]::UTF8.GetBytes((@{ id = $script:n; method = $m; params = $pa } | ConvertTo-Json -Depth 6 -Compress))
+  $ws.SendAsync([ArraySegment[byte]]$y, 'Text', $true, $ct).Wait()
+  while ($true) {
+    $ms = New-Object IO.MemoryStream
+    do { $buf = New-Object byte[] 65536; $r = $ws.ReceiveAsync([ArraySegment[byte]]$buf, $ct).Result; $ms.Write($buf, 0, $r.Count) } until ($r.EndOfMessage)
+    $o = [Text.Encoding]::UTF8.GetString($ms.ToArray()) | ConvertFrom-Json
+    if ($o.id -eq $script:n) { return $o }
+  }
+}
+function Ev($e) { (Cdp 'Runtime.evaluate' @{ expression = $e; awaitPromise = $true; returnByValue = $true }).result.result.value }
+$tabs = "[...document.querySelectorAll('#ftabs .ftn')].map(x=>x.textContent).join('|')"
+$p1 = $null
+try {
+  $p1 = Start-Process $Exe -ArgumentList "`"$a`"" -PassThru; Connect
+  Check 'no internet in this test' ((Ev "fetch('https://github.com',{mode:'no-cors'}).then(()=>'online',()=>'offline')") -eq 'offline')
+  Check 'opens the file it was started with' ((Ev $tabs) -like "*$name*") (Ev $tabs)
+  $p2 = Start-Process $Exe -ArgumentList "`"$b`"" -PassThru; [void]$p2.WaitForExit(8000); Start-Sleep 2
+  Check 'a second file opens in the same window' ($p2.HasExited -and (Ev $tabs) -like '*Second*') (Ev $tabs)
+  [void](Ev "[...document.querySelectorAll('#ftabs .ft')].find(x=>/Plano/.test(x.textContent)).click()"); Start-Sleep 1
+  foreach ($t in 'rawKeyDown', 'keyUp') { [void](Cdp 'Input.dispatchKeyEvent' @{ type = $t; key = 's'; code = 'KeyS'; windowsVirtualKeyCode = 83; modifiers = 2 }) }
+  foreach ($i in 1..20) { Start-Sleep -Milliseconds 500; $changed = (Get-FileHash $a).Hash -ne $h0; if ($changed) { break } }
+  Check 'Ctrl+S saves to the same file' ($changed -and [IO.File]::ReadAllText($a) -match 'LINE')
+  $r = Ev "import(new URL('libredwg/dist/libredwg-web.js',document.baseURI).href).then(m=>m.LibreDwg.create()).then(()=>'ok',e=>''+e)"
+  Check 'DWG reader' ($r -eq 'ok') $r
+  $r = Ev "new Promise(r=>{const s=document.createElement('script');s.src='libredwg/writer/dwgwriter.js';s.onload=()=>DwgWriter({locateFile:p=>'libredwg/writer/'+p}).then(()=>r('ok'),e=>r(''+e));s.onerror=()=>r('not loaded');document.head.append(s)})"
+  Check 'DWG writer' ($r -eq 'ok') $r
+  $pdf = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj\ntrailer<</Root 1 0 R>>'
+  $r = Ev "(async()=>{const m=await import(new URL('offline/pdfjs/pdf.min.js',document.baseURI).href);m.GlobalWorkerOptions.workerSrc=new URL('offline/pdfjs/pdf.worker.min.js',document.baseURI).href;const d=await m.getDocument({data:new TextEncoder().encode('$pdf')}).promise;return 'pages '+d.numPages})().catch(e=>''+e)"
+  Check 'PDF reader' ($r -eq 'pages 1') $r
+  $r = Ev "Promise.all(['400 14px `"IBM Plex Sans`"','600 14px `"IBM Plex Sans`"','400 14px `"IBM Plex Mono`"'].map(f=>document.fonts.load(f))).then(x=>x.map(y=>y.length).join(),e=>''+e)"
+  Check 'fonts' ($r -match '^[1-9]\d*,[1-9]\d*,[1-9]\d*$') $r
+  $r = Ev "performance.getEntriesByType('resource').map(x=>x.name).filter(x=>!x.startsWith(location.origin)&&!x.startsWith('https://github.com')&&/^http/.test(x)).join(' ')"
+  Check 'nothing is asked from the internet' (-not $r) $r
+  [void]$p1.CloseMainWindow()
+  Check 'closes' ($p1.WaitForExit(15000))
+  $p1 = Start-Process $Exe -PassThru; Connect
+  Check 'drawings are still there after reopening' ((Ev $tabs) -like '*Second*') (Ev $tabs)
+  [void]$p1.CloseMainWindow(); [void]$p1.WaitForExit(15000)
+}
+finally {
+  if ($p1 -and -not $p1.HasExited) { Stop-Process -Id $p1.Id -Force }
+  Start-Sleep 2; Remove-Item -Recurse -Force $d, $pd -ErrorAction SilentlyContinue
+}
+if ($bad) { throw "$bad check(s) failed" }
+'All checks passed.'

@@ -48,7 +48,7 @@ foreach ($e in $exts) {
 
 # Entry in Settings > Apps, so it can be uninstalled from there.
 New-Item $uninst -Force | Out-Null
-$vals = @{ DisplayName = 'Draftline 2D'; DisplayVersion = '1.0.0'; Publisher = 'Draftline'; DisplayIcon = "$exe,0"; InstallLocation = $dest
+$vals = @{ DisplayName = 'Draftline 2D'; DisplayVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion; Publisher = 'DTCE'; DisplayIcon = "$exe,0"; InstallLocation = $dest
            UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$dest\install.ps1`" -Uninstall"; NoModify = 1; NoRepair = 1 }
 foreach ($k in $vals.Keys) { New-ItemProperty $uninst -Name $k -Value $vals[$k] -Force | Out-Null }
 

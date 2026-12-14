@@ -24,15 +24,32 @@ New-Item -ItemType Directory -Force $out, (Join-Path $out 'app') | Out-Null
 
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'make-ico.ps1') -src (Join-Path $store 'icons\icon-512.png') -out (Join-Path $here 'Draftline.ico')
 
+# One version for everything: APPVER in src\draftline.html.
+$ver = [regex]::Match([IO.File]::ReadAllText((Join-Path $store 'index.html')), "const APPVER='(\d+\.\d+\.\d+)'").Groups[1].Value
+if (-not $ver) { throw 'APPVER was not found in index.html. Run build.ps1 first.' }
+$info = Join-Path $dist 'Version.cs'
+[IO.File]::WriteAllText($info, "[assembly: System.Reflection.AssemblyVersion(`"$ver.0`")]`r`n[assembly: System.Reflection.AssemblyFileVersion(`"$ver.0`")]`r`n")
+
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 & $csc /nologo /target:winexe /optimize+ /platform:x64 "/out:$out\Draftline.exe" "/win32icon:$here\Draftline.ico" `
   "/reference:$lib\Microsoft.Web.WebView2.Core.dll" "/reference:$lib\Microsoft.Web.WebView2.WinForms.dll" `
-  /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "$here\Draftline.cs"
+  /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "$here\Draftline.cs" $info
 if ($LASTEXITCODE -ne 0) { throw 'Compile failed' }
 Copy-Item "$lib\*.dll" $out
 
 foreach ($f in 'index.html', 'manifest.webmanifest', 'sw.js', 'privacy.html') { Copy-Item (Join-Path $store $f) (Join-Path $out 'app') }
 foreach ($d in 'icons', 'libredwg') { Copy-Item -Recurse (Join-Path $store $d) (Join-Path $out 'app') }
+# Everything the website takes from the internet (fonts, PDF reader) goes inside the app.
+& (Join-Path $here 'get-offline-files.ps1')
+Copy-Item -Recurse (Join-Path $here 'offline') (Join-Path $out 'app')
+$page = Join-Path $out 'app\index.html'
+$html = [IO.File]::ReadAllText($page)
+$local = '<script>window.DL_OFFLINE=true</script><link href="offline/fonts/fonts.css" rel="stylesheet">'
+$html = [regex]::Replace($html, '<link rel="preconnect" href="https://fonts\.googleapis\.com"[^>]*>\s*', '')
+$html = [regex]::Replace($html, '<link href="https://fonts\.googleapis\.com/[^>]*>', $local)
+if (-not $html.Contains($local) -or $html.Contains('fonts.googleapis')) { throw 'The font link in index.html has changed. Update build-windows.ps1.' }
+[IO.File]::WriteAllText($page, $html, (New-Object Text.UTF8Encoding $false))
+
 Copy-Item (Join-Path $here 'install.ps1'), (Join-Path $here 'Install Draftline.cmd') $out
 
 $zip = Join-Path $dist 'Draftline-Windows.zip'

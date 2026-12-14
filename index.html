@@ -686,7 +686,7 @@ const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.3.0';
+const APPVER='1.4.0';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -3022,6 +3022,8 @@ $('#ftabs').addEventListener('click',ev=>{const x=ev.target.closest('[data-dx]')
 $('#ftabs').addEventListener('auxclick',ev=>{const t=ev.target.closest('[data-d]');if(ev.button===1&&t&&t.dataset.d!=='new'&&t.dataset.d!=='start')closeDoc(+t.dataset.d)});
 function docsState(){return{docs:DOCS.map((d,i)=>i===DCUR?{S,U:{tab:UIS.tab,ms:UIS.ms}}:{S:d.S,U:d.U}),cur:DCUR,T}}
 $('#fopen').onchange=async ev=>{const files=[...ev.target.files];ev.target.value='';openFiles(files)};
+/* the Windows app hands over files together with their handles, so Ctrl+S writes back to the same file */
+window.draftlineOpen=(files,hs)=>{$('#startup').hidden=true;return openFiles(files,hs)};
 async function openFiles(files,hs=[]){
   const lsps=files.filter(f=>/\.lsp$/i.test(f.name));if(lsps.length)loadLispFiles(lsps);
   for(const f of files.filter(f=>!/\.lsp$/i.test(f.name))){try{const isDwg=/\.dwg$/i.test(f.name),txt=isDwg?await dwgToDxf(f):await f.text();
@@ -3338,7 +3340,9 @@ const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>r
 async function imageAttach(){const f=await pickFileOf('image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml');if(!f)return;
   try{const big=f.size>1.5e6&&!/png|svg/i.test(f.type),im=await fitImg(await readURL(f),OPT.imgMax||2400,big?'image/jpeg':(/svg/i.test(f.type)?'image/png':null));run('_PLACEIMG',{src:im.src,w:im.w,h:im.h,name:f.name})}catch(err){log('Could not attach image: '+err.message)}}
 let pdfjsP=null;
-function pdfjs(){if(!pdfjsP)pdfjsP=import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';return m}).catch(err=>{pdfjsP=null;throw err});return pdfjsP}
+/* The Windows app has its own copy in offline/; the website uses jsDelivr. */
+const PDF_CDN='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/',PDF_SRC=[...(window.DL_OFFLINE?[['offline/pdfjs/pdf.min.js','offline/pdfjs/pdf.worker.min.js']]:[]),[PDF_CDN+'pdf.min.mjs',PDF_CDN+'pdf.worker.min.mjs']];
+function pdfjs(){if(!pdfjsP)pdfjsP=(async()=>{let last;for(const[a,b]of PDF_SRC){try{const m=await import(new URL(a,document.baseURI).href);m.GlobalWorkerOptions.workerSrc=new URL(b,document.baseURI).href;return m}catch(e){last=e}}throw last})().catch(err=>{pdfjsP=null;throw err});return pdfjsP}
 async function pdfAttach(){const f=await pickFileOf('application/pdf,.pdf');if(!f)return;log('Reading '+f.name+'…');
   try{const lib=await pdfjs().catch(()=>{throw new Error('The PDF reader needs an internet connection the first time.')});const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
     let pg=1;if(doc.numPages>1){const v=prompt(`Page to attach (1 to ${doc.numPages})`,'1');if(v==null)return;pg=clamp(Math.round(+v)||1,1,doc.numPages)}
@@ -4571,7 +4575,12 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
   // The Windows app (Draftline.exe) sends files it was started with.
   if (window.chrome && window.chrome.webview) {
     window.chrome.webview.addEventListener('message', ev => {
-      const m = ev.data;
+      const m = ev.data, h = ev.additionalObjects && ev.additionalObjects[0];
+      if (m && m.type === 'openHandle' && h && h.getFile) {
+        // Files in protected folders (mail attachments, for example) cannot be used directly: ask for a copy.
+        h.getFile().then(f => window.draftlineOpen([f], [h]), () => window.chrome.webview.postMessage({ type: 'copy', id: m.id }));
+        return;
+      }
       if (!m || m.type !== 'open' || typeof m.name !== 'string' || typeof m.b64 !== 'string') return;
       const bin = atob(m.b64), u = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);

@@ -46,7 +46,12 @@ $tail = @'
   // The Windows app (Draftline.exe) sends files it was started with.
   if (window.chrome && window.chrome.webview) {
     window.chrome.webview.addEventListener('message', ev => {
-      const m = ev.data;
+      const m = ev.data, h = ev.additionalObjects && ev.additionalObjects[0];
+      if (m && m.type === 'openHandle' && h && h.getFile) {
+        // Files in protected folders (mail attachments, for example) cannot be used directly: ask for a copy.
+        h.getFile().then(f => window.draftlineOpen([f], [h]), () => window.chrome.webview.postMessage({ type: 'copy', id: m.id }));
+        return;
+      }
       if (!m || m.type !== 'open' || typeof m.name !== 'string' || typeof m.b64 !== 'string') return;
       const bin = atob(m.b64), u = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);

@@ -1,0 +1,53 @@
+# Builds the Windows app and its Microsoft Store package (MSIX), and tests both without internet.
+# The packages are under "Artifacts" of each run.
+name: Windows app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, windows-app]
+    paths: ['index.html', 'windows/**', 'icons/**', 'libredwg/**', '.github/workflows/windows-app.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          .\windows\build-windows.ps1
+          .\windows\build-msix.ps1
+      - name: Test the app without internet
+        shell: powershell
+        run: .\windows\test-app.ps1
+      - name: Install the package and start it
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # A copy signed with a throwaway certificate; the Store signs the real one.
+          $msix = Get-ChildItem dist\*.msix | Select-Object -First 1
+          $copy = Join-Path $env:RUNNER_TEMP 'test.msix'; Copy-Item $msix.FullName $copy
+          $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=DBEDF414-F57B-457B-A9EC-C38F24535F31' -CertStoreLocation Cert:\CurrentUser\My
+          $cer = Join-Path $env:RUNNER_TEMP 't.cer'; Export-Certificate $c -FilePath $cer | Out-Null
+          Import-Certificate $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $sign = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+          & $sign.FullName sign /fd SHA256 /sha1 $c.Thumbprint $copy
+          if ($LASTEXITCODE) { throw 'signing failed' }
+          Add-AppxPackage $copy
+          $p = Get-AppxPackage DTCE.Draftline2D
+          $p | Select-Object Name, Version, Architecture, Status
+          Start-Process "shell:AppsFolder\$($p.PackageFamilyName)!App"
+          $ok = $false
+          foreach ($i in 1..40) { Start-Sleep 1; $w = Get-Process Draftline -ErrorAction SilentlyContinue | Where-Object MainWindowTitle; if ($w -and (Test-Path "$env:LOCALAPPDATA\Packages\$($p.PackageFamilyName)\LocalState\WebView2\EBWebView")) { $ok = $true; break } }
+          if (-not $ok) { throw 'The installed app did not start.' }
+          "Window: $($w.MainWindowTitle)"; $w.Path
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Draftline-Windows
+          path: |
+            dist/*.msix
+            dist/Draftline-Windows.zip
+          if-no-files-found: error
