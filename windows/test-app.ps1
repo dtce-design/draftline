@@ -21,6 +21,14 @@ function Connect {
     try { $t = (Invoke-RestMethod http://127.0.0.1:9333/json) | Where-Object { $_.type -eq 'page' -and $_.url -like '*index.html*' } | Select-Object -First 1 } catch { $t = $null }
     if ($t) { Start-Sleep 4; $script:ws = New-Object Net.WebSockets.ClientWebSocket; $ws.ConnectAsync($t.webSocketDebuggerUrl, $ct).Wait(); return }
   }
+  # Say what is on screen instead, so a failed run can be understood.
+  Get-Process Draftline, msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Id, Name, MainWindowTitle | Out-Host
+  try { Invoke-RestMethod http://127.0.0.1:9333/json | Out-Host } catch { "debug port: $_" | Out-Host }
+  Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+  $root = [Windows.Automation.AutomationElement]::RootElement
+  foreach ($w in $root.FindAll('Children', (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty, $p1.Id)))) {
+    foreach ($x in $w.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) { if ($x.Current.Name) { "  on screen: $($x.Current.Name)" | Out-Host } }
+  }
   throw 'The app page did not start.'
 }
 $script:n = 0
