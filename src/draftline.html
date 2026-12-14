@@ -678,7 +678,7 @@ const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.4.3';
+const APPVER='1.4.4';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -687,9 +687,9 @@ function annoSty(e){try{return e.t==='text'?!!tstyle(e.st).anno:e.t==='dim'?!!ds
 function annoS(e){if(!e||!(e.anno||annoSty(e)))return e;const k=annoK();if(Math.abs(k-1)<1e-12)return e;const h=(e.t==='dim'||e.t==='leader')?(e.h||dsty(e).h):e.h;return{...e,h:h*k}}
 function setAnno(e,on){if(!!e.anno===on)return;const h=(e.t==='dim'||e.t==='leader')?(e.h||dsty(e).h):e.h,k=1/((S.ascale)||1);if(on){e.anno=true;e.h=h/k}else{delete e.anno;e.h=h*k}}
 const annoF=e=>['Annotative',e.anno?'Yes':'No',v=>setAnno(e,v==='Yes'),['Yes','No']];
-const FS=1.4,LS=1.6;
-const FONTS={shx:"'ISOCPEUR','Arial Narrow','IBM Plex Sans',sans-serif",sans:"'IBM Plex Sans',Arial,sans-serif",mono:"'IBM Plex Mono','Courier New',monospace",serif:"Georgia,'Times New Roman',serif",narrow:"'Arial Narrow','IBM Plex Sans',sans-serif"};
-const FONTN={sans:'Sans (IBM Plex Sans)',shx:'CAD stroke look (for SHX fonts)',mono:'Mono (IBM Plex Mono)',serif:'Serif (Georgia)',narrow:'Narrow (Arial Narrow)'};
+const LS=5/3;
+const FONTS={shx:"'ISOCPEUR','Arial Narrow','IBM Plex Sans',sans-serif",sans:"Arial,'Liberation Sans',sans-serif",mono:"'IBM Plex Mono','Courier New',monospace",serif:"Georgia,'Times New Roman',serif",narrow:"'Arial Narrow','IBM Plex Sans',sans-serif"};
+const FONTN={sans:'Sans (Arial)',shx:'CAD stroke look (for SHX fonts)',mono:'Mono (IBM Plex Mono)',serif:'Serif (Georgia)',narrow:'Narrow (Arial Narrow)'};
 const TSDEF={font:'sans',h:0,wf:1,obl:0,fs:'n',ud:false,bk:false,vt:false},LSDEF={arrow:'closed',asz:1,h:0,land:1,ts:'Standard',type:'straight',lcol:'',tcol:'',landon:true,lgap:.4,attach:'mid',tframe:false,llt:'',llw:'',maxp:3,a1:0,a2:0,lsc:1,ctype:'mtext',dtext:'',blk:'circle',bsc:1,bcol:''},
   DSDEF={h:4,ts:'Standard',arrow:'closed',asz:1,exo:.3,exe:.5,gap:.75,prec:2,aprec:0,pre:'',suf:'',lf:1,arrow2:'',dlc:'',elc:'',tc:'',tfill:'',tframe:false,tv:'above',ta:'aligned',sd1:false,sd2:false,se1:false,se2:false,efl:false,efll:5,dsc:1,arcs:'before',
     uf:'dec',dsep:'.',rnd:0,zl:false,zt:true,afmt:'deg',alt:false,altf:.0393701,altp:2,altpre:'',altsuf:'',altpos:'after',tol:'none',tp:0,tm:0,tolp:2,tolh:1,tolj:'middle',
@@ -855,7 +855,12 @@ addEventListener('error',ev=>reportErr(ev.error||ev.message));addEventListener('
 const mctx=document.createElement('canvas').getContext('2d');
 const tLines=s=>String(s).split('\n');
 const VTS=1.25,vtCols=s=>tLines(s),vtLen=s=>Math.max(1,...tLines(s).map(l=>[...l].length));
-function textW(s,h,st){const y=tstyle(st);if(y.vt){const n=vtCols(s).length;return n*h*(y.wf||1)+(n-1)*h*.4}mctx.font=`${fsCss(y)}100px ${fontCss(y)}`;return Math.max(...tLines(s).map(l=>mctx.measureText(l).width))/100*h*FS*(y.wf||1)}
+/* Text height is the height of the capital letters, whatever the font. FSof gives the font size for a text height of 1. */
+const CAPS=new Map(),fontReady=()=>{CAPS.clear();req()};
+const fontSet=c=>{c.fontKerning='none';if('textRendering' in c)c.textRendering='geometricPrecision'};
+function fontM(y){const k=fsCss(y)+'|'+fontCss(y);let m=CAPS.get(k);if(!m){mctx.font=`${fsCss(y)}1000px ${fontCss(y)}`;fontSet(mctx);const t=mctx.measureText('H'),a=t.actualBoundingBoxAscent/1000;m={fs:a>.3&&a<1.5?1/a:1.4,asc:(t.fontBoundingBoxAscent||900)/1000,desc:(t.fontBoundingBoxDescent||200)/1000};CAPS.set(k,m)}return m}
+const FSof=y=>fontM(y).fs;
+function textW(s,h,st){const y=tstyle(st);if(y.vt){const n=vtCols(s).length;return n*h*(y.wf||1)+(n-1)*h*.4}const k=FSof(y);mctx.font=`${fsCss(y)}100px ${fontCss(y)}`;fontSet(mctx);return Math.max(...tLines(s).map(l=>mctx.measureText(l).width))/100*h*k*(y.wf||1)}
 function textBox(p,h,s,rot,center,st){const n=tLines(s).length,w=textW(s,h,st),y=tstyle(st);if(y.vt){const u=P(Math.cos(rot),Math.sin(rot)),v=P(-u.y,u.x),T=(vtLen(s)-1)*h*VTS+h,o=center?add(p,mul(u,-w/2)):p,d0=center?-T/2-h*.1:h*1.05-T-h*.35,d1=center?T/2+h*.1:h*1.05;return[add(o,mul(v,d0)),add(add(o,mul(u,w)),mul(v,d0)),add(add(o,mul(u,w)),mul(v,d1)),add(o,mul(v,d1))]}let u=P(Math.cos(rot),Math.sin(rot)),v=P(-u.y,u.x);if(y.bk)u=mul(u,-1);if(y.ud)v=mul(v,-1);const o=center?add(p,mul(u,-w/2)):p;const dy0=center?-h*.6-(n-1)*h*LS:-h*.3-(n-1)*h*LS,dy1=center?h*.6:h*1.05;return[add(o,mul(v,dy0)),add(add(o,mul(u,w)),mul(v,dy0)),add(add(o,mul(u,w)),mul(v,dy1)),add(o,mul(v,dy1))]}
 function arcPts(c,r,a0,a1,full){const sw=full?TAU:sweep(a0,a1),n=Math.max(8,Math.ceil(sw/TAU*96)),o=[];for(let i=0;i<=n;i++)o.push(polar(c,r,a0+sw*i/n));return o}
 function ellPts(e,n=96){const co=Math.cos(e.rot),si=Math.sin(e.rot),o=[];for(let i=0;i<=n;i++){const t=TAU*i/n,x=e.rx*Math.cos(t),y=e.ry*Math.sin(t);o.push(P(e.c.x+x*co-y*si,e.c.y+x*si+y*co))}return o}
@@ -1426,9 +1431,9 @@ function path(e){
   else if(e.t==='arc'){const c=W2S(e.c);ctx.arc(c.x,c.y,Math.max(0,e.r*V.s),-e.a0,-e.a0-sweep(e.a0,e.a1),true)}
   else if(e.t==='ellipse'){const c=W2S(e.c);ctx.ellipse(c.x,c.y,Math.max(0,e.rx*V.s),Math.max(0,e.ry*V.s),-e.rot,0,TAU)}
 }
-function drawTxt(s,p,h,rot,center,st){const y=tstyle(st),q=W2S(p),px=h*FS*V.s;if(px<(OPT.textMinPx??2)){const b=textBox(p,h,s,rot,center,st);ctx.beginPath();mvS(lerp(b[0],b[3],.4));lnS(lerp(b[1],b[2],.4));ctx.stroke();return}
-  if(y.vt){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.font=`${fsCss(y)}${px}px ${fontCss(y)}`;ctx.textAlign='center';ctx.textBaseline='alphabetic';const cs=tLines(s),cw=h*(y.wf||1),W=textW(s,h,st),T=(vtLen(s)-1)*h*VTS+h,x0=center?-W/2:0,y0=center?-T/2+h*.9:0;cs.forEach((l,j)=>{const x=(x0+j*(cw+h*.4)+cw/2)*V.s;[...l].forEach((ch,k)=>{ctx.save();ctx.translate(x,(y0+k*h*VTS)*V.s);ctx.scale(y.wf||1,1);ctx.fillText(ch,0,0);ctx.restore()})});ctx.restore();return}
-  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.transform(y.wf||1,0,-Math.tan(rad(y.obl||0)),1,0,0);if(y.bk||y.ud)ctx.scale(y.bk?-1:1,y.ud?-1:1);ctx.font=`${fsCss(y)}${px}px ${fontCss(y)}`;ctx.textAlign=center?'center':'left';ctx.textBaseline=center?'middle':'alphabetic';tLines(s).forEach((l,i)=>ctx.fillText(l,0,i*h*LS*V.s));ctx.restore()}
+function drawTxt(s,p,h,rot,center,st){const y=tstyle(st),q=W2S(p),px=h*FSof(y)*V.s;if(px<(OPT.textMinPx??2)){const b=textBox(p,h,s,rot,center,st);ctx.beginPath();mvS(lerp(b[0],b[3],.4));lnS(lerp(b[1],b[2],.4));ctx.stroke();return}
+  if(y.vt){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.font=`${fsCss(y)}${px}px ${fontCss(y)}`;fontSet(ctx);ctx.textAlign='center';ctx.textBaseline='alphabetic';const cs=tLines(s),cw=h*(y.wf||1),W=textW(s,h,st),T=(vtLen(s)-1)*h*VTS+h,x0=center?-W/2:0,y0=center?-T/2+h*.9:0;cs.forEach((l,j)=>{const x=(x0+j*(cw+h*.4)+cw/2)*V.s;[...l].forEach((ch,k)=>{ctx.save();ctx.translate(x,(y0+k*h*VTS)*V.s);ctx.scale(y.wf||1,1);ctx.fillText(ch,0,0);ctx.restore()})});ctx.restore();return}
+  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.transform(y.wf||1,0,-Math.tan(rad(y.obl||0)),1,0,0);if(y.bk||y.ud)ctx.scale(y.bk?-1:1,y.ud?-1:1);ctx.font=`${fsCss(y)}${px}px ${fontCss(y)}`;fontSet(ctx);ctx.textAlign=center?'center':'left';ctx.textBaseline='alphabetic';const sk=shxOf(y);if(sk){ctx.strokeStyle=ctx.fillStyle;ctx.setLineDash([]);ctx.lineJoin='round';ctx.lineWidth=PLOTTING?.15*PLOTK:clamp(px*.035,.25,.7)}tLines(s).forEach((l,i)=>{const t=((center?.5:0)+i*LS)*h*V.s;ctx.fillText(l,0,t);/* stroke fonts are one solid line, never a faint one */if(sk)ctx.strokeText(l,0,t)});ctx.restore()}
 function lwOf(e){return e.lw??lay(e.layer).lw??.25}
 function lwPx(e){return T.lwt?Math.max(1,lwOf(e)*3.8):1.25}
 function ltDash(lt){const pat=LTP[lt]||[];if(!pat.length)return[];const k=(S.lts||1)*(PAPER&&PVS?PVS:V.s),tot=pat.reduce((a,b)=>a+b,0)*k;if(tot<4)return[];return pat.map(x=>Math.max(1,x*k))}
@@ -1544,7 +1549,7 @@ function inPlace({p,h,rot=0,st,multi=true,init='',onDone}){
   closeIPE();let y=tstyle(st);const ta=document.createElement('textarea');let px=13,lh=15;
   ta.id='ipe';ta.value=init;ta.rows=1;ta.spellcheck=false;ta.setAttribute('aria-label','Text on drawing');
   const onPaper=curL()||isLight(OPT.bgModel);
-  ta._place=()=>{px=Math.max(13,h*FS*V.s);lh=px*LS/FS;const asc=(lh-px)/2+px*.8,q=W2S(p);Object.assign(ta.style,{left:q.x+'px',top:(q.y-asc)+'px',font:`${px}px/${lh}px ${fontCss(y)}`,color:onPaper?'#000':'#fff',caretColor:onPaper?'#000':'#fff',transformOrigin:`0 ${asc}px`,transform:`rotate(${-rot}rad) skewX(${-(y.obl||0)}deg) scaleX(${y.wf||1})`});fit()};
+  ta._place=()=>{const M=fontM(y);px=Math.max(13,h*M.fs*V.s);lh=px*LS/M.fs;const asc=(lh-(M.asc+M.desc)*px)/2+M.asc*px,q=W2S(p);Object.assign(ta.style,{left:q.x+'px',top:(q.y-asc)+'px',font:`${fsCss(y)}${px}px/${lh}px ${fontCss(y)}`,fontKerning:'none',textRendering:'geometricPrecision',color:onPaper?'#000':'#fff',caretColor:onPaper?'#000':'#fff',transformOrigin:`0 ${asc}px`,transform:`rotate(${-rot}rad) skewX(${-(y.obl||0)}deg) scaleX(${y.wf||1})`});fit()};
   const fit=()=>{ta.style.width='0';ta.style.height='0';ta.style.width=Math.max(px*2,ta.scrollWidth+px*.6)+'px';ta.style.height=Math.max(lh,ta.scrollHeight)+'px'};
   const done=(v,out)=>{if(IPE!==ta)return;closeIPE();req();onDone(v,out)};
   ta.addEventListener('input',fit);
@@ -2700,7 +2705,7 @@ function pdfEmit(list,T,s,opts){let o='';const pt=p=>{const q=T(p);return pn(q.x
         case'arc':o+=bez(e.c,e.r,e.a0,sweep(e.a0,e.a1),pt)+' S\n';break;
         case'point':{const q=T(e.p);o+=`${pn(q.x*PTK-1)} ${pn(q.y*PTK-1)} 2 2 re f\n`;break}
         case'solid':o+=e.loops.map(l=>l.map((p,i)=>`${pt(p)} ${i?'l':'m'}`).join(' ')+' h').join(' ')+' f*\n';break;
-        case'text':{const y=tstyle(e.st),F=/^(Courier|Consolas|Monospac)/.test(y.ff||'')||!y.ff&&y.font==='mono'?'F2':/^(Times|Georgia|Cambria|Dutch)/.test(y.ff||'')||!y.ff&&y.font==='serif'?'F3':'F1',fw=ln=>{mctx.font=`${fsCss(y)}100px ${fontCss(y)}`;const a=mctx.measureText(ln).width;mctx.font='100px '+{F1:'Arial',F2:"'Courier New'",F3:"'Times New Roman'"}[F];const b=mctx.measureText(ln).width;return a&&b?a/b:1},sz=e.h*FS*s*PTK,co=Math.cos(e.rot),si=Math.sin(e.rot),tn=Math.tan(rad(y.obl||0));tLines(e.s).forEach((ln,i)=>{const q=T(polar(e.p,i*e.h*LS,e.rot-Math.PI/2));o+=`BT /${F} ${pn(sz)} Tf ${pn((y.wf||1)*fw(ln)*100)} Tz ${pn(co)} ${pn(si)} ${pn(co*tn-si)} ${pn(si*tn+co)} ${pn(q.x*PTK)} ${pn(q.y*PTK)} Tm ${pdfStr(ln)} Tj ET\n`});break}
+        case'text':{const y=tstyle(e.st),F=/^(Courier|Consolas|Monospac)/.test(y.ff||'')||!y.ff&&y.font==='mono'?'F2':/^(Times|Georgia|Cambria|Dutch)/.test(y.ff||'')||!y.ff&&y.font==='serif'?'F3':'F1',fw=ln=>{mctx.font=`${fsCss(y)}100px ${fontCss(y)}`;const a=mctx.measureText(ln).width;mctx.font=fsCss(y)+'100px '+{F1:'Arial',F2:"'Courier New'",F3:"'Times New Roman'"}[F];const b=mctx.measureText(ln).width;return a&&b?a*FSof(y)/(b*pf):1},pf=1/{F1:.718,F2:.562,F3:.662}[F],sz=e.h*pf*s*PTK,co=Math.cos(e.rot),si=Math.sin(e.rot),tn=Math.tan(rad(y.obl||0));tLines(e.s).forEach((ln,i)=>{const q=T(polar(e.p,i*e.h*LS,e.rot-Math.PI/2));o+=`BT /${F+({b:'B',i:'I',bi:'BI'}[y.fs]||'')} ${pn(sz)} Tf ${pn((y.wf||1)*fw(ln)*100)} Tz ${pn(co)} ${pn(si)} ${pn(co*tn-si)} ${pn(si*tn+co)} ${pn(q.x*PTK)} ${pn(q.y*PTK)} Tm ${pdfStr(ln)} Tj ET\n`});break}
       }}}
   return o}
 function pdfModelPage(paper,land,mono){const[pw,ph]=paperWH({paper,land}),b=extents(S.model.filter(visible))||{x0:0,y0:0,x1:100,y1:100},bw=Math.max(b.x1-b.x0,1e-6),bh=Math.max(b.y1-b.y0,1e-6),s=Math.min((pw-20)/bw,(ph-20)/bh),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;
@@ -2710,8 +2715,8 @@ function pdfLayoutPage(L,mono){const[pw,ph]=paperWH(L);let o='1 J 1 j\n';CURDRAW
       o+=`q ${pn(R.x0*PTK)} ${pn(R.y0*PTK)} ${pn((R.x1-R.x0)*PTK)} ${pn((R.y1-R.y0)*PTK)} re W n\n`+(()=>{ANVP=vp.vs||1;try{return pdfEmit(S.model,p=>P(c.x+(p.x-vp.cm.x)*vp.vs,c.y+(p.y-vp.cm.y)*vp.vs),vp.vs,{mono,frz:vp.frz||[],ltk:1})}finally{ANVP=null}})()+'Q\n'}
     o+=pdfEmit(L.ents,p=>p,1,{mono})}finally{CURDRAWL=null}
   return{w:pw*PTK,h:ph*PTK,ops:o}}
-function buildPdf(pages){const objs=[],add=s=>{objs.push(s);return objs.length};const cat=add(''),pg=add(''),font=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>'),f3=add('<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>'),kids=[];
-  for(const p of pages){const cs=add(`<< /Length ${p.ops.length} >>\nstream\n${p.ops}\nendstream`);kids.push(add(`<< /Type /Page /Parent ${pg} 0 R /MediaBox [0 0 ${pn(p.w)} ${pn(p.h)}] /Resources << /Font << /F1 ${font} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R >> >> /Contents ${cs} 0 R >>`))}
+function buildPdf(pages){const objs=[],add=s=>{objs.push(s);return objs.length};const cat=add(''),pg=add(''),FN=Object.entries({F1:'Helvetica',F1B:'Helvetica-Bold',F1I:'Helvetica-Oblique',F1BI:'Helvetica-BoldOblique',F2:'Courier',F2B:'Courier-Bold',F2I:'Courier-Oblique',F2BI:'Courier-BoldOblique',F3:'Times-Roman',F3B:'Times-Bold',F3I:'Times-Italic',F3BI:'Times-BoldItalic'}).map(([k,n])=>`/${k} ${add(`<< /Type /Font /Subtype /Type1 /BaseFont /${n} /Encoding /WinAnsiEncoding >>`)} 0 R`).join(' '),kids=[];
+  for(const p of pages){const cs=add(`<< /Length ${p.ops.length} >>\nstream\n${p.ops}\nendstream`);kids.push(add(`<< /Type /Page /Parent ${pg} 0 R /MediaBox [0 0 ${pn(p.w)} ${pn(p.h)}] /Resources << /Font << ${FN} >> >> /Contents ${cs} 0 R >>`))}
   objs[cat-1]=`<< /Type /Catalog /Pages ${pg} 0 R >>`;objs[pg-1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;const info=add(`<< /Title ${pdfStr(S.name)} /Producer (Draftline 2D) >>`);
   let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const offs=objs.map((o,i)=>{const at=out.length;out+=`${i+1} 0 obj\n${o}\nendobj\n`;return at});const xr=out.length;
   out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root ${cat} 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
@@ -2915,7 +2920,7 @@ const FHAS={};let FALL=null;
 function hasFont(n){if(FALL&&FALL.has(n))return true;if(n in FHAS)return FHAS[n];const w=f=>{mctx.font='80px '+f;return mctx.measureText('mwil ABC 0123 &@').width},q=`'${n.replace(/['"\;]/g,'')}',`;return FHAS[n]=['monospace','serif'].some(b=>w(q+b)!==w(b))}
 function fontNames(){return[...new Set([...(FALL||[]),...[...Object.values(TTFN).map(x=>x[0]),...Object.values(SHXT)].filter(hasFont)])].sort((a,b)=>a.localeCompare(b))}
 /* Some fonts (Cooper Black, Eras Light ITC) are known to the browser only as a style of another family: they are reached by their full name. */
-const FLOC={};function locFont(n){if(!window.FontFace||!document.fonts||/["\\]/.test(n))return Promise.resolve(false);return FLOC[n]||(FLOC[n]=(()=>{const f=new FontFace(n,`local("${n}")`);return f.load().then(()=>{document.fonts.add(f);FHAS[n]=true;req();return true},()=>false)})())}
+const FLOC={};function locFont(n){if(!window.FontFace||!document.fonts||/["\\]/.test(n))return Promise.resolve(false);return FLOC[n]||(FLOC[n]=(()=>{const f=new FontFace(n,`local("${n}")`);return f.load().then(()=>{document.fonts.add(f);FHAS[n]=true;fontReady();return true},()=>false)})())}
 const FMORE='Arial Rounded MT Bold;Berlin Sans FB Demi;Bernard MT Condensed;Britannic Bold;Cooper Black;Copperplate Gothic Bold;Copperplate Gothic Light;Eras Bold ITC;Eras Demi ITC;Eras Light ITC;Eras Medium ITC;Footlight MT Light;Franklin Gothic Demi;Franklin Gothic Demi Cond;Franklin Gothic Heavy;Franklin Gothic Medium Cond;Gill Sans MT Condensed;Gill Sans MT Ext Condensed Bold;Gill Sans Ultra Bold;Gill Sans Ultra Bold Condensed;Gloucester MT Extra Condensed;OCR A Extended;Rage Italic;Rockwell Condensed;Rockwell Extra Bold;Script MT Bold;Tw Cen MT Condensed Extra Bold'.split(';');
 /* The Windows app hands over the list Windows itself shows (DL_FONTS). A browser is asked for its own list, after the user allows it. */
 async function allFonts(){let N,more;
@@ -3063,7 +3068,7 @@ function toSVG(){
       else if(e.t==='circle')o.push(`<circle cx="${n6(e.c.x)}" cy="${n6(e.c.y)}" r="${n6(e.r)}" ${st}/>`);
       else if(e.t==='point')o.push(`<circle cx="${n6(e.p.x)}" cy="${n6(e.p.y)}" r=".4" fill="${col}"/>`);
       else if(e.t==='arc'){const sw=sweep(e.a0,e.a1);o.push(`<path d="M${pt(polar(e.c,e.r,e.a0))} A${n6(e.r)},${n6(e.r)} 0 ${sw>Math.PI?1:0} 1 ${pt(polar(e.c,e.r,e.a1))}" ${st}/>`)}
-      else if(e.t==='text')tLines(e.s).forEach((ln,i)=>{const p=polar(e.p,i*e.h*LS,e.rot-Math.PI/2);o.push(`<text transform="translate(${pt(p)}) scale(1,-1) rotate(${n6(-deg(e.rot))})" font-size="${n6(e.h*FS)}" fill="${col}" font-family="IBM Plex Sans, Arial, sans-serif">${esc(ln)}</text>`)});
+      else if(e.t==='text')tLines(e.s).forEach((ln,i)=>{const p=polar(e.p,i*e.h*LS,e.rot-Math.PI/2);o.push(`<text transform="translate(${pt(p)}) scale(1,-1) rotate(${n6(-deg(e.rot))})" font-size="${n6(e.h*FSof(tstyle(e.st)))}" fill="${col}" font-family="${fontCss(tstyle(e.st)).replace(/"/g,'')}"${/b/.test(tstyle(e.st).fs)?' font-weight="bold"':''}${/i/.test(tstyle(e.st).fs)?' font-style="italic"':''}>${esc(ln)}</text>`)});
     }}
   return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n6(w)} ${n6(h)}" width="${n6(w)}mm" height="${n6(h)}mm">\n<rect width="100%" height="100%" fill="#1b2027"/>\n<g transform="translate(${n6(m-b.x0)},${n6(h-m+b.y0)}) scale(1,-1)" stroke-linecap="round" stroke-linejoin="round">\n${o.join('\n')}\n</g></svg>`;
 }
@@ -4951,7 +4956,7 @@ function start(data){
   changed();setPrompt();
   {const sv=document.getElementById('sver');if(sv)sv.textContent='Version '+APPVER}
   log('Draftline 2D '+APPVER+'. Familiar CAD command aliases and F-keys work here. Press F1 for the full list.');lispStartup();initDesktop();renderMenubar();
-  if(document.fonts){document.fonts.ready.then(()=>req());document.fonts.addEventListener?.('loadingdone',()=>req())}
+  if(document.fonts){document.fonts.ready.then(fontReady);document.fonts.addEventListener?.('loadingdone',fontReady)}
   if(OPT.startup&&!(data&&data.docs))openStart();
   window.claude?.hot?.snapshot?.(()=>docsState());
 }

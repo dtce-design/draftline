@@ -1,10 +1,8 @@
-# Puts the app online on GitHub Pages every time something is pushed to main.
-# Installed copies of Draftline pick up the new version the next time they open.
+# The website stays as it is (version 1.4.3). New versions go only to the Microsoft Store app.
+# It is updated only when someone starts this by hand: Actions tab > Run workflow.
 name: Deploy to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
