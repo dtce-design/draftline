@@ -1283,10 +1283,10 @@ function pAt(pts,closed,u){const n=pts.length,m=pSegs(pts,closed);const uu=close
 function pSlice(pts,closed,u0,u1){const n=pts.length,r=[pAt(pts,closed,u0)];for(let k=Math.floor(u0)+1;k<u1-1e-9;k++)r.push(pts[k%n]);r.push(pAt(pts,closed,u1));return r}
 function projU(pts,closed,p){let up=0,bd=1/0;const n=pts.length,m=pSegs(pts,closed);for(let i=0;i<m;i++){const a=pts[i],b=pts[(i+1)%n],ab=sub(b,a),L=dot(ab,ab),tp=L<EPS?0:clamp(dot(sub(p,a),ab)/L,0,1),dd=dist(p,lerp(a,b,tp));if(dd<bd){bd=dd;up=i+tp}}return up}
 const mkPath=q=>q.length===2?{t:'line',a:q[0],b:q[1]}:{t:'pline',pts:q,closed:false};
-const uniqSort=us=>[...new Set(us.map(u=>Math.round(u*1e7)/1e7))].sort((a,b)=>a-b);
+const uniqSort=us=>[...us].sort((a,b)=>a-b).filter((u,i,a)=>!i||u-a[i-1]>1e-10);
 function trimPath(e,pts,closed,pk){
   const n=pts.length,m=pSegs(pts,closed);if(m<1)return null;
-  const others=S.ents.filter(o=>o!==e&&visible(o)),us=[];
+  const others=S.ents.filter(o=>o!==e&&cutOk(o)),us=[];
   for(let i=0;i<m;i++){const a=pts[i],b=pts[(i+1)%n],sp={k:'s',a,b},ab=sub(b,a),L=dot(ab,ab);for(const o of others)for(const q of prims(o))for(const x of inter(sp,q))us.push(i+clamp(L<EPS?0:dot(sub(x,a),ab)/L,0,1))}
   const up=projU(pts,closed,pk);let s=uniqSort(us);
   if(closed){if(s.length<2)return null;const lo=[...s].reverse().find(u=>u<up)??s[s.length-1],hi=s.find(u=>u>up)??s[0];return[pSlice(pts,true,hi,lo>hi?lo:lo+m)]}
@@ -1297,7 +1297,7 @@ function trimEnt(e,pk){
   if(e.t==='line'||e.t==='pline'){const pts=e.t==='line'?[e.a,e.b]:e.pts,r=trimPath(e,pts,e.t==='pline'&&e.closed,pk);if(!r)return null;return r.filter(q=>q.length>1).map(mkPath)}
   if(e.t==='circle'||e.t==='arc'){
     const full=e.t==='circle',a0=full?0:e.a0,sw=full?TAU:sweep(e.a0,e.a1),C=full?{k:'c',c:e.c,r:e.r,full:true}:{k:'c',c:e.c,r:e.r,a0:e.a0,a1:e.a1};
-    const us=[];for(const o of S.ents)if(o!==e&&visible(o))for(const q of prims(o))for(const x of inter(C,q))us.push(normA(ang(e.c,x)-a0));
+    const us=[];for(const o of S.ents)if(o!==e&&cutOk(o))for(const q of prims(o))for(const x of inter(C,q))us.push(normA(ang(e.c,x)-a0));
     let s=uniqSort(us);const up=normA(ang(e.c,pk)-a0);
     if(full){if(s.length<2)return null;const lo=[...s].reverse().find(u=>u<up)??s[s.length-1],hi=s.find(u=>u>up)??s[0];return[{t:'arc',c:e.c,r:e.r,a0:a0+hi,a1:a0+lo}]}
     s=s.filter(u=>u>1e-7&&u<sw-1e-7);const lo=[...s].reverse().find(u=>u<up)??0,hi=s.find(u=>u>up)??sw;
@@ -1315,11 +1315,11 @@ function breakEnt(e,p1,p2){
     if(lo>1e-9)o.push({t:'arc',c:e.c,r:e.r,a0:e.a0,a1:e.a0+lo});if(hi<sw-1e-9)o.push({t:'arc',c:e.c,r:e.r,a0:e.a0+hi,a1:e.a1});return o}
   return null;
 }
-function rayHit(from,d,self){let best=1/0;const ray={k:'s',a:from,b:add(from,mul(d,1e7))};for(const o of S.ents){if(o===self||!visible(o))continue;for(const q of prims(o))for(const x of inter(ray,q)){const t=dot(sub(x,from),d);if(t>1e-7&&t<best)best=t}}return best}
+function rayHit(from,d,self){let best=1/0;const ray={k:'s',a:from,b:add(from,mul(d,1e7))};for(const o of S.ents){if(o===self||!cutOk(o))continue;for(const q of prims(o))for(const x of inter(ray,q)){const t=dot(sub(x,from),d);if(t>1e-7&&t<best)best=t}}return best}
 function extendEnt(e,pk){
   if(e.t==='line'){const endA=dist(pk,e.a)<dist(pk,e.b),from=endA?e.a:e.b,oth=endA?e.b:e.a,d=unit(sub(from,oth)),t=rayHit(from,d,e);if(!isFinite(t))return null;const np=add(from,mul(d,t));return endA?{a:np}:{b:np}}
   if(e.t==='pline'&&!e.closed){const n=e.pts.length,first=dist(pk,e.pts[0])<dist(pk,e.pts[n-1]),from=first?e.pts[0]:e.pts[n-1],oth=first?e.pts[1]:e.pts[n-2],d=unit(sub(from,oth)),t=rayHit(from,d,e);if(!isFinite(t))return null;const pts=e.pts.slice();pts[first?0:n-1]=add(from,mul(d,t));return{pts}}
-  if(e.t==='arc'){const C={k:'c',c:e.c,r:e.r,full:true},angs=[];for(const o of S.ents)if(o!==e&&visible(o))for(const q of prims(o))for(const x of inter(C,q))angs.push(ang(e.c,x));
+  if(e.t==='arc'){const C={k:'c',c:e.c,r:e.r,full:true},angs=[];for(const o of S.ents)if(o!==e&&cutOk(o))for(const q of prims(o))for(const x of inter(C,q))angs.push(ang(e.c,x));
     const atEnd=dist(pk,polar(e.c,e.r,e.a1))<dist(pk,polar(e.c,e.r,e.a0)),gap=normA(e.a0-e.a1);let best=1/0;
     for(const a of angs){const u=atEnd?normA(a-e.a1):normA(e.a0-a);if(u>1e-7&&u<gap-1e-7&&u<best)best=u}if(!isFinite(best))return null;return atEnd?{a1:e.a1+best}:{a0:e.a0-best}}
   return null;
@@ -1510,7 +1510,7 @@ function render(){
     if(r.prev&&(mscr||r.k==='form')){const v=r.k==='num'?(isN(ci.value.trim())?+ci.value:numFromPt(r,cp)):r.k==='form'?formVals():cp;if(v!=null){let list=[];try{list=r.prev(v)||[]}catch(err){}for(const e of list)drawEnt(e,colOf(e.layer?e:{...e,layer:S.cur}),1,[],true)}}
   }
   if((!cmd||cmd.name==='GRIP')&&!isLocked()){ctx.setLineDash([]);for(const id of sel){const e=byId(id);if(!e||!visible(e))continue;grips(e).forEach((g,i)=>{const q=W2S(g),hot=cmd&&cmd.gw&&dist(g,cmd.gw)<1e-6,mg=!cmd&&GM&&GM.e.id===id&&GM.i===i;const gz=OPT.grip,g2=gz/2;ctx.fillStyle=hot?'#e00000':mg?'#ff8080':OPT.gripCol;ctx.strokeStyle='#0b1a2b';ctx.lineWidth=1;const ed=e.t==='pline'&&i>=e.pts.length;if(ed){const A=W2S(e.pts[i-e.pts.length]),B=W2S(e.pts[(i-e.pts.length+1)%e.pts.length]);if(Math.hypot(A.x-B.x,A.y-B.y)<gz*3.5&&!hot)return;ctx.save();ctx.translate(q.x,q.y);ctx.rotate(Math.atan2(B.y-A.y,B.x-A.x));ctx.fillRect(-g2*1.4,-g2*.6,gz*1.4,gz*.6);ctx.strokeRect(-g2*1.4,-g2*.6,gz*1.4,gz*.6);ctx.restore();return}ctx.fillRect(q.x-g2,q.y-g2,gz,gz);ctx.strokeRect(q.x-g2,q.y-g2,gz,gz)})}}
-  if(box&&box.lasso&&box.lasso.length>1)drawLasso(ctx);else if(box&&box.end){const a=box.s,b=box.end,win=b.x>=a.x;ctx.fillStyle=win?'rgba(61,155,255,.25)':'rgba(80,220,120,.25)';ctx.strokeStyle=win?'#3d9bff':'#50dc78';ctx.lineWidth=1;ctx.setLineDash(win?[]:[6,4]);ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y))}
+  if(box&&box.lasso&&box.lasso.length>1)drawLasso(ctx);else if(box&&box.end){const a=box.s,b=box.end,win=box.force?box.force==='W':b.x>=a.x;ctx.fillStyle=win?'rgba(61,155,255,.25)':'rgba(80,220,120,.25)';ctx.strokeStyle=win?'#3d9bff':'#50dc78';ctx.lineWidth=1;ctx.setLineDash(win?[]:[6,4]);ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y))}
   if(snapInfo)marker(snapInfo);
   if(mscr&&mscr.mouse){const isP=r&&(r.k==='pt'||r.k==='num'),gm=!isP&&GM&&!cmd&&sel.has(GM.e.id)?W2S(GM.w):null,free=T.ortho&&!snapInfo&&!T.snap&&!(T.dyn&&diMode(r)&&ci.value.trim()),{x,y}=isP&&!free?W2S(cp):gm||mscr,pkOnly=r&&(r.k==='sel'||r.k==='pick');ctx.setLineDash([]);ctx.strokeStyle=OPT.crossCol||((!curL()&&!UIS.bedit&&isLight(OPT.bgModel))?'#1c2128':'#e9eef4');ctx.lineWidth=1;ctx.beginPath();const L=OPT.cross>=100?W+H:Math.max(8,Math.max(W,H)*OPT.cross/200);if(!pkOnly){ctx.moveTo(x-L,y+.5);ctx.lineTo(x+L,y+.5);ctx.moveTo(x+.5,y-L);ctx.lineTo(x+.5,y+L);ctx.stroke()}if(!r||r.k==='sel'||r.k==='pick'){const pb=Math.max(2,Math.round(OPT.pickbox));ctx.strokeRect(x-pb+.5,y-pb+.5,pb*2,pb*2)}}
 }
@@ -1527,7 +1527,7 @@ function setPrompt(){const r=cmd&&cmd.req,f=$('#fpanel');f.hidden=!(r&&r.k==='fo
   $('#prm').innerHTML=r&&r.kw?esc(r.msg)+' '+r.kw.map(k=>`<button data-kw="${esc(k)}">${esc(k)}</button>`).join(''):esc(promptText());document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',(!!cmd&&b.dataset.c===cmd.name)||(!!PALC[b.dataset.c]&&palSt(PALC[b.dataset.c]).open)))}
 function showV(v){if(v==null)return'↵';if(isPt(v))return`${fmt(v.x)},${fmt(v.y)}`;if(v.kw)return v.kw;if(v.id)return'(object)';if(typeof v==='object')return Object.values(v).join(', ');return String(v).split('\n')[0]}
 function step(v){
-  if(!cmd)return;closeIPE();ONE=null;acq=[];dwell=null;DI={f:0,v:['','']};ci.value='';
+  if(!cmd)return;closeIPE();SM=null;SELRM=false;SELH=[];if(box&&(box.force||box.poly))box=null;ONE=null;acq=[];dwell=null;DI={f:0,v:['','']};ci.value='';
   if(cmd.req&&cmd.req.k!=='sel'&&cmd.req.k!=='gr'&&cmd.req.k!=='dlg')log(promptText()+' '+showV(v));
   let r;try{r=cmd.g.next(v)}catch(err){const c=cmd;log('Error: '+err.message);console.error(err);cmd=null;lrxEnd(c,true);
     if(c&&c.u0!=null&&undoS.length>c.u0&&!isLocked()){try{restoreS(undoS.pop());sel.clear();log('The unfinished change was undone, so the drawing stays consistent.')}catch(x){}}
@@ -1556,6 +1556,7 @@ function inPlace({p,h,rot=0,st,multi=true,init='',onDone}){
 }
 function run(name,arg){if(lockBlocks(name))return;
   if(cmd)cancel(true);
+  if(name==='BLOCK'&&!arg){lastCmd=name;blockDialog();return}if(name==='INSERT'&&!arg)openPal('palBlocks');
   const f=C[name];if(!f){immediate(name);return}
   lastCmd=name;log('Command: '+name);cmd={name,g:f(arg),u0:undoS.length};lrxStart(cmd,name,!!f.lisp);cmd.req=null;step(undefined);
 }
@@ -1584,7 +1585,7 @@ function immediate(n,raw){if(lockBlocks(n))return;
     PALPROPS:()=>togglePal('palProps'),PALLAYERS:()=>togglePal('palLayers'),PALBLOCKS:()=>togglePal('palBlocks'),PALRESET:resetPals,
     DIMSTYLE:()=>stylesDialog('dims'),STYLE:()=>stylesDialog('text'),MLEADERSTYLE:()=>stylesDialog('leader'),OPTIONS:()=>optionsDialog('display'),DSETTINGS:()=>optionsDialog('snap'),OSNAPSET:()=>optionsDialog('osnap'),POLARSET:()=>optionsDialog('polar'),UNITS:()=>optionsDialog('units'),
     HELP:showKeys};
-  if(t[n]){log('Command: '+n);t[n]()}else log(`Unknown command "${raw||n}". Press F1 for the list.`);
+  if(t[n]){log('Command: '+n);t[n]()}else if(n in LSV||LSVF[n])run('SETVAR',n);else log(`Unknown command "${raw||n}". Press F1 for the list.`);
 }
 function tog(k){T[k]=!T[k];if(k==='ortho'&&T.ortho)T.polar=false;if(k==='polar'&&T.polar)T.ortho=false;log(`<${({grid:'Grid',snap:'Snap',ortho:'Ortho',polar:'Polar',osnap:'Osnap',otrack:'Object snap tracking',dyn:'Dynamic input',lwt:'Lineweight',tpy:'Transparency'})[k]} ${T[k]?'on':'off'}>`);renderStatus();cp=curPt();req();persist()}
 function selAll(){S.ents.filter(editable).forEach(e=>sel.add(e.id));changed()}
@@ -1605,6 +1606,8 @@ function submit(txt){
   if(!cmd){if(!txt){if(lastCmd)run(lastCmd);return}if(/^[(!]/.test(txt)){lisp(txt[0]==='!'?txt.slice(1):txt,true);return}exec(txt);return}
   const r=cmd.req;
   if(/^[(!]/.test(txt)&&r.k!=='str'&&r.k!=='form'){try{const v=lispValue(txt[0]==='!'?txt.slice(1):txt);log(lstr(v,1));if(v!=null&&v!==LVOID){const x=linput(r,v);if(r.k==='pt'&&isPt(x))lastPt=x;step(x)}}catch(e){log('; error: '+lerrMsg(e))}return}
+  if(r.k==='sel'&&!(r.kw&&txt&&r.kw.some(k=>k.toUpperCase().startsWith(txt.toUpperCase())))&&selOpt(txt))return;
+  if(r.raw&&r.raw.test(txt)){step({raw:txt});return}
   if(r.k==='str'){step(txt||null);return}
   if(r.k==='pan'){step(null);return}
   if(r.k==='form'){step(formVals());return}
@@ -1614,13 +1617,12 @@ function submit(txt){
   if((r.k==='pt'||r.k==='num')&&OVR[txt.toUpperCase()]){setOne(OVR[txt.toUpperCase()]);return}
   if(r.k==='pt'){const p=parsePt(txt,r.base);if(p){lastPt=p;step(p)}else log('Point or option keyword required.');return}
   if(r.k==='num'){const v=parseFloat(txt);if(isFinite(v)&&/^-?[\d.]/.test(txt)&&!/[,<]/.test(txt))step(v);else{const p=parsePt(txt,r.base);if(p&&r.base)step(numFromPt(r,p));else log('Requires a number.')}return}
-  if(r.k==='sel'&&/^ALL$/i.test(txt)){selAll();log(`${sel.size} found`);return}
   log('Invalid input.');
 }
 
 /* ---------- commands ---------- */
 const C={};
-function* getSel(){if(sel.size)return[...sel];for(;;){const v=yield Q('sel','Select objects');if(v==null)return sel.size?[...sel]:null}}
+function* getSel(){if(sel.size)return PSEL=[...sel];for(;;){const v=yield Q('sel','Select objects');if(v==null)return sel.size?PSEL=[...sel]:null}}
 const prevX=(ids,M)=>ids.map(id=>byId(id)).filter(Boolean).map(e=>xform(e,M));
 const addCopies=(ids,M)=>{const gm={};prevX(ids,M).forEach(e=>{strip(e);if(e.g)e.g=gm[e.g]||(gm[e.g]=S.nid++);addE(e)})};
 const rect=(a,b)=>({t:'pline',pts:[a,P(b.x,a.y),b,P(a.x,b.y)],closed:true});
@@ -1629,12 +1631,13 @@ function arc3(p1,p2,p3){const c=circ3(p1,p2,p3);if(!c)return null;const ccw=cros
 function segNear(e,p){if(e.t==='line')return[e.a,e.b];let b=null,bd=1/0;for(const s of prims(e)){const d=segDist(p,s.a,s.b);if(d<bd){bd=d;b=[s.a,s.b]}}return b}
 const isLin=e=>e.t==='line'||e.t==='pline';
 /* draw */
-C.LINE=function*(){let p0=yield Q('pt','Specify first point');if(!isPt(p0))return;const first=p0,made=[];
+let LEND=null;
+C.LINE=function*(){let p0=yield Q('pt','Specify first point');if(p0==null&&LEND)p0=LEND;if(!isPt(p0))return;const first=p0,made=[];
   for(;;){const v=yield Q('pt','Specify next point',{base:p0,kw:made.length>=2?['Close','Undo']:['Undo']});
     if(v==null)return;
     if(v.kw==='Undo'){if(made.length){const e=made.pop();undo();p0=e.a}continue}
     if(v.kw==='Close'){save();addE({t:'line',a:p0,b:first});changed();return}
-    if(isPt(v)){save();made.push(addE({t:'line',a:p0,b:v}));p0=v;changed()}}};
+    if(isPt(v)){save();made.push(addE({t:'line',a:p0,b:v}));LEND=p0=v;changed()}}};
 function* polyCmd(type){const pts=[];let v=yield Q('pt','Specify start point');if(!isPt(v))return;pts.push(v);
   for(;;){v=yield Q('pt','Specify next point',{base:pts[pts.length-1],kw:pts.length>=(type==='pline'?3:2)?['Close','Undo']:['Undo'],prev:p=>[{t:type,pts:[...pts,p],closed:false}]});
     if(v==null)break;if(v.kw==='Undo'){if(pts.length>1)pts.pop();continue}
@@ -1677,12 +1680,24 @@ C['-HATCH']=function*(){let pat=S.hpat,sc=S.hsc,an=S.hang,made=0;
     if(v.kw==='Select objects'){const ids=yield*getSel();sel.clear();if(!ids)continue;mk(ids.map(byId).filter(Boolean).map(tagLoop).filter(Boolean));continue}
     if(v.kw){yield Q('str',`Enter a value for ${v.kw}`);continue}
     mk(findBoundary(v))}};
-C.TEXT=function*(){const p=yield Q('pt',`Specify start point of text (style ${S.tstyle})`);if(!isPt(p))return;
+const JSTK={Left:'L',Center:'C',Right:'R',Middle:'M',TL:'TL',TC:'TC',TR:'TR',ML:'ML',MC:'MC',MR:'MR',BL:'BL',BC:'BC',BR:'BR'};let TEND=null;
+function* askJst(names){const k=yield Q('kw','Enter a justification option',{kw:names});return k?JSTK[k.kw]:'L'}
+function* askStyle(){const n=yield Q('str',`Enter style name <${S.tstyle}>`);if(!n)return;const k=Object.keys(S.tstyles).find(x=>x.toUpperCase()===n.trim().toUpperCase());if(k)S.tstyle=k;else log(`Text style "${n}" not found.`)}
+C.TEXT=function*(){let j='L',p;for(;;){p=yield Q('pt',j==='L'?`Specify start point of text (style ${S.tstyle})`:'Specify the text point',{kw:['Justify','Style']});if(p==null){if(!TEND)return;p=TEND.p;break}if(p.kw==='Justify'){j=yield*askJst(Object.keys(JSTK));continue}if(p.kw){yield*askStyle();continue}break}
   let h=tstyle(S.tstyle).h;if(!(h>0)){h=yield Q('num',`Specify height <${fmt(S.textH)}>`,{base:p});if(h==null)h=S.textH;if(!(h>0))return;S.textH=h}
-  let r=yield Q('num','Specify rotation angle of text <0>',{base:p,angle:true});if(r==null)r=0;
-  let y=p;for(;;){const s=yield Q('str','Type on the drawing. Enter = next line, Enter on an empty line = done',{inplace:{p:y,h,rot:rad(r),st:S.tstyle,multi:false}});if(!s)return;save();addE({t:'text',p:y,h,s,rot:rad(r),st:S.tstyle});changed();y=polar(y,h*LS,rad(r)-Math.PI/2)}};
-C.MTEXT=function*(){const p=yield Q('pt','Specify first corner (top-left of text)');if(!isPt(p))return;
-  const h=tstyle(S.tstyle).h||S.textH,tp=P(p.x,p.y-h),s=yield Q('str','Type on the drawing. Enter = new line, click outside or Ctrl+Enter = done, Esc = cancel',{inplace:{p:tp,h,rot:0,st:S.tstyle,multi:true}});if(!s||!s.trim())return;save();addE({t:'text',p:tp,h,s,rot:0,st:S.tstyle});changed()};
+  let r=yield Q('num',`Specify rotation angle of text <${fmt(S.textR||0)}>`,{base:p,angle:true});if(r==null)r=S.textR||0;S.textR=r;
+  let y=p;for(;;){const T0={t:'text',p:y,h,s:' ',rot:rad(r),st:S.tstyle,...(j!=='L'?{jst:j}:{})},s=yield Q('str','Type on the drawing. Enter = next line, Enter on an empty line = done',{inplace:{p:jstE(T0).p,h,rot:rad(r),st:S.tstyle,multi:false}});if(!s)return;save();addE({...T0,s});changed();y=polar(y,h*LS,rad(r)-Math.PI/2);TEND={p:y};if(LACT)return}};
+/* break lines at spaces so they fit the width of the text box */
+function wrapT(s,w,h,st){if(!(w>h))return s;return s.split('\n').map(l=>{const o=[];let c='';for(const x of l.split(' ')){const t=c?c+' '+x:x;if(c&&textW(t,h,st)>w){o.push(c);c=x}else c=t}o.push(c);return o.join('\n')}).join('\n')}
+C.MTEXT=function*(){const p=yield Q('pt',`Specify first corner (style ${S.tstyle}, height ${fmt(tstyle(S.tstyle).h||S.textH)})`);if(!isPt(p))return;let j='TL',r=0,q;
+  for(;;){q=yield Q('pt','Specify opposite corner',{base:p,noRubber:true,kw:['Height','Justify','Rotation','Style'],prev:q=>[rect(p,q)]});if(q==null)return;if(!q.kw)break;
+    if(q.kw==='Height'){const h=yield Q('num',`Specify height <${fmt(S.textH)}>`,{base:p});if(h>0)S.textH=h}
+    else if(q.kw==='Justify')j=yield*askJst(['TL','TC','TR','ML','MC','MR','BL','BC','BR'])
+    else if(q.kw==='Rotation'){const a=yield Q('num','Specify rotation angle <0>',{base:p,angle:true});if(typeof a==='number')r=rad(a)}
+    else yield*askStyle()}
+  if(!isPt(q))return;const h=tstyle(S.tstyle).h||S.textH,w=Math.abs(q.x-p.x),R=normR(p,q),T0={t:'text',mt:true,h,s:' ',rot:r,st:S.tstyle,p:P(j[1]==='L'?R.x0:j[1]==='C'?(R.x0+R.x1)/2:R.x1,j[0]==='T'?R.y1:j[0]==='M'?(R.y0+R.y1)/2:R.y0)},
+    tp=add(T0.p,jstOff({...T0,jst:j})),s=yield Q('str','Type on the drawing. Enter = new line, click outside or Ctrl+Enter = done, Esc = cancel',{inplace:{p:tp,h,rot:r,st:S.tstyle,multi:true}});if(!s||!s.trim())return;
+  save();const s2=wrapT(s,w,h,S.tstyle),e={...T0,s:s2};if(w>0)e.mw=w;if(j==='TL')e.p=tp;else e.jst=j;addE(e);changed()};
 C.LEADER=function*(){const pts=[],LS0=lsty({ls:S.lstyle}),mx=LS0.maxp>1?LS0.maxp:99,cons=(p)=>{const k=pts.length,a=k===1?LS0.a1:LS0.a2;if(!(a>0))return p;const b=pts[k-1],d=dist(b,p),an=Math.round(deg(ang(b,p))/a)*a;return polar(b,d,rad(an))};
   let v=yield Q('pt','Specify leader arrowhead location');if(!isPt(v))return;pts.push(v);
   for(;;){v=yield Q('pt',pts.length<2?'Specify leader landing location':'Specify next point or Enter for text',{base:pts[pts.length-1],prev:p=>[{t:'leader',pts:[...pts,cons(p)],s:'',ds:S.dstyle,ls:S.lstyle}]});if(!isPt(v))break;pts.push(cons(v));if(pts.length>=mx)break}
@@ -1700,14 +1715,21 @@ C.TEXTEDIT=function*(id){let e=id&&byId(id);if(!e){const pk=yield Q('pick','Sele
 C.MOVE=function*(){const ids=yield*getSel();if(!ids)return;const b=yield Q('pt','Specify base point',{kw:['Displacement']});if(b==null)return;
   if(b.kw){const d=yield Q('pt','Specify displacement as x,y');if(!isPt(d))return;save();applyM(ids,trM(d));sel.clear();changed();return}if(!isPt(b))return;
   let t=yield Q('pt','Specify second point',{base:b,prev:p=>prevX(ids,trM(sub(p,b)))});if(t==null)t=add(b,b);if(!isPt(t))return;save();applyM(ids,trM(sub(t,b)));sel.clear();changed()};
-C.ROTATE=function*(){const ids=yield*getSel();if(!ids)return;const b=yield Q('pt','Specify base point');if(!isPt(b))return;
-  const a=yield Q('num','Specify rotation angle',{base:b,angle:true,kw:['Copy'],prev:a=>prevX(ids,rotM(b,rad(a)))});
-  if(a&&a.kw){const a2=yield Q('num','Specify rotation angle',{base:b,angle:true,prev:a=>prevX(ids,rotM(b,rad(a)))});if(typeof a2!=='number')return;save();addCopies(ids,rotM(b,rad(a2)));sel.clear();changed();return}
-  if(typeof a!=='number')return;save();applyM(ids,rotM(b,rad(a)));sel.clear();changed()};
-C.SCALE=function*(){const ids=yield*getSel();if(!ids)return;const b=yield Q('pt','Specify base point');if(!isPt(b))return;
-  let k=yield Q('num','Specify scale factor',{base:b,kw:['Reference'],prev:k=>k>0?prevX(ids,sclM(b,k)):[]});
-  if(k&&k.kw){const r1=yield Q('num','Specify reference length <1>');const r=typeof r1==='number'?r1:1;const n=yield Q('num','Specify new length',{base:b,prev:v=>v>0?prevX(ids,sclM(b,v/r)):[]});if(!(n>0)||!(r>0))return;k=n/r}
-  if(!(k>0))return;save();applyM(ids,sclM(b,k));sel.clear();changed()};
+const NUMRE=/^-?(\d+\.?\d*|\.\d+)$/;
+/* a typed number, or two picked points */
+function* refVal(msg,def,ang0){const v=yield Q('pt',msg+` <${def}>`,{raw:NUMRE});if(v==null)return def;if(v.raw)return parseFloat(v.raw);if(!isPt(v))return null;const w=yield Q('pt','Specify second point',{base:v});return isPt(w)?(ang0?deg(ang(v,w)):dist(v,w)):null}
+C.ROTATE=function*(){const ids=yield*getSel();if(!ids)return;const b=yield Q('pt','Specify base point');if(!isPt(b))return;let copy=false,a;
+  for(;;){a=yield Q('num',`Specify rotation angle <${fmt(S.rotA||0)}>`,{base:b,angle:true,kw:[...(copy?[]:['Copy']),'Reference'],prev:a=>prevX(ids,rotM(b,rad(a)))});
+    if(a&&a.kw==='Copy'){copy=true;log('Rotating a copy of the selected objects.');continue}
+    if(a&&a.kw){const r=yield*refVal('Specify the reference angle',0,true);if(r==null)return;const n=yield Q('num','Specify the new angle <0>',{base:b,angle:true,prev:a=>prevX(ids,rotM(b,rad(a-r)))});a=(typeof n==='number'?n:0)-r}
+    break}
+  if(a==null)a=S.rotA||0;if(typeof a!=='number')return;save();S.rotA=a;copy?addCopies(ids,rotM(b,rad(a))):applyM(ids,rotM(b,rad(a)));sel.clear();changed()};
+C.SCALE=function*(){const ids=yield*getSel();if(!ids)return;const b=yield Q('pt','Specify base point');if(!isPt(b))return;let copy=false,k;
+  for(;;){k=yield Q('num','Specify scale factor',{base:b,kw:[...(copy?[]:['Copy']),'Reference'],prev:k=>k>0?prevX(ids,sclM(b,k)):[]});
+    if(k&&k.kw==='Copy'){copy=true;log('Scaling a copy of the selected objects.');continue}
+    if(k&&k.kw){const r=yield*refVal('Specify reference length',1,false);if(!(r>0))return;const n=yield Q('num','Specify new length <1>',{base:b,prev:v=>v>0?prevX(ids,sclM(b,v/r)):[]});k=(typeof n==='number'?n:1)/r}
+    break}
+  if(!(k>0))return;save();copy?addCopies(ids,sclM(b,k)):applyM(ids,sclM(b,k));sel.clear();changed()};
 C.MIRROR=function*(){const ids=yield*getSel();if(!ids)return;const a=yield Q('pt','Specify first point of mirror line');if(!isPt(a))return;
   const b=yield Q('pt','Specify second point of mirror line',{base:a,prev:p=>dist(a,p)>EPS?prevX(ids,mirM(a,p)):[]});if(!isPt(b)||dist(a,b)<EPS)return;
   const q=yield Q('kw','Erase source objects? <No>',{kw:['Yes','No']});save();
@@ -1718,25 +1740,73 @@ C.STRETCH=function*(){sel.clear();log('Select objects to stretch by crossing-win
   const bp=yield Q('pt','Specify base point');if(!isPt(bp)){sel.clear();return}
   const t=yield Q('pt','Specify second point',{base:bp,prev:p=>ids.map(id=>stretchEnt(byId(id),R,sub(p,bp)))});sel.clear();if(!isPt(t))return;
   save();ids.forEach(id=>{const e=byId(id);Object.assign(e,stretchEnt(e,R,sub(t,bp)))});changed()};
-C.OFFSET=function*(){sel.clear();let d=yield Q('num',`Specify offset distance <${fmt(S.off)}>`,{kw:['Through']});let through=false;if(d&&d.kw){through=true}else{if(d==null)d=S.off;if(!(d>0))return;S.off=d}
-  for(;;){const pk=yield Q('pick','Select object to offset or Enter to exit',{filter:e=>['line','pline','circle','arc','ellipse','spline'].includes(e.t)});if(pk==null)return;const e=byId(pk.id);if(!e)continue;
+C.OFFSET=function*(){sel.clear();let made=0;let d=yield Q('num',`Specify offset distance <${fmt(S.off)}>`,{kw:['Through']});let through=false;if(d&&d.kw){through=true}else{if(d==null)d=S.off;if(!(d>0))return;S.off=d}
+  for(;;){const pk=yield Q('pick','Select object to offset',{kw:['Exit',...(made?['Undo']:[])],filter:e=>['line','pline','circle','arc','ellipse','spline'].includes(e.t)});if(pk==null||pk.kw==='Exit')return;if(pk.kw){undo();made--;continue}let e=byId(pk.id),mult=false;if(!e)continue;for(;;){
     const dd=p=>through?hitDist(e,p):d;
-    const side=yield Q('pt',through?'Specify through point':'Specify point on side to offset',{hl:e.id,prev:p=>{const o=offsetEnt(e,dd(p),p);return o?[o]:[]}});if(!isPt(side))return;
-    const o=offsetEnt(e,dd(side),side);if(o){save();o.layer=e.layer;['color','lt','lw','tr'].forEach(k=>{if(e[k]!=null)o[k]=e[k]});addE(o);changed()}else log('Offset would collapse the object.')}};
-C.TRIM=function*(){sel.clear();log('Cutting edges: all visible objects. Click the part to remove.');for(;;){const pk=yield Q('pick','Select object to trim or Enter to exit',{filter:e=>['line','pline','circle','arc'].includes(e.t)});if(pk==null)return;const e=byId(pk.id);if(!e)continue;
-  const r=trimEnt(e,pk.p);if(!r){log('Object does not intersect a cutting edge.');continue}save();replaceE(e,r);changed()}};
-C.EXTEND=function*(){sel.clear();log('Boundary edges: all visible objects. Click near the end to extend.');for(;;){const pk=yield Q('pick','Select object to extend or Enter to exit',{filter:e=>e.t==='line'||e.t==='arc'||e.t==='pline'&&!e.closed});if(pk==null)return;const e=byId(pk.id);if(!e)continue;
-  const n=extendEnt(e,pk.p);if(!n){log('No boundary edge found in that direction.');continue}save();Object.assign(e,n);changed()}};
-function lineAt(pk,excl){const e=byId(pk.id);if(e&&e.t==='line')return e;if(e&&e.t==='pline')replaceE(e,prims(e).map(s=>({t:'line',a:s.a,b:s.b})));let best=null,bd=1/0;for(const o of S.ents){if(o.t!=='line'||o===excl)continue;const d=segDist(pk.p,o.a,o.b);if(d<bd){bd=d;best=o}}return bd<12/V.s?best:null}
-function* cornerCmd(cham){sel.clear();
-  for(;;){const opt=cham?`Select first line <distances ${fmt(S.cd1)}, ${fmt(S.cd2)}>`:`Select first object <radius ${fmt(S.fr)}>`;
-    const pk1=yield Q('pick',opt,{kw:[cham?'Distance':'Radius'],filter:isLin});if(pk1==null)return;
-    if(pk1.kw){if(cham){const a=yield Q('num',`Specify first chamfer distance <${fmt(S.cd1)}>`);if(typeof a==='number'&&a>=0)S.cd1=a;const b=yield Q('num',`Specify second chamfer distance <${fmt(S.cd1)}>`);S.cd2=typeof b==='number'&&b>=0?b:S.cd1}else{const r=yield Q('num',`Specify fillet radius <${fmt(S.fr)}>`);if(typeof r==='number'&&r>=0)S.fr=r}continue}
-    const pk2=yield Q('pick','Select second line',{filter:isLin,hl:pk1.id});if(pk2==null)return;
-    save();const l1=lineAt(pk1,null),l2=lineAt(pk2,l1);if(!l1||!l2||l1===l2){rollback();log('Select two different line segments.');continue}
-    const r=filletCalc(l1,pk1.p,l2,pk2.p,S.fr,cham?[S.cd1,S.cd2]:null);if(r.err){rollback();log(r.err);continue}
-    [l1.a,l1.b]=r.l1;[l2.a,l2.b]=r.l2;const ex=r.arc||(r.line?{t:'line',a:r.line[0],b:r.line[1]}:null);if(ex){ex.layer=l1.layer;if(l1.color)ex.color=l1.color;addE(ex)}
-    S.ents=S.ents.filter(e=>!(e.t==='line'&&dist(e.a,e.b)<1e-9));changed();return}}
+    const side=yield Q('pt',through?'Specify through point':'Specify point on side to offset',{kw:['Exit',...(mult?[]:['Multiple']),...(made?['Undo']:[])],hl:e.id,prev:p=>{const o=offsetEnt(e,dd(p),p);return o?[{...o,layer:e.layer,color:e.color}]:[]}});if(side==null){if(mult)break;return}if(side.kw==='Exit')return;if(side.kw==='Multiple'){mult=true;continue}if(side.kw==='Undo'){undo();made--;break}if(!isPt(side))return;
+    const o=offsetEnt(e,dd(side),side);if(o){save();o.layer=e.layer;['color','lt','lw','tr'].forEach(k=>{if(e[k]!=null)o[k]=e[k]});addE(o);made++;changed();if(mult){e=o;continue}}else log('Offset would collapse the object.');break}}};
+let CUT=null;const cutOk=o=>visible(o)&&(!CUT||CUT.has(o.id));
+/* everything a fence line crosses, with the crossing point nearest its start */
+function fenceHits(p,q,f){const F={k:'s',a:p,b:q},o=[];for(const e of S.ents){if(!editable(e)||!f(e))continue;let b=null,bd=1/0;for(const c of prims(e))for(const x of inter(F,c)){const d=dist(p,x);if(d<bd){bd=d;b=x}}if(b)o.push([e.id,b,bd])}return o.sort((a,b)=>a[2]-b[2])}
+function* trimCmd(ext){sel.clear();CUT=null;let n=0;const fT=e=>['line','pline','circle','arc'].includes(e.t),fE=e=>e.t==='line'||e.t==='arc'||e.t==='pline'&&!e.closed;
+  log('Every visible object is an edge. Click, or drag a line across the parts. Shift switches between Trim and Extend.');
+  const one=(id,p,x)=>{const e=byId(id);if(!e)return 0;if(x){const m=fE(e)&&extendEnt(e,p);if(!m)return 0;Object.assign(e,m);return 1}
+    const r=fT(e)&&trimEnt(e,p);if(!r){if(CUT||!fT(e))return 0;remove(e.id);return 1}const was=CUT&&CUT.has(e.id),l=replaceE(e,r);if(was)l.forEach(o=>CUT.add(o.id));return 1};
+  try{for(;;){const pk=yield Q('pick',ext?'Select object to extend or shift-select to trim':'Select object to trim or shift-select to extend',{miss:true,kw:[ext?'Boundary edges':'cuTting edges','Fence','eRase',...(n?['Undo']:[])],filter:e=>fT(e)||fE(e)});if(pk==null)return;
+    if(pk.kw==='Undo'){undo();n--;continue}
+    if(pk.kw==='eRase'){sel.clear();const ids=yield*getSel();if(ids){save();n++;removeMany(ids);changed()}sel.clear();continue}
+    if(pk.kw&&pk.kw!=='Fence'){sel.clear();const ids=yield*getSel();CUT=ids?new Set(ids):null;sel.clear();changed();continue}
+    if(pk.kw||pk.miss){const a=pk.miss||(yield Q('pt','Specify first fence point',{noSnap:true}));if(!isPt(a))continue;const b=yield Q('pt','Specify next fence point',{base:a,noSnap:true,noDyn:true,drag:true});if(!isPt(b))continue;
+      const h=fenceHits(a,b,ext?fE:fT);if(!h.length){log('0 found');continue}save();let k=0;for(const[id,p]of h)k+=one(id,p,ext);if(k){n++;changed()}else{rollback();log('Nothing to '+(ext?'extend.':'trim.'))}continue}
+    const x=ext!==!!pk.shift;save();if(one(pk.id,pk.p,x)){n++;changed()}else{rollback();log(x?'No edge found in that direction.':'Object does not intersect a cutting edge.')}}}
+  finally{CUT=null}}
+C.TRIM=function*(){yield*trimCmd(false)};
+C.EXTEND=function*(){yield*trimCmd(true)};
+const segIx=(e,p)=>{const pr=prims(e);let b=0,bd=1/0;pr.forEach((q,i)=>{const d=segDist(p,q.a,q.b);if(d<bd){bd=d;b=i}});return b};
+const midArc=r=>{if(!r.arc)return[];const[E1,A]=r.l1,[E2,B]=r.l2,u=unit(sub(E1,A)),w=unit(sub(E2,B)),th=Math.acos(clamp(dot(u,w),-1,1))/2;return bulgePts(A,B,-Math.sign(cross(u,w))*Math.tan((Math.PI-2*th)/4))};
+const noDup=q=>q.filter((p,i)=>!i||dist(p,q[i-1])>1e-9);
+/* returns an error text, or nothing when the corner was made */
+function doCorner(k1,k2,r,ch,trim){const e1=byId(k1.id),e2=byId(k2.id);if(!e1||!e2)return'Object not found.';
+  const like=(o,e)=>{o.layer=e.layer;['color','lt','lw','tr'].forEach(k=>{if(e[k]!=null)o[k]=e[k]});return o},extra=R=>{const o=R.arc||(R.line?{t:'line',a:R.line[0],b:R.line[1]}:null);if(o)addE(like(o,e1))};
+  if(!isLin(e1)||!isLin(e2)){if(ch)return'Chamfer works on lines and polylines.';if(e1===e2)return'Select two different objects.';return arcCorner(k1,k2,r,trim,like)}
+  if(e1===e2){if(e1.t==='line')return'Select two different lines.';const n=e1.pts.length,m=prims(e1).length;let i=segIx(e1,k1.p),j=segIx(e1,k2.p);if(i===j)return'Select two different segments.';
+    let a=i,b=j,wrap=false;if(a>b)[a,b]=[b,a];if(e1.closed&&a+m-b<b-a){[a,b]=[b,a];wrap=true}
+    const gap=(b-a+m)%m-1,len=q=>dist(e1.pts[q%n],e1.pts[(q+1)%n]),run=[...Array(gap)].map((_,q)=>len(a+1+q));
+    if(gap>1&&!run.every(x=>Math.abs(x-run[0])<1e-6*(1+run[0])))return'The segments must be next to each other.';
+    const A0=e1.pts[a],A1=e1.pts[(a+1)%n],B0=e1.pts[b],B1=e1.pts[(b+1)%n];
+    const R=filletCalc({a:A0,b:A1},A0,{a:B0,b:B1},B1,r,ch&&(i===a?ch:[ch[1],ch[0]]));if(R.err)return R.err;
+    save();if(!trim){extra(R);return}const ins=noDup([R.l1[1],...midArc(R),R.l2[1]]);
+    e1.pts=wrap?[...ins,...e1.pts.slice(b+1,a+1)]:noDup([...e1.pts.slice(0,a+1),...ins,...e1.pts.slice(b+1)]);return}
+  const seg=(e,k)=>{if(e.t==='line')return{a:e.a,b:e.b};const i=segIx(e,k.p);return{a:e.pts[i],b:e.pts[(i+1)%e.pts.length],i}},s1=seg(e1,k1),s2=seg(e2,k2);
+  const R=filletCalc(s1,k1.p,s2,k2.p,r,ch);if(R.err)return R.err;
+  if(!trim){save();extra(R);return}
+  if(e1.t==='line'&&e2.t==='line'){save();[e1.a,e1.b]=R.l1;[e2.a,e2.b]=R.l2;extra(R);S.ents=S.ents.filter(e=>!((e===e1||e===e2)&&dist(e.a,e.b)<1e-9));return}
+  if(e1.closed||e2.closed)return'One of the polylines is closed. Pick two sides of it, or explode it first.';
+  const chain=(e,q,keep)=>e.t==='line'?[keep]:keep===q.a?e.pts.slice(0,q.i+1):e.pts.slice(q.i+1).reverse();
+  const pts=noDup([...chain(e1,s1,R.l1[0]),R.l1[1],...midArc(R),R.l2[1],...chain(e2,s2,R.l2[0]).reverse()]),base=e1.t==='pline'?e1:e2,oth=base===e1?e2:e1;
+  save();base.pts=pts;remove(oth.id)}
+function arcCorner(k1,k2,r,trim,like){const E=[byId(k1.id),byId(k2.id)],K=[k1,k2],G=K.map(locus);let T,arc=null;
+  if(E.some(e=>e.t==='pline'&&e.closed))return'A closed polyline cannot be joined to an arc this way.';
+  if(r>EPS){const z=ttr(G[0],k1.p,G[1],k2.p,r);if(!z)return'Radius does not fit those objects.';T=G.map(g=>foot(g,z.c));let a0=ang(z.c,T[0]),a1=ang(z.c,T[1]);if(sweep(a0,a1)>Math.PI)[a0,a1]=[a1,a0];arc={t:'arc',c:z.c,r,a0,a1}}
+  else{const far=g=>{if(g.c)return{k:'c',c:g.c,r:g.r,full:true};const u=mul(unit(sub(g.b,g.a)),1e6);return{k:'s',a:sub(g.a,u),b:add(g.b,u)}},x=inter(far(G[0]),far(G[1])).sort((a,b)=>dist(a,k1.p)+dist(a,k2.p)-dist(b,k1.p)-dist(b,k2.p))[0];if(!x)return'The objects do not meet.';T=[x,x]}
+  if(trim)for(const[i,e]of E.entries())if(e.t==='pline'&&![0,prims(e).length-1].includes(segIx(e,K[i].p)))return'Pick an end segment of the polyline.';
+  save();if(trim)E.forEach((e,i)=>{const t=T[i],p=K[i].p;
+    if(e.t==='line'){if(dot(sub(p,t),sub(e.a,t))>0)e.b=t;else e.a=t}
+    else if(e.t==='pline'){const n=e.pts.length,q=segIx(e,p),a=e.pts[q],first=n===2?dot(sub(p,t),sub(a,t))<=0:q===0;e.pts=e.pts.slice();e.pts[first?0:n-1]=t}
+    else if(e.t==='arc'){const at=ang(e.c,t),sw=sweep(e.a0,e.a1),ut=normA(at-e.a0),up=normA(ang(e.c,p)-e.a0);if(ut<=sw){if(up<ut)e.a1=at;else e.a0=at}else if(ut-sw<TAU-ut)e.a1=at;else e.a0=at}});
+  if(arc)addE(like(arc,E[0]))}
+function* cornerCmd(cham){sel.clear();let multi=false,n=0;const trim=()=>!S.ntr,now=()=>log(cham?`(${trim()?'TRIM':'NOTRIM'} mode) Distances = ${fmt(S.cd1)}, ${fmt(S.cd2)}`:`Current settings: Mode = ${trim()?'TRIM':'NOTRIM'}, Radius = ${fmt(S.fr)}`),fl=e=>isLin(e)||!cham&&(e.t==='arc'||e.t==='circle');now();
+  for(;;){const pk1=yield Q('pick',cham?'Select first line':'Select first object',{kw:[...(n?['Undo']:[]),'Polyline',cham?'Distance':'Radius','Trim','Multiple'],filter:fl});if(pk1==null)return;
+    if(pk1.kw){const k=pk1.kw;
+      if(k==='Undo'){undo();n--}
+      else if(k==='Multiple')multi=true;
+      else if(k==='Trim'){const t=yield Q('kw',`Enter Trim mode option <${trim()?'Trim':'No trim'}>`,{kw:['Trim','No trim']});if(t)S.ntr=t.kw!=='Trim';now()}
+      else if(k==='Distance'){const a=yield Q('num',`Specify first chamfer distance <${fmt(S.cd1)}>`);if(typeof a==='number'&&a>=0)S.cd1=a;const b=yield Q('num',`Specify second chamfer distance <${fmt(S.cd1)}>`);S.cd2=typeof b==='number'&&b>=0?b:S.cd1}
+      else if(k==='Radius'){const r=yield Q('num',`Specify fillet radius <${fmt(S.fr)}>`);if(typeof r==='number'&&r>=0)S.fr=r}
+      else{const pk=yield Q('pick','Select 2D polyline',{filter:e=>e.t==='pline'});if(!pk)continue;const e=byId(pk.id),q=roundPoly(e.pts,e.closed,S.fr,cham?S.cd1:0);if(q.length===e.pts.length){log('No corner could be changed. Check the '+(cham?'distance.':'radius.'));continue}save();n++;e.pts=q;changed();if(!multi)return}
+      continue}
+    const pk2=yield Q('pick',`Select second ${cham?'line':'object'} or shift-select to apply corner`,{filter:fl,hl:pk1.id});if(pk2==null)return;
+    const err=doCorner(pk1,pk2,pk2.shift?0:S.fr,cham?(pk2.shift?[0,0]:[S.cd1,S.cd2]):null,trim()||!!pk2.shift);if(err){log(err);continue}n++;changed();if(!multi)return}}
 C.FILLET=function*(){yield*cornerCmd(false)};
 C.CHAMFER=function*(){yield*cornerCmd(true)};
 C.BREAK=function*(){const pk=yield Q('pick','Select object (the pick point is the first break point)',{filter:e=>['line','pline','circle','arc'].includes(e.t)});if(pk==null)return;const e=byId(pk.id);if(!e)return;
@@ -1753,10 +1823,17 @@ C.JOIN=function*(){const ids=yield*getSel();if(!ids)return;const items=ids.map(b
       if(np){pts=np;mem.push(rest[i]);rest.splice(i,1);grown=true;break}}}
     if(mem.length>1){let closed=false;if(pts.length>3&&dist(pts[0],pts[pts.length-1])<tol){pts.pop();closed=true}const b=mem[0].e;mem.forEach(m=>remove(m.e.id));addE({t:'pline',pts,closed,layer:b.layer,...(b.color?{color:b.color}:{})});joined+=mem.length;made++}}
   sel.clear();if(!joined){rollback();log('Nothing joined: ends must touch.')}else log(`${joined} objects joined into ${made} polyline(s)`);changed()};
-C.LENGTHEN=function*(){sel.clear();let mode='Delta';for(;;){const pk=yield Q('pick',mode==='Delta'?`Select line to lengthen by ${fmt(S.len)} <Delta>`:`Select line to set total length ${fmt(S.len)}`,{kw:['Delta','Total'],filter:e=>e.t==='line'});if(pk==null)return;
-  if(pk.kw){mode=pk.kw;const v=yield Q('num',mode==='Delta'?`Enter length increment (negative shortens) <${fmt(S.len)}>`:`Specify total length <${fmt(S.len)}>`);if(typeof v==='number')S.len=v;continue}
-  const e=byId(pk.id);if(!e)continue;const endA=dist(pk.p,e.a)<dist(pk.p,e.b),from=endA?e.b:e.a,to=endA?e.a:e.b,L=dist(from,to),nl=mode==='Delta'?L+S.len:S.len;if(nl<=1e-9){log('Resulting length would be zero.');continue}
-  save();const np=polar(from,nl,ang(from,to));if(endA)e.a=np;else e.b=np;changed()}};
+C.LENGTHEN=function*(){sel.clear();const fl=e=>e.t==='line'||e.t==='arc',LOF=e=>e.t==='line'?dist(e.a,e.b):e.r*sweep(e.a0,e.a1);let mode=null,v=0;
+  while(!mode){const pk=yield Q('pick','Select an object to measure',{kw:['DElta','Percent','Total','DYnamic'],filter:fl});if(pk==null)return;if(!pk.kw){log('Current length: '+fmt(LOF(byId(pk.id)),4));continue}mode=pk.kw;
+    if(mode==='DElta'){const x=yield Q('num',`Enter delta length <${fmt(S.len)}>`);if(typeof x==='number')S.len=x;v=S.len}
+    else if(mode==='Percent'){const x=yield Q('num','Enter percentage length <100>');v=typeof x==='number'?x:100;if(!(v>0)){log('Must be more than 0.');mode=null}}
+    else if(mode==='Total'){const x=yield Q('num',`Specify total length <${fmt(S.len)}>`);if(typeof x==='number')S.len=x;v=S.len}}
+  const put2=(e,endA,nl)=>{if(e.t==='line'){const from=endA?e.b:e.a,np=polar(from,nl,ang(from,endA?e.a:e.b));if(endA)e.a=np;else e.b=np}else if(endA)e.a0=e.a1-nl/e.r;else e.a1=e.a0+nl/e.r};
+  let n=0;for(;;){const pk=yield Q('pick','Select an object to change',{kw:n?['Undo']:[],filter:fl});if(pk==null)return;if(pk.kw){undo();n--;continue}
+    const e=byId(pk.id);if(!e)continue;const pa=e.t==='line'?e.a:polar(e.c,e.r,e.a0),pb=e.t==='line'?e.b:polar(e.c,e.r,e.a1),endA=dist(pk.p,pa)<dist(pk.p,pb),L=LOF(e);
+    let nl=mode==='DElta'?L+v:mode==='Percent'?L*v/100:v;
+    if(mode==='DYnamic'){const f=p=>{if(e.t==='line'){const o=endA?e.b:e.a;return dot(sub(p,o),unit(sub(endA?e.a:e.b,o)))}return endA?e.r*sweep(ang(e.c,p),e.a1):e.r*sweep(e.a0,ang(e.c,p))},q=yield Q('pt','Specify new end point',{hl:e.id,prev:p=>{const c=clone(e),l=f(p);if(!(l>1e-9))return[];put2(c,endA,l);return[c]}});if(!isPt(q))continue;nl=f(q)}
+    if(!(nl>1e-9)||e.t==='arc'&&nl/e.r>=TAU){log('That length is not possible here.');continue}save();put2(e,endA,nl);n++;changed()}};
 C.ERASE=function*(){const ids=yield*getSel();if(!ids)return;save();lastErased=ids.map(byId).filter(Boolean).map(clone);removeMany(ids);log(`${ids.length} erased`);changed()};
 C.EXPLODE=function*(){const ids=yield*getSel();if(!ids)return;save();let n=0;
   for(const id of ids){const e=byId(id);if(!e)continue;let r=null;
@@ -1764,8 +1841,8 @@ C.EXPLODE=function*(){const ids=yield*getSel();if(!ids)return;save();let n=0;
     if(r&&r.length){replaceE(e,r);n++}}
   log(n?`${n} exploded`:'Nothing to explode (polylines, blocks, dimensions, leaders, hatches)');sel.clear();changed()};
 C.MATCHPROP=function*(){const src=yield Q('pick','Select source object',{filter:visible});if(src==null)return;const s=byId(src.id);if(!s)return;sel.clear();
-  for(;;){const d=yield Q('pick','Select destination object(s) or Enter to exit',{hl:s.id});if(d==null)break;const e=byId(d.id);if(!e||e===s)continue;save();e.layer=s.layer;
-    ['color','lt','lw','tr'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.t===e.t)['st','ds','ls'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.h&&['text','dim','leader'].includes(s.t)&&['text','dim','leader'].includes(e.t))e.h=s.h;if(s.t==='hatch'&&e.t==='hatch'){e.pat=s.pat;e.sc=s.sc;e.ang=s.ang}changed()}};
+  for(;;){const d=yield Q('pick','Select destination object(s)',{hl:s.id,miss:true});if(d==null)break;let L;if(d.miss){const q=yield Q('pt','Specify opposite corner',{noSnap:true,noRubber:true,noDyn:true,drag:true,prev:p=>[rect(d.miss,p)]});if(!isPt(q))continue;const R=normR(d.miss,q),win=q.x>=d.miss.x;L=S.ents.filter(e=>e!==s&&editable(e)&&(win?insideR(e,R):crossesR(e,R)))}else L=[byId(d.id)].filter(e=>e&&e!==s);if(!L.length)continue;save();for(const e of L){e.layer=s.layer;
+    ['color','lt','lw','tr'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.t===e.t)['st','ds','ls'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.h&&['text','dim','leader'].includes(s.t)&&['text','dim','leader'].includes(e.t))e.h=s.h;if(s.t==='hatch'&&e.t==='hatch'){e.pat=s.pat;e.sc=s.sc;e.ang=s.ang}}changed()}};
 /* annotate */
 function* dimCmd(fixed){let a=yield Q('pt','Specify first extension line origin or <select object>');let b;
   if(a==null){const pk=yield Q('pick','Select object to dimension',{filter:isLin});if(pk==null)return;const sg=segNear(byId(pk.id),pk.p);if(!sg)return;[a,b]=sg}
@@ -1777,18 +1854,27 @@ function* dimCmd(fixed){let a=yield Q('pt','Specify first extension line origin 
 function dimMode(a,b,p){const inX=p.x>Math.min(a.x,b.x)&&p.x<Math.max(a.x,b.x),inY=p.y>Math.min(a.y,b.y)&&p.y<Math.max(a.y,b.y);if(inX&&!inY)return'h';if(inY&&!inX)return'v';return Math.abs(b.x-a.x)>=Math.abs(b.y-a.y)?'h':'v'}
 C.DIMLINEAR=function*(){yield*dimCmd(null)};
 C.DIMALIGNED=function*(){yield*dimCmd('al')};
-C.DIMANGULAR=function*(){const k1=yield Q('pick','Select first line',{filter:isLin});if(k1==null)return;const k2=yield Q('pick','Select second line',{filter:isLin,hl:k1.id});if(k2==null)return;
+function* dimLoc(msg,mk0,o={}){let ta=null;const mk=p=>({...mk0(p),...(ta!=null?{txt:ta}:{})});for(;;){const p=yield Q('pt',msg,{...o,kw:['Mtext','Text'],prev:p=>[mk(p)]});if(p&&p.kw){const s=yield Q('str','Enter dimension text (<> is the measured value)');if(s!=null&&s!=='')ta=String(s);continue}return isPt(p)?mk(p):null}}
+C.DIMANGULAR=function*(){const k1=yield Q('pick','Select arc, circle, line, or Enter for a vertex',{filter:e=>isLin(e)||e.t==='arc'||e.t==='circle'}),E1=k1&&byId(k1.id);
+  if(k1==null||E1.t==='arc'||E1.t==='circle'){let X,b,q;if(k1==null){X=yield Q('pt','Specify angle vertex');if(!isPt(X))return;b=yield Q('pt','Specify first angle endpoint',{base:X});if(!isPt(b))return}else{X=E1.c;b=E1.t==='arc'?polar(X,E1.r,E1.a0):polar(X,E1.r,ang(X,k1.p))}
+    if(E1&&E1.t==='arc')q=polar(X,E1.r,E1.a1);else{q=yield Q('pt','Specify second angle endpoint',{base:X});if(!isPt(q))return}
+    const d=yield*dimLoc('Specify dimension arc line location',p=>({t:'dim',mode:'ang',a:X,b,q,p,ds:S.dstyle}));if(!d)return;save();const e=addE(d);log('Dimension text = '+dimGeom(e).text.s);changed();return}
+  if(!isLin(E1))return;const k2=yield Q('pick','Select second line',{filter:isLin,hl:k1.id});if(k2==null)return;
   const s1=segNear(byId(k1.id),k1.p),s2=segNear(byId(k2.id),k2.p),X=lineLine(s1[0],s1[1],s2[0],s2[1]);if(!X){log('Lines are parallel.');return}
   const far=(s,p)=>{const a=dist(s[0],X),b=dist(s[1],X);const q=nearestOn({t:'line',a:s[0],b:s[1]},p)||p;return dist(q,X)>EPS?q:(a>b?s[0]:s[1])};const b=far(s1,k1.p),q=far(s2,k2.p);
-  const mk=p=>({t:'dim',mode:'ang',a:X,b,q,p,ds:S.dstyle});const p=yield Q('pt','Specify dimension arc line location',{prev:p=>[mk(p)]});if(!isPt(p))return;save();const e=addE(mk(p));log('Dimension text = '+dimGeom(e).text.s);changed()};
+  const mk=p=>({t:'dim',mode:'ang',a:X,b,q,p,ds:S.dstyle});const d=yield*dimLoc('Specify dimension arc line location',mk);if(!d)return;save();const e=addE(d);log('Dimension text = '+dimGeom(e).text.s);changed()};
 function* radDim(mode){const pk=yield Q('pick','Select arc or circle',{filter:e=>e.t==='circle'||e.t==='arc'});if(pk==null)return;const e=byId(pk.id);if(!e)return;
-  const mk=p=>({t:'dim',mode,a:e.c,b:polar(e.c,e.r,ang(e.c,p)),p,ds:S.dstyle});const p=yield Q('pt','Specify dimension line location',{prev:p=>[mk(p)],hl:e.id});if(!isPt(p))return;save();const d=addE({...mk(p),rc:e.id});log('Dimension text = '+dimGeom(d).text.s);changed()}
+  const mk=p=>({t:'dim',mode,a:e.c,b:polar(e.c,e.r,ang(e.c,p)),p,ds:S.dstyle});const d0=yield*dimLoc('Specify dimension line location',mk,{hl:e.id});if(!d0)return;save();const d=addE({...d0,rc:e.id});log('Dimension text = '+dimGeom(d).text.s);changed()}
 C.DIMRADIUS=function*(){yield*radDim('r')};
 C.DIMDIAMETER=function*(){yield*radDim('d')};
-function* dimChain(base){let d=byId(S.lastDim);if(!d||d.t!=='dim'||!['h','v','al','rot'].includes(d.mode)){const pk=yield Q('pick','Select linear dimension',{filter:e=>e.t==='dim'&&['h','v','al','rot'].includes(e.mode)});if(pk==null)return;d=byId(pk.id)}
-  if(!d)return;const{n}=dimDir(d),sg=Math.sign(dot(sub(d.p,d.a),n))||1,gap=(d.h||dsty(d).h)*(dsty(d).dli??2.4);let prev=d,k=0;
-  const mk=x=>base?{t:'dim',mode:d.mode,a:d.a,b:x,p:add(d.p,mul(n,sg*gap*(k+1))),h:d.h,ds:d.ds}:{t:'dim',mode:prev.mode,a:prev.b,b:x,p:prev.p,h:prev.h,ds:prev.ds};
-  for(;;){const x=yield Q('pt','Specify next extension line origin or Enter to finish',{base:base?d.a:prev.b,prev:x=>[mk(x)]});if(!isPt(x))return;save();prev=bindDim(addE(mk(x)));S.lastDim=prev.id;k++;changed()}}
+function* dimChain(base){const ok=e=>e&&e.t==='dim'&&['h','v','al','rot'].includes(e.mode);let d=byId(S.lastDim),prev,k=0,n=0;
+  const pick=function*(){const pk=yield Q('pick',base?'Select base dimension':'Select continued dimension',{filter:ok});return pk?byId(pk.id):null};
+  if(!ok(d)){d=yield*pick();if(!d)return}prev=d;
+  const mk=x=>{const u=dimDir(d).n,sg=Math.sign(dot(sub(d.p,d.a),u))||1,gap=(d.h||dsty(d).h)*(dsty(d).dli??2.4);return{...(base?{t:'dim',mode:d.mode,a:d.a,b:x,p:add(d.p,mul(u,sg*gap*(k+1)))}:{t:'dim',mode:prev.mode,a:prev.b,b:x,p:prev.p}),...(d.ang!=null?{ang:d.ang}:{}),h:d.h,ds:d.ds}};
+  for(;;){const x=yield Q('pt','Specify second extension line origin or <Select>',{base:base?d.a:prev.b,kw:['Select',...(n?['Undo']:[])],prev:x=>[mk(x)]});
+    if(x==null||x.kw==='Select'){const z=yield*pick();if(!z)return;d=prev=z;k=0;continue}
+    if(x.kw){undo();n--;k=Math.max(0,k-1);d=byId(d.id);prev=byId(S.lastDim)||d;continue}
+    if(!isPt(x))return;save();prev=bindDim(addE(mk(x)));S.lastDim=prev.id;k++;n++;log('Dimension text = '+dimGeom(prev).text.s);changed()}}
 C.DIMCONTINUE=function*(){yield*dimChain(false)};
 C.DIMORDINATE=function*(){const a=yield Q('pt','Specify feature location');if(!isPt(a))return;let ax=null;const org=(typeof ucsOrigin==='function')?ucsOrigin():P(0,0);
   const ua=(S.ucs&&S.ucs.a)||0,mk=p=>{const d=sub(toUcs(p),toUcs(a));return{t:'dim',mode:'ord',ax:ax||(Math.abs(d.x)>Math.abs(d.y)?'y':'x'),a,b:a,p,org,ds:S.dstyle,...(ua?{ua}:{})}};
@@ -1828,10 +1914,11 @@ C.ID=function*(){const p=yield Q('pt','Specify point');if(!isPt(p))return;log(`X
 /* blocks & clipboard */
 /* -BLOCK, also from a LISP program: the chosen objects go into the block and leave the drawing; BLOCK puts the new block in their place */
 let BLKX=false;C['-BLOCK']=function*(){BLKX=true;yield*C.BLOCK()};
-C.BLOCK=function*(){const only=BLKX;BLKX=false;const name=(yield Q('str','Enter block name'))||'';const nm=name.trim();if(!nm)return;if(!/^[\w\- $.]+$/.test(nm)){log('Use letters, digits, spaces, - _ $ . in block names.');return}
+function blockDialog(){showModal({title:'Block definition',html:`<div class="pform"><label>Name<input type="text" id="bkN" list="bkL"><datalist id="bkL">${Object.keys(S.blocks).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label><label>Objects<select id="bkM"><option value="convert">Convert to block</option><option value="retain">Retain</option><option value="delete">Delete</option></select></label><p>After OK, pick the base point${sel.size?'':' and select the objects'}.</p></div>`,ok:{label:'OK',fn:()=>{const name=$('#bkN').value.trim(),mode=$('#bkM').value;if(name)run('BLOCK',{name,mode});else log('A block needs a name.')}}});setTimeout(()=>$('#bkN').focus(),0)}
+C.BLOCK=function*(ui){const only=BLKX||!!ui&&ui.mode==='delete',keep=!!ui&&ui.mode==='retain';BLKX=false;const name=ui?ui.name:(yield Q('str','Enter block name'))||'';const nm=name.trim();if(!nm)return;if(!/^[\w\- $.]+$/.test(nm)){log('Use letters, digits, spaces, - _ $ . in block names.');return}
   if(S.blocks[nm]){const q=yield Q('kw',`Block "${nm}" exists. Redefine it? <No>`,{kw:['Yes','No']});if(!q||q.kw!=='Yes')return}
   const base=yield Q('pt','Specify insertion base point');if(!isPt(base))return;const ids=yield*getSel();if(!ids)return;
-  save();S.blocks[nm]={base,ents:ids.map(id=>{return strip(clone(byId(id)))})};ids.forEach(remove);if(!only)addE({t:'insert',name:nm,p:base,sx:1,sy:1,rot:0,...(attDefs(nm).length?{att:attDefaults(nm)}:{})});log(`Block "${nm}" created from ${ids.length} objects.`);changed()};
+  save();S.blocks[nm]={base,ents:ids.map(id=>{return strip(clone(byId(id)))})};if(!keep)ids.forEach(remove);if(!only&&!keep)addE({t:'insert',name:nm,p:base,sx:1,sy:1,rot:0,...(attDefs(nm).length?{att:attDefaults(nm)}:{})});log(`Block "${nm}" created from ${ids.length} objects.`);changed()};
 C.INSERT=function*(pre){const names=Object.keys(S.blocks);if(!names.length){log('No blocks defined. Create one with BLOCK (B).');return}
   let name=pre;if(!name){log('Blocks in this drawing: '+names.join(', '));const s=yield Q('str',`Enter block name <${S.lastBlock&&S.blocks[S.lastBlock]?S.lastBlock:names[0]}>`);name=(s||'').trim()||(S.lastBlock&&S.blocks[S.lastBlock]?S.lastBlock:names[0])}
   if(!S.blocks[name]){log(`Block "${name}" not found.`);return}S.lastBlock=name;
@@ -1843,7 +1930,15 @@ C.INSERT=function*(pre){const names=Object.keys(S.blocks);if(!names.length){log(
   const ins=mk(p,k,rad(r));if(ad.length)ins.att=att;save();addE(ins);changed()};
 C.PASTECLIP=function*(){if(!clip){log('Clipboard is empty. Select objects and press Ctrl+C.');return}const mv=q=>clip.ents.map(e=>{return strip(xform(e,trM(sub(q,clip.base))))});
   const p=yield Q('pt','Specify insertion point',{prev:mv});if(!isPt(p))return;save();mv(p).forEach(addE);changed()};
-C.ZOOM=function*(){const v=yield Q('pt','Specify corner of window',{kw:['Extents','Previous','In','Out'],noSnap:true});if(v==null)return;
+/* typed zoom factor: n, nX, nXP, also as a fraction such as 1/100XP */
+function zoomN(t){const q=String(t).match(/^\s*(\d*\.?\d+|\d+\.)(?:\/(\d*\.?\d+))?\s*(xp|x)?\s*$/i),n=q?parseFloat(q[1])/(q[2]?parseFloat(q[2]):1):0,u=q&&(q[3]||'').toLowerCase();if(!(n>0&&isFinite(n))){log('Requires a number, nX or nXP.');return}const vp=activeVP();
+  if(vp){if(vp.lock){log('Viewport display is locked. Unlock it to zoom inside.');return}pushView();if(!u)zoomExt();vp.vs=u==='xp'?n:vp.vs*n;V=vpView(vp,curL().view);renderStatus();req();persist();log('Viewport scale '+fmtScale(vp.vs));return}
+  if(u==='xp'){log('nXP works inside a viewport.');return}pushView();if(!u)zoomExt();zoomAt(W/2,H/2,n)}
+C.ZOOM=function*(){let v=yield Q('pt','Specify corner of window, or type a scale (nX or nXP)',{kw:['All','Center','Extents','Previous','Scale','Window','Object','In','Out'],noSnap:true,noDyn:true,raw:/^(\d+\.?\d*|\.\d+)(\/(\d+\.?\d*|\.\d+))?(xp?)?$/i});if(v==null)return;
+  if(v.raw){zoomN(v.raw);return}if(v.kw==='All'){zoomExt();return}if(v.kw==='Scale'){const t=yield Q('str','Enter a scale factor (nX or nXP)');if(t)zoomN(t);return}
+  if(v.kw==='Object'){const ids=yield*getSel();if(ids){const b=extents(ids.map(byId));if(b){pushView();zoomBox(b)}}return}
+  if(v.kw==='Center'){const c=yield Q('pt','Specify center point');if(!isPt(c))return;const h0=H/V.s,h=(yield Q('num',`Enter height <${fmt(h0)}>`))??h0;if(!(h>0))return;pushView();const vp=activeVP();if(vp){if(vp.lock){log('Viewport display is locked. Unlock it to zoom inside.');return}const R=vpRect(vp);vp.cm=c;vp.vs=(R.y1-R.y0)/h;V=vpView(vp,curL().view);renderStatus()}else{V.cx=c.x;V.cy=c.y;V.s=H/h}req();persist();return}
+  if(v.kw==='Window'){v=yield Q('pt','Specify first corner',{noSnap:true});if(!isPt(v))return}
   if(v.kw==='Extents'){zoomExt();return}if(v.kw==='Previous'){zoomPrev();return}if(v.kw==='In'){zoomAt(W/2,H/2,2);return}if(v.kw==='Out'){zoomAt(W/2,H/2,.5);return}
   const b=yield Q('pt','Specify opposite corner',{noSnap:true,noRubber:true,prev:p=>[rect(v,p)]});if(!isPt(b))return;pushView();zoomBox(normR(v,b))};
 C.PAN=function*(){yield Q('pan','Drag to pan. Press Esc or Enter to exit')};
@@ -1883,9 +1978,29 @@ function* gripCmd(e,gi){const me=cmd,g0=P(grips(e)[gi].x,grips(e)[gi].y),ids=[..
 /* ---------- pointer input ---------- */
 const ptrs=new Map();let pan=null,pinch=null,spaceDown=false,down=null;
 function screenXY(ev){const r=view.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top}}
-function boxSelect(a,b,addIt){const w0=S2W(a.x,a.y),w1=S2W(b.x,b.y),R=normR(w0,w1),win=b.x>=a.x;for(const e of S.ents){if(!editable(e))continue;if(win?insideR(e,R):crossesR(e,R)){pickG(e,addIt)}}}
+function boxSelect(a,b,addIt,force){const w0=S2W(a.x,a.y),w1=S2W(b.x,b.y),R=normR(w0,w1),win=force?force==='W':b.x>=a.x;for(const e of S.ents){if(!editable(e))continue;if(win?insideR(e,R):crossesR(e,R)){pickG(e,addIt)}}}
+/* typed options at "Select objects": W C F WP CP ALL P L R A U */
+let SM=null,SELRM=false,SELH=[],PSEL=[],PF=null;
+const selAdd=shift=>!shift&&!SELRM,selMark=()=>{SELH.push([...sel]);if(SELH.length>100)SELH.shift()};
+const selPrm=t=>{$('#prm').textContent=t||`${SELRM?'Remove':'Select'} objects (${sel.size} selected, Enter to finish):`};
+const SELK={WINDOW:'W',CROSSING:'C',FENCE:'F',WPOLYGON:'WP',CPOLYGON:'CP',PREVIOUS:'P',LAST:'L',REMOVE:'R',ADD:'A',UNDO:'U'};
+function selOpt(txt){let k=txt.toUpperCase();k=SELK[k]||k;
+  if(!k){if(box&&box.poly){selMark();box.lasso.pop();if(box.lasso.length>=(box.lm===3?2:3))lassoSelect(box,selAdd(false));box=null;changed();selPrm();return true}if(box||SM){box=null;SM=null;req();selPrm();return true}return false}
+  if(box){log('Invalid input.');return true}
+  if(['W','C','F','WP','CP'].includes(k)){SM=k;selPrm({W:'Specify first corner',C:'Specify first corner',F:'Specify first fence point',WP:'First polygon point',CP:'First polygon point'}[k]+':');return true}
+  if(k==='R'||k==='A'){SELRM=k==='R';selPrm();return true}
+  if(k==='U'){const o=SELH.pop();if(o){sel.clear();o.forEach(i=>byId(i)&&sel.add(i));changed()}selPrm();return true}
+  let ids=null;if(k==='ALL')ids=S.ents.filter(editable).map(e=>e.id);else if(k==='P')ids=PSEL.filter(i=>{const e=byId(i);return e&&editable(e)});else if(k==='L'){const e=S.ents.filter(editable).sort((a,b)=>b.id-a.id)[0];ids=e?[e.id]:[]}
+  if(!ids)return false;selMark();ids.forEach(i=>SELRM?sel.delete(i):sel.add(i));log(`${ids.length} found, ${sel.size} total`);changed();selPrm();return true}
+/* a click while one of those options is under way */
+function selPt(s){const r=cmd&&cmd.req;if(!r||r.k!=='sel')return false;
+  if(box&&box.poly){box.lasso.push({...s});req();return true}
+  if(!SM)return false;const k=SM;SM=null;
+  if(k==='W'||k==='C'){box={s,end:s,force:k};selPrm('Specify opposite corner:')}
+  else{box={s,end:s,poly:true,lm:{WP:1,CP:2,F:3}[k],lasso:[{...s},{...s}]};selPrm('Specify next point, Enter to finish:')}
+  req();return true}
 function pickG(e,on){(e.g?S.ents.filter(x=>x.g===e.g):[e]).forEach(x=>on?sel.add(x.id):sel.delete(x.id))}
-function clickSelect(p,shift){const e=pickM(p,editable,touchUp);if(e){pickG(e,!shift);changed();return true}return false}
+function clickSelect(p,shift){const e=pickM(p,editable,touchUp);if(e){selMark();pickG(e,selAdd(shift));changed();return true}return false}
 view.addEventListener('contextmenu',ev=>ev.preventDefault());
 view.addEventListener('pointerdown',ev=>{
   view.setPointerCapture(ev.pointerId);const s=screenXY(ev);ptrs.set(ev.pointerId,s);rtipHide();
@@ -1915,16 +2030,16 @@ view.addEventListener('pointermove',ev=>{
   {const tch=ev.pointerType!=='mouse';GM=!cmd&&!down&&!box&&!tch?gripAt(s):null;
    if(!GM&&(!r||r.k==='sel'||r.k==='pick')){const e=pickM(mouse,r&&r.filter?(x=>editable(x)&&r.filter(x)):editable,tch);hover=e&&OPT.hover&&S.ents.length<=(OPT.hoverMax||20000)?e.id:null;}else hover=null}
   if(ev.pointerType==='mouse'){gripHover(s,ev.clientX,ev.clientY);rollTip(ev.clientX,ev.clientY)}
-  if(box){box.end=s;if(box.lasso){const l=box.lasso[box.lasso.length-1];if(Math.hypot(s.x-l.x,s.y-l.y)>3)box.lasso.push(s)}}
+  if(box){box.end=s;if(box.poly)box.lasso[box.lasso.length-1]={...s};else if(box.lasso){const l=box.lasso[box.lasso.length-1];if(Math.hypot(s.x-l.x,s.y-l.y)>3)box.lasso.push(s)}}
   if(down&&!box&&Math.hypot(s.x-down.x,s.y-down.y)>6&&(!cmd||r.k==='sel')&&!down.grip&&down.t==='mouse'&&!down.onEnt){box={s:{x:down.x,y:down.y},end:s,drag:true,lasso:OPT.lasso===false?null:[{x:down.x,y:down.y},s],lm:0};rtipHide()}
   $('#xy').textContent=(q=>`${fmt(q.x,S.prec)}, ${fmt(q.y,S.prec)}`)(toUcs(cp));renderDyn();req();
 });
 function endPtr(ev){
   ptrs.delete(ev.pointerId);if(pinch){if(ptrs.size<2)pinch=null;return}
   if(pan){pan=null;persist();return}
-  const s=screenXY(ev),d=down;down=null;if(!d)return;touchUp=ev.pointerType!=='mouse';
+  const s=screenXY(ev),d=down;down=null;if(PF){const f=PF;PF=null;if(Math.hypot(s.x-f.x,s.y-f.y)>6&&cmd&&cmd.req&&cmd.req.drag){click(s,false);return}}if(!d)return;touchUp=ev.pointerType!=='mouse';
   const moved=Math.hypot(s.x-d.x,s.y-d.y)>6;
-  if(box&&box.drag){if(box.lasso)lassoSelect(box,!ev.shiftKey);else boxSelect(box.s,s,!ev.shiftKey);box=null;changed();if(cmd&&cmd.req&&cmd.req.k==='sel')$('#prm').textContent=`Select objects (${sel.size} selected, Enter to finish):`;return}
+  if(box&&box.drag){selMark();if(box.lasso)lassoSelect(box,selAdd(ev.shiftKey));else boxSelect(box.s,s,selAdd(ev.shiftKey));box=null;changed();if(cmd&&cmd.req&&cmd.req.k==='sel')selPrm();return}
   if(d.grip){if(moved)click(s,false);return}
   click(s,ev.shiftKey);
 }
@@ -1932,10 +2047,10 @@ view.addEventListener('pointerup',endPtr);
 view.addEventListener('pointerup',ev=>{if(ev.pointerType==='mouse'&&!IPE&&$('#fpanel').hidden)ci.focus({preventScroll:true})});
 view.addEventListener('pointercancel',ev=>{ptrs.delete(ev.pointerId);pinch=null;pan=null;down=null});
 view.addEventListener('pointerleave',()=>{rtipHide();if(mscr)mscr.mouse=false;renderDyn();req()});
-function pressPick(s,shift){const r=cmd&&cmd.req;touchUp=false;
+function pressPick(s,shift){const r=cmd&&cmd.req;touchUp=false;if(selPt(s))return true;
   if(box){if(box.drag)return false;click(s,shift);return true}
-  if(r&&['pt','num','pick','gr'].includes(r.k)){click(s,shift);return true}
-  if((!r||r.k==='sel')&&clickSelect(mouse,shift)){if(r)$('#prm').textContent=`Select objects (${sel.size} selected, Enter to finish):`;return true}
+  if(r&&['pt','num','pick','gr'].includes(r.k)){click(s,shift);PF=cmd&&cmd.req&&cmd.req.drag?{...s}:null;return true}
+  if((!r||r.k==='sel')&&clickSelect(mouse,shift)){if(r)selPrm();return true}
   return false}
 /* right-click: a menu when idle or when the command offers options; otherwise it works as Enter */
 function rcMenu(x,y){const r=cmd&&cmd.req,go=n=>()=>exec(n);
@@ -1947,13 +2062,13 @@ function rcMenu(x,y){const r=cmd&&cmd.req,go=n=>()=>exec(n);
     :[...rep,['Paste',go('PASTECLIP')],['Undo',go('U')],['Redo',go('REDO')],['Pan',go('PAN')],['Zoom window',go('ZOOM')],['Zoom extents',go('EXTENTS')],['Quick select…',go('QSELECT')],['Options…',()=>optionsDialog('user')]]);return true}
 function click(s,shift){
   mouse=S2W(s.x,s.y);cp=curPt();const r=cmd&&cmd.req;
-  if(box){boxSelect(box.s,s,!shift);box=null;changed();if(r&&r.k==='sel')$('#prm').textContent=`Select objects (${sel.size} selected, Enter to finish):`;return}
+  if(selPt(s))return;if(box){selMark();boxSelect(box.s,s,selAdd(shift),box.force);box=null;changed();if(r&&r.k==='sel')selPrm();return}
   if(r){
     if(r.k==='gr'){lastPt=cp;step([3n,fromP(cp)]);return}
     if(r.k==='pt'){lastPt=cp;step(cp);return}
     if(r.k==='num'){if(r.base)step(numFromPt(r,cp));return}
-    if(r.k==='pick'){const e=pickM(mouse,r.filter?(x=>editable(x)&&r.filter(x)):editable,touchUp);if(e)step({id:e.id,p:mouse});return}
-    if(r.k==='sel'){if(!clickSelect(mouse,shift))box={s,end:s};$('#prm').textContent=`Select objects (${sel.size} selected, Enter to finish):`;return}
+    if(r.k==='pick'){const e=pickM(mouse,r.filter?(x=>editable(x)&&r.filter(x)):editable,touchUp);if(e)step({id:e.id,p:mouse,shift});else if(r.miss)step({miss:mouse});return}
+    if(r.k==='sel'){if(!clickSelect(mouse,shift))box={s,end:s};selPrm();return}
     return;
   }
   if(!clickSelect(mouse,shift))box={s,end:s};
@@ -2048,7 +2163,7 @@ function lassoSelect(b,addIt){const m=lassoMode(b),W=b.lasso.map(q=>S2W(q.x,q.y)
 function drawLasso(ctx){const b=box,m=lassoMode(b),L=b.lasso,col=m===1?'#3d9bff':m===2?'#50dc78':'#ffb02e';ctx.save();ctx.beginPath();L.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));
   if(m!==3){ctx.closePath();ctx.fillStyle=m===1?'rgba(61,155,255,.25)':'rgba(80,220,120,.25)';ctx.fill()}ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash(m===1?[]:[6,4]);ctx.stroke();ctx.setLineDash([]);
   const e=L[L.length-1];ctx.font='12px system-ui,sans-serif';const t=LMN[m]+'  ·  Space to switch',w=ctx.measureText(t).width;ctx.fillStyle='rgba(15,18,22,.88)';ctx.fillRect(e.x+14,e.y+14,w+10,18);ctx.fillStyle='#e9eef4';ctx.fillText(t,e.x+19,e.y+27);ctx.restore()}
-document.addEventListener('keydown',ev=>{if(box&&box.lasso&&ev.key===' '){ev.preventDefault();ev.stopImmediatePropagation();box.lm=lassoMode(box)%3+1;req()}},true);
+document.addEventListener('keydown',ev=>{if(box&&box.lasso&&!box.poly&&ev.key===' '){ev.preventDefault();ev.stopImmediatePropagation();box.lm=lassoMode(box)%3+1;req()}},true);
 
 /* ---------- hyperlinks on objects (Ctrl+K) ---------- */
 C.HYPERLINK=function*(){const ids=yield*getSel();if(!ids||!ids.length)return;const es=ids.map(byId).filter(Boolean),cur=[...new Set(es.map(e=>e.url||''))],cd=[...new Set(es.map(e=>e.urlText||''))];
@@ -2547,7 +2662,7 @@ function newDwg(){showModal({title:'Start a new drawing?',text:'The current draw
 const KEYS=[['F1','Shortcuts help'],['F2','Expand command history'],['F3','Object snap on/off'],['F7','Grid on/off'],['F8','Ortho on/off'],['F9','Snap on/off'],['F10','Polar tracking'],['F12','Dynamic input'],
   ['Ctrl+1','Properties palette on/off'],['PR / LA','Open Properties / Layers'],['Drag palette title','Float or dock it'],['Ctrl+9','Command line'],['Ctrl+0','Clean screen'],['Ctrl+Z / Y','Undo / Redo'],['Ctrl+C / X / V','Copy / Cut / Paste'],['Ctrl+A','Select all'],['Ctrl+P','Plot'],['Ctrl+S','Save'],['Ctrl+Shift+S','Save As'],['Ctrl+F4','Close drawing'],['Ctrl+N / O','New / Open'],
   ['Ctrl+PgUp / PgDn','Previous / next layout tab'],['MS / PS','Model / paper space in a layout'],['MV','Make a viewport'],['Double-click viewport','Work inside it'],
-  ['Ctrl+G / B / L','Grid / Snap / Ortho'],['Ctrl+U / F','Polar / Osnap'],['Space, Enter','Enter; repeat last command'],['Right-click','Enter'],['Esc','Cancel'],['Delete','Erase selection'],['Up arrow','Recall last command'],['Wheel / middle-drag','Zoom / pan'],['Double middle-click','Zoom extents'],['Double-click text','Edit text'],['AP (APPLOAD)','Load an AutoLISP .lsp file'],['(expression)','Run AutoLISP in the command line'],['!name','Show a LISP variable'],['VLISP','AutoLISP console']];
+  ['Ctrl+G / B / L','Grid / Snap / Ortho'],['Ctrl+U / F','Polar / Osnap'],['Space, Enter','Enter; repeat last command'],['Right-click','Shortcut menu, or Enter while selecting'],['Space on a grip','Stretch, Move, Rotate, Scale, Mirror'],['W C F P L ALL R A','Options at Select objects'],['Esc','Cancel'],['Delete','Erase selection'],['Up arrow','Recall last command'],['Wheel / middle-drag','Zoom / pan'],['Double middle-click','Zoom extents'],['Double-click text','Edit text'],['AP (APPLOAD)','Load an AutoLISP .lsp file'],['(expression)','Run AutoLISP in the command line'],['!name','Show a LISP variable'],['VLISP','AutoLISP console']];
 function showKeys(){const al=Object.entries(ALIAS).filter(([k,v])=>k!==v&&k.length<=4&&k!=='?').sort((a,b)=>a[0].localeCompare(b[0]));
   showModal({title:'Keyboard shortcuts',text:'Type an alias on the command line and press Space or Enter.',html:`<div class="keys">${KEYS.map(([k,d])=>`<div><b>${esc(k)}</b><span>${esc(d)}</span></div>`).join('')}</div><h3 style="margin:14px 0 6px;font-size:15px">Command aliases</h3><div class="keys">${al.map(([k,v])=>`<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('')}</div>`})}
 $('#bNew').onclick=()=>newDoc();$('#bKeys').onclick=showKeys;
@@ -3452,7 +3567,7 @@ C.PLINE=function*(){let v=yield Q('pt','Specify start point');if(!isPt(v))return
 C.COPY=function*(m=''){const ids=yield*getSel();if(!ids)return;let b=yield Q('pt','Specify base point',{kw:['Displacement']});if(b==null)return;
   if(b.kw){const d=yield Q('pt','Specify displacement as x,y',{base:P(0,0)});if(isPt(d)){save();addCopies(ids,trM(d));sel.clear();changed()}return}
   let made=0,arr=m==='Array';
-  for(;;){if(!arr){const t=yield Q('pt','Specify second point',{base:b,kw:['Array',...(made?['Undo','Exit']:[])],prev:p=>prevX(ids,trM(sub(p,b)))});if(t==null||t.kw==='Exit')break;if(t.kw==='Undo'){undo();made--;continue}if(isPt(t)){save();addCopies(ids,trM(sub(t,b)));changed();made++;continue}}
+  for(;;){if(!arr){const t=yield Q('pt','Specify second point',{base:b,kw:['Array',...(made?['Undo','Exit']:[])],prev:p=>prevX(ids,trM(sub(p,b)))});if(t==null){if(!made){save();addCopies(ids,trM(b));changed()}break}if(t.kw==='Exit')break;if(t.kw==='Undo'){undo();made--;continue}if(isPt(t)){save();addCopies(ids,trM(sub(t,b)));changed();made++;continue}}
     arr=false;let n=yield Q('num','Enter number of items to array <4>');n=Math.round(n??4);if(!(n>1&&n<=2000))continue;let fit=false,t;const M=(p,i)=>trM(mul(sub(p,b),fit?i/(n-1):i)),pv=p=>[...Array(n-1).keys()].flatMap(i=>prevX(ids,M(p,i+1)));
     for(;;){t=yield Q('pt',fit?'Specify the last item position':'Specify second point',{base:b,kw:[fit?'Spacing':'Fit'],prev:pv});if(t&&t.kw){fit=!fit;continue}break}
     if(isPt(t)){save();for(let i=1;i<n;i++)addCopies(ids,M(t,i));changed();made++}}
@@ -3486,7 +3601,7 @@ C.DIMCENTER=function*(){for(;;){const pk=yield Q('pick','Select arc or circle',{
 C.ALIGN=function*(){const ids=yield*getSel();if(!ids)return;const s1=yield Q('pt','Specify first source point');if(!isPt(s1))return;const d1=yield Q('pt','Specify first destination point',{base:s1});if(!isPt(d1))return;const s2=yield Q('pt','Specify second source point, or Enter to move only');let M=trM(sub(d1,s1));
   if(isPt(s2)){const d2=yield Q('pt','Specify second destination point',{base:s2});if(!isPt(d2))return;const q=yield Q('kw','Scale objects to fit? <No>',{kw:['Yes','No']}),k=q&&q.kw==='Yes'&&dist(s1,s2)>EPS?dist(d1,d2)/dist(s1,s2):1,t=ang(d1,d2)-ang(s1,s2),c=k*Math.cos(t),s=k*Math.sin(t);M=[c,s,-s,c,d1.x-c*s1.x+s*s1.y,d1.y-s*s1.x-c*s1.y]}
   save();applyM(ids,M);sel.clear();changed()};
-C.GROUP=function*(){const ids=yield*getSel();if(!ids)return;save();const g=S.nid++;ids.forEach(i=>byId(i).g=g);log(`Grouped ${ids.length} objects`);changed()};
+C.GROUP=function*(){const ids=yield*getSel();if(!ids)return;save();const g=S.nid++;ids.forEach(i=>byId(i).g=g);log(`Grouped ${ids.length} objects`);sel.clear();changed()};
 C.UNGROUP=function*(){const ids=yield*getSel();if(!ids)return;save();ids.forEach(i=>delete byId(i).g);log('Ungrouped');sel.clear();changed()};
 C.DRAWORDER=function*(m){const ids=yield*getSel();if(!ids)return;if(!m){const k=yield Q('kw','Enter draw order <Front>',{kw:['Front','Back']});m=k?k.kw:'Front'}save();const A=S.ents.filter(e=>ids.includes(e.id)),B=S.ents.filter(e=>!ids.includes(e.id));S.ents=m==='Front'?[...B,...A]:[...A,...B];changed()};
 C.COPYBASE=function*(){const ids=yield*getSel();if(!ids)return;const b=yield Q('pt','Specify base point');if(!isPt(b))return;clip={ents:ids.map(byId).map(clone),base:b};log(`${ids.length} object(s) copied with base point`)};
@@ -3872,6 +3987,31 @@ Object.assign(IMM,{
         log(`Renamed ${k} "${a}" to "${b}"`);changed()}}});
     $('#mhtml').onchange=ev=>{if(ev.target.id!=='rnT')return;const k=ev.target.value;$('#rnA').innerHTML=opt(k==='layer'?S.layers.map(l=>l.name):k==='block'?Object.keys(S.blocks):S.layouts.map(l=>l.name))}},
   MENUBAR:()=>{OPT.menubar=!OPT.menubar;saveOpt();renderMenubar();log(`Menu bar ${OPT.menubar?'on':'off'}`)},ABOUT:()=>showModal({title:'About Draftline 2D',html:'<div class="about"><img src="icons/dtce-logo.png" alt="DTCE logo"><div><h4>Draftline 2D</h4><p>Version '+APPVER+' · 2D CAD drafting</p><p>Developed by <b>DTCE</b><br>Engr. Daryl Obra Tomaneng</p><p>Free software under the GNU GPL version 3. DWG reading uses LibreDWG (GPL-3.0).<br>Source: <a href="https://github.com/dtce-design/draftline" target="_blank" rel="noopener">github.com/dtce-design/draftline</a></p></div></div>'}),RIBBONMIN:()=>{document.body.classList.toggle('ribmin')},CLEANSCREEN:()=>document.body.classList.toggle('clean')});
+C.VIEW=function*(){const L=S.nviews||(S.nviews={}),names=()=>Object.keys(L),find=n=>names().find(k=>k.toUpperCase()===String(n||'').trim().toUpperCase());const k=yield Q('kw','Enter an option <Restore>',{kw:['Save','Restore','Delete','List']}),o=k?k.kw:'Restore';
+  if(o==='List'){log(names().length?'Saved views: '+names().join(', '):'No saved views.');return}if(o!=='Save'&&!names().length){log('No saved views.');return}
+  const n=((yield Q('str',o==='Save'?'Enter view name to save':`Enter view name (${names().join(', ')})`))||'').trim();if(!n)return;
+  if(o==='Save'){save();L[find(n)||n]={cx:V.cx,cy:V.cy,s:V.s/H};changed();log(`View "${n}" saved.`);return}const f=find(n);if(!f){log(`View "${n}" not found.`);return}
+  if(o==='Delete'){save();delete L[f];changed();log(`View "${f}" deleted.`);return}pushView();V.cx=L[f].cx;V.cy=L[f].cy;V.s=L[f].s*H;req()};
+C.SETVAR=function*(n){if(!n){n=((yield Q('str','Enter variable name'))||'').trim().toUpperCase();if(!n)return}
+  if(!(n in LSV)&&!LSVF[n]){log(`Unknown variable name "${n}".`);return}const c=lgetvar(n);if(LSVF[n]&&!LSVF[n][1]){log(`${n} = ${c} (read only)`);return}
+  const v=yield Q('str',`Enter new value for ${n} <${c}>`);if(v==null||v==='')return;if(typeof c!=='string'&&!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(v.trim())){log('Requires a number.');return}
+  try{lsetvar(n,typeof c==='bigint'?BigInt(Math.trunc(+v)):typeof c==='number'?+v:v);saveOpt();req()}catch(e){log(lerrMsg(e))}};
+C.MEASUREGEOM=function*(){for(;;){const q=yield Q('kw','Enter an option <Distance>',{kw:['Distance','Radius','Angle','ARea','eXit']});const k=q?q.kw:'Distance';if(k==='eXit')return;
+  if(k==='Distance'){yield*C.DIST();return}if(k==='ARea'){yield*C.AREA();return}
+  if(k==='Radius'){const p=yield Q('pick','Select arc or circle',{filter:e=>e.t==='arc'||e.t==='circle'});if(!p)return;const r=byId(p.id).r;log(`Radius = ${fmt(r,4)}   Diameter = ${fmt(2*r,4)}`)}
+  else{const a=yield Q('pick','Select first line',{filter:isLin});if(!a)return;const b=yield Q('pick','Select second line',{filter:isLin,hl:a.id});if(!b)return;const A=segNear(byId(a.id),a.p),B=segNear(byId(b.id),b.p),X=lineLine(A[0],A[1],B[0],B[1]);if(!X){log('Angle = 0');continue}const side=(q,p)=>unit(sub(dot(sub(p,X),sub(q[0],X))>0?q[0]:q[1],X));log(`Angle = ${fmt(deg(Math.acos(clamp(dot(side(A,a.p),side(B,b.p)),-1,1))),2)}°`)}}};
+C.SOLID=function*(){const p=[];for(const n of['first','second','third','fourth']){const v=yield Q('pt',`Specify ${n} point`,p.length?{base:p[p.length-1]}:{});if(!isPt(v)){if(p.length===3)break;return}p.push(v)}const q=p.length===4?[p[0],p[1],p[3],p[2]]:p;save();addE({t:'hatch',pat:'SOLID',sc:1,ang:0,loops:[q]});changed()};
+C.LAYCUR=function*(){const ids=yield*getSel();if(!ids)return;save();ids.forEach(i=>{byId(i).layer=S.cur});log(`${ids.length} object(s) changed to layer ${S.cur}`);sel.clear();changed()};
+C.LAYMCH=function*(){const ids=yield*getSel();if(!ids)return;sel.clear();const p=yield Q('pick','Select object on destination layer',{filter:visible});if(!p)return;const l=byId(p.id).layer;save();ids.forEach(i=>{byId(i).layer=l});log(`${ids.length} object(s) changed to layer ${l}`);changed()};
+C.LAYULK=function*(){const p=yield Q('pick','Select an object on the layer to be unlocked',{filter:visible});if(!p)return;const l=lay(byId(p.id).layer);save();l.lock=false;log(`Layer "${l.name}" has been unlocked.`);changed()};
+C.COPYTOLAYER=function*(){const ids=yield*getSel();if(!ids)return;sel.clear();const p=yield Q('pick','Select object on destination layer',{filter:visible});if(!p)return;const l=byId(p.id).layer;save();const n0=S.nid;addCopies(ids,[1,0,0,1,0,0]);S.ents.forEach(e=>{if(e.id>=n0)e.layer=l});log(`${ids.length} object(s) copied to layer ${l}`);changed()};
+const orderTo=(f,front,what)=>()=>{const a=S.ents.filter(f),b=S.ents.filter(e=>!f(e));if(!a.length){log('No '+what+' found.');return}save();S.ents=front?[...b,...a]:[...a,...b];log(`${a.length} ${what} moved to the ${front?'front':'back'}`);changed()};
+Object.assign(IMM,{LAYERP:()=>{const k=o=>JSON.stringify([o.layers,o.cur]),now=k(S);for(let i=undoS.length-1;i>=0;i--){const o=JSON.parse(undoS[i]);if(k(o)===now)continue;save();const L=o.layers;S.layers.forEach(l=>{if(!L.some(x=>x.name===l.name))L.push(l)});S.layers=L;S.cur=o.cur;log('Restored previous layer status.');changed();return}log('No previous layer status.')},
+  HATCHTOBACK:orderTo(e=>e.t==='hatch',false,'hatch object(s)'),TEXTTOFRONT:orderTo(e=>['text','dim','leader'].includes(e.t),true,'text and dimension object(s)'),
+  COUNT:()=>{const m={};S.ents.forEach(e=>{if(e.t==='insert')m[e.name]=(m[e.name]||0)+1});const k=Object.keys(m).sort();log(k.length?k.map(n=>`${n}: ${m[n]}`).join('\n'):'No blocks in the drawing.')},
+  UCSICON:()=>{OPT.ucs=!OPT.ucs;saveOpt();req();log('UCS icon '+(OPT.ucs?'on':'off'))},MREDO:()=>redo(),QUICKPROPERTIES:()=>{OPT.qprops=OPT.qprops===false;saveOpt();log('Quick properties '+(OPT.qprops?'on':'off'))}});
+Object.assign(ALIAS,{FI:'QSELECT',FILTER:'QSELECT',V:'VIEW','-VIEW':'VIEW',DDVIEW:'VIEW',DELETE:'ERASE',LTS:'LTSCALE',R:'REGEN',REDRAW:'REGEN',REDRAWALL:'REGEN',QP:'QUICKPROPERTIES',SET:'SETVAR',MEA:'MEASUREGEOM',SO:'SOLID',HB:'HATCHTOBACK',BCOUNT:'COUNT',CM:'DIMCENTER',CENTERMARK:'DIMCENTER',PAINTER:'MATCHPROP',BMAKE:'BLOCK',DTEXT:'TEXT',MTEXTEDIT:'TEXTEDIT',TEDIT:'TEXTEDIT',DOUGHNUT:'DONUT',BPOLY:'BOUNDARY',PROPS:'PROPERTIES','-INSERT':'INSERT','-LAYER':'LAYER','-LA':'LAYER','-PURGE':'PURGE','-PU':'PURGE','-ARRAY':'ARRAY','-I':'INSERT','-B':'-BLOCK',
+  DIMLIN:'DIMLINEAR',DIMALI:'DIMALIGNED',DIMANG:'DIMANGULAR',DIMRAD:'DIMRADIUS',DIMDIA:'DIMDIAMETER',DIMCONT:'DIMCONTINUE',DIMBASE:'DIMBASELINE',DIMSTY:'DIMSTYLE',DIMHORIZONTAL:'DIMLINEAR',DIMVERTICAL:'DIMLINEAR',VIEWPORTS:'MVIEW',DDOSNAP:'OSNAPSET',DDUNITS:'UNITS',DDLMODES:'LAYER'});
 Object.assign(ALIAS,{PE:'PEDIT',REV:'REVERSE',REN:'RENAME',HIDE:'HIDEOBJECTS',ISOLATE:'ISOLATEOBJECTS',UNISOLATE:'UNISOLATEOBJECTS',UNHIDE:'UNISOLATEOBJECTS',U:'UNDO'});
 Object.assign(IC,{PEDIT:'<path d="M3 19 8 8l6 7 7-11"/><path d="M13 21h3l5-5-2-2-5 5z"/>',REVERSE:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',OOPS:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/><path d="M14 15l4 4"/>',RENAME:'<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 10v4M15 4v16M13 4h4M13 20h4"/>',
   HIDEOBJECTS:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M4 20 20 4"/>',ISOLATEOBJECTS:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',UNISOLATEOBJECTS:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -4076,6 +4216,7 @@ function linput(q,a){
   if(a==null||a==='')return null;
   const isS=typeof a==='string',s=isS?a.trim():'';
   if(isS&&q.kw){const k=lkw(q,s);if(k)return{kw:k}}
+  if(q.raw&&(lnum(a)||isS&&q.raw.test(s)))return{raw:isS?s:String(Number(a))};
   switch(q.k){
     case'pt':{if(isPtL(a))return toP(a);if(isS){const p=parsePt(/^[@#]/.test(s)||!/[,<]/.test(s)?s:'#'+s,q.base);if(p)return p}if(lnum(a)&&q.base)return polar(q.base,Number(a),0);throw new LErr(`point expected, got ${lstr(a,1)}`)}
     case'num':{if(lnum(a))return Number(a);if(isS&&isFinite(parseFloat(s))&&/^-?[\d.]/.test(s))return parseFloat(s);if(isPtL(a)&&q.base)return numFromPt(q,toP(a));throw new LErr(`number expected, got ${lstr(a,1)}`)}
@@ -4104,7 +4245,7 @@ const LCSP={
   INSERT:(a,i)=>{const nm=String(a[i++]??'');if(!S.blocks[nm])throw new LErr(`block "${nm}" not found`);const p=toP(a[i++]),sx=lnum(a[i])?Number(a[i++]):1;let sy=sx;if(lnum(a[i])||a[i]==='')sy=a[i++]===''?sx:Number(a[i-1]);const r=lnum(a[i])?rad(Number(a[i++])):0;save();addE({t:'insert',name:nm,p,sx,sy,rot:r});changed();return i},
   REGEN:(a,i)=>{immediate('REGEN');return i},REDRAW:(a,i)=>{req();return i},COLOR:(a,i)=>{LSV.CECOLOR=String(a[i]??'BYLAYER');return i+1},LINETYPE:(a,i)=>{while(i<a.length&&a[i]!=='')i++;return i+1},
   ZOOM:(a,i)=>{const s=typeof a[i]==='string'?lres(a[i]):'';if(/^(E|EXTENTS|A|ALL)$/.test(s)){zoomExt();return i+1}if(/^(P|PREVIOUS)$/.test(s)){zoomPrev();return i+1}
-    if(/^(W|WINDOW)$/.test(s)){i++}if(isPtL(a[i])&&isPtL(a[i+1])){zoomBox(normR(toP(a[i]),toP(a[i+1])));return i+2}if(/^(C|CENTER)$/.test(s)&&isPtL(a[i+1])){V.cx=Number(a[i+1][0]);V.cy=Number(a[i+1][1]);if(lnum(a[i+2])){V.s=H/Number(a[i+2]);i++}req();return i+2}return s?i+1:i}};
+    if(/^(W|WINDOW)$/.test(s)){i++}if(isPtL(a[i])&&isPtL(a[i+1])){zoomBox(normR(toP(a[i]),toP(a[i+1])));return i+2}if(/^(S|SCALE)$/.test(s)&&a[i+1]!=null){zoomN(a[i+1]);return i+2}if(lnum(a[i])||/^[\d.]/.test(s)){zoomN(a[i]);return i+1}if(/^(C|CENTER)$/.test(s)&&isPtL(a[i+1])){V.cx=Number(a[i+1][0]);V.cy=Number(a[i+1][1]);if(lnum(a[i+2])){V.s=H/Number(a[i+2]);i++}req();return i+2}return s?i+1:i}};
 ['-LAYER','LA','-LA'].forEach(k=>LCSP[k]=LCSP.LAYER);LCSP['-INSERT']=LCSP.INSERT;LCSP['-OSNAP']=LCSP.OSNAP;LCSP['-COLOR']=LCSP.COLOR;LCSP['-LINETYPE']=LCSP.LINETYPE;
 Object.assign(LCSP,{
   TEXTTOFRONT:(a,i)=>{if(typeof a[i]==='string'&&a[i]!=='')i++;const L=S.ents,isT=e=>e.t==='text'||e.t==='dim'||e.t==='leader'||e.t==='attdef';const r=L.filter(e=>!isT(e)),t=L.filter(isT);if(t.length){save();L.splice(0,L.length,...r,...t);changed()}return i},
@@ -4746,6 +4887,7 @@ lfilter=lfilter2;
   add('HPNAME',()=>S.hpat||'ANSI31',v=>{S.hpat=String(v).toUpperCase()});add('HPSCALE',()=>S.hsc||1,v=>{S.hsc=lN(v)});add('HPANG',()=>S.hang||0,v=>{S.hang=lN(v)});add('CELWEIGHT',()=>-1n);add('CANNOSCALEVALUE',()=>1);add('CANNOSCALE',()=>'1:1');add('DBMOD',()=>1n);add('UNDOCTL',()=>5n);add('REGENMODE',()=>1n);
   for(const k of['HPTRANSPARENCY','CETRANSPARENCY'])if(!(k in LSV)&&!LSVF[k])LSV[k]=k[0]==='H'?'use current':'ByLayer';
   for(const k of['TEXTEDITMODE','HPASSOC','HPDRAWORDER','HPISLANDDETECTION','HPISLANDDETECTIONMODE','SELECTIONPREVIEW','TRANSPARENCYDISPLAY','PEDITACCEPT','QAFLAGS','DIMASSOC','MIRRTEXT','HPGAPTOL','DELOBJ','PICKADD','PICKAUTO','DRAGMODE','OSNAPZ','SNAPANG','ATTMODE','GRIPS','SDI','LISPINIT','TRAYICONS','DYNPROMPT','FIELDEVAL','XREFNOTIFY','PROXYNOTICE','DIMTFILL','FILLMODE','QTEXTMODE','UCSFOLLOW','UCSICON','VISRETAIN','LAYLOCKFADECTL','HPLAYER','HPCOLOR','HPBACKGROUNDCOLOR','CMLEADERSTYLE','PLINETYPE','EDGEMODE','TRIMEXTENDMODE','ZOOMFACTOR','MBUTTONPAN','DIMBLK','HIDEPRECISION','PICKSTYLE'])if(!(k in LSV)&&!LSVF[k])LSV[k]=0n;}
+{const num=(k,d,f=v=>v>=0)=>[()=>Number(S[k]??d),v=>{v=lN(v);if(f(v))S[k]=v}];for(const k of['FILLETRAD','CHAMFERA','CHAMFERB','OFFSETDIST','TRIMMODE'])delete LSV[k];Object.assign(LSVF,{FILLETRAD:num('fr',0),CHAMFERA:num('cd1',0),CHAMFERB:num('cd2',0),OFFSETDIST:num('off',1,v=>v>0),TRIMMODE:[()=>S.ntr?0n:1n,v=>{S.ntr=!Number(v)}]})}
 {const sv0=lsetvar;lsetvar=(n,v)=>{const u=lS(n).toUpperCase();if(!(u in LSV)&&!LSVF[u]){LSV[u]=v;}const old=lgetvar(u);const r=sv0(n,v);if(lrxHas('sysvar')&&!LRXBUSY)lrxFire('sysvar','sysVarChanged',[u,LT]);return r}}
 Object.entries(LB).forEach(([k,f])=>{f.ln=k;LV.set(lsym(k),f)});LV.set(lsym('PI'),Math.PI);LV.set(lsym('PAUSE'),'\\');
 const lfind=n=>{const b=n.replace(/^.*[\\/]/,'').replace(/\.lsp$/i,'').toLowerCase();return Object.keys(LFILES).find(k=>k.toLowerCase().replace(/\.lsp$/i,'')===b)};
