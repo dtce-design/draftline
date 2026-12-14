@@ -177,7 +177,18 @@ static class Program
             var fonts = new StringBuilder();
             using (var all = new System.Drawing.Text.InstalledFontCollection())
                 foreach (var x in all.Families) if (x.Name.Length > 0) fonts.Append(fonts.Length > 0 ? "," : "").Append(Json(x.Name));
-            await core.AddScriptToExecuteOnDocumentCreatedAsync("if(location.hostname==='" + Host + "'){window.DL_HOST=1;window.DL_FONTS=[" + fonts + "]}");
+            // The full names, for the few fonts that the page cannot find by the short name.
+            var full = new StringBuilder();
+            foreach (var root in new[] { Microsoft.Win32.Registry.LocalMachine, Microsoft.Win32.Registry.CurrentUser })
+                try
+                {
+                    using (var k = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"))
+                        if (k != null) foreach (var v in k.GetValueNames())
+                            foreach (var one in Regex.Replace(v, @"\s*\([^()]*\)$", "").Split(new[] { " & " }, StringSplitOptions.RemoveEmptyEntries))
+                                full.Append(full.Length > 0 ? "," : "").Append(Json(one.Trim()));
+                }
+                catch { }
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("if(location.hostname==='" + Host + "'){window.DL_HOST=1;window.DL_FONTS=[" + fonts + "];window.DL_FULL=[" + full + "]}");
             // The version in the address makes sure an updated app never shows an old kept copy.
             core.Navigate("https://" + Host + "/index.html?v=" + Application.ProductVersion);
         }

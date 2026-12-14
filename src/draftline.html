@@ -225,6 +225,8 @@ body.hasleft.noside:not(.clean) main{grid-template-columns:var(--wL) minmax(0,1f
 .sbtns{display:flex;gap:6px;flex-wrap:wrap}
 .ost{display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px}
 .slist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;padding:4px;max-height:220px;overflow:auto;margin-bottom:8px}
+/* The preview and the list of styles stay in place; only the settings scroll. */
+.mbox:has(.ost) #mhtml{display:flex;flex-direction:column;overflow:hidden}#mhtml>#stprev{flex:none}#mhtml>.ost{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr)}.ost>div:first-child{overflow:auto}.ost>.pform{overflow:auto;align-content:start;padding-right:8px}.ost .stsub{position:sticky;top:0;z-index:1;background:var(--pan)}
 .slist button{text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:4px;cursor:pointer}
 .slist button.on{background:#203b5c}
 #stprev{width:100%;height:110px;border:1px solid var(--line);border-radius:6px;margin-bottom:10px;display:block}
@@ -253,7 +255,7 @@ body.hasleft.noside:not(.clean) main{grid-template-columns:var(--wL) minmax(0,1f
 .mbox h3{margin:0;font-size:18px}
 .mbox p{margin:0;color:var(--mute)}
 /* windows with tabs keep one size whichever tab is open; only the inside scrolls */
-.mbox:has(.otabs),.mbox:has(.ost){width:min(860px,100%);height:min(680px,92vh);overflow:hidden}.mbox:has(.otabs) #mhtml,.mbox:has(.ost) #mhtml{flex:1 1 auto;min-height:0;overflow:auto}
+.mbox:has(.otabs),.mbox:has(.ost){width:min(860px,100%);height:min(680px,92vh);overflow:hidden}.mbox:has(.otabs) #mhtml{flex:1 1 auto;min-height:0;overflow:auto}.mbox:has(.ost) #mhtml{flex:1 1 auto;min-height:0}
 
 #mx{width:100%;height:240px;background:#0f1216;color:#cfd8e2;border:1px solid var(--line);border-radius:4px;font:14px 'IBM Plex Mono',monospace;padding:8px;resize:vertical}
 #mimg{width:100%;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff}
@@ -678,7 +680,7 @@ const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.4.5';
+const APPVER='1.4.6';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -2937,7 +2939,10 @@ const FHAS={};let FALL=null;
 function hasFont(n){if(FALL&&FALL.has(n))return true;if(n in FHAS)return FHAS[n];const w=f=>{mctx.font='80px '+f;return mctx.measureText('mwil ABC 0123 &@').width},q=`'${n.replace(/['"\;]/g,'')}',`;return FHAS[n]=['monospace','serif'].some(b=>w(q+b)!==w(b))}
 function fontNames(){return[...new Set([...(FALL||[]),...[...Object.values(TTFN).map(x=>x[0]),...Object.values(SHXT)].filter(hasFont)])].sort((a,b)=>a.localeCompare(b))}
 /* Some fonts (Cooper Black, Eras Light ITC) are known to the browser only as a style of another family: they are reached by their full name. */
-const FLOC={};function locFont(n){if(!window.FontFace||!document.fonts||/["\\]/.test(n))return Promise.resolve(false);return FLOC[n]||(FLOC[n]=(()=>{const f=new FontFace(n,`local("${n}")`);return f.load().then(()=>{document.fonts.add(f);FHAS[n]=true;fontReady();return true},()=>false)})())}
+/* Windows cuts long font names at 31 letters, and some fonts are known by a longer full name: those names are tried too. */
+function fullNames(n){const o=[n],w=n.split(' '),l=w.pop().toLowerCase(),q=n.toLowerCase()+' ';if(n.length>=30)for(const x of['SemiCondensed','Semibold','Semilight','Condensed','Extrabold','Regular','Medium','Light','Black','Bold','Italic'])if(x.toLowerCase().startsWith(l))o.push([...w,x].join(' '));
+  for(const x of window.DL_FULL||[])if(x.toLowerCase().startsWith(q))o.push(x);return[...new Set(o)].filter(x=>!/["\\]/.test(x))}
+const FLOC={};function locFont(n){if(!window.FontFace||!document.fonts||/["\\]/.test(n))return Promise.resolve(false);return FLOC[n]||(FLOC[n]=(()=>{const f=new FontFace(n,fullNames(n).map(x=>`local("${x}")`).join(','));return f.load().then(()=>{document.fonts.add(f);FHAS[n]=true;fontReady();return true},()=>false)})())}
 const FMORE='Arial Rounded MT Bold;Berlin Sans FB Demi;Bernard MT Condensed;Britannic Bold;Cooper Black;Copperplate Gothic Bold;Copperplate Gothic Light;Eras Bold ITC;Eras Demi ITC;Eras Light ITC;Eras Medium ITC;Footlight MT Light;Franklin Gothic Demi;Franklin Gothic Demi Cond;Franklin Gothic Heavy;Franklin Gothic Medium Cond;Gill Sans MT Condensed;Gill Sans MT Ext Condensed Bold;Gill Sans Ultra Bold;Gill Sans Ultra Bold Condensed;Gloucester MT Extra Condensed;OCR A Extended;Rage Italic;Rockwell Condensed;Rockwell Extra Bold;Script MT Bold;Tw Cen MT Condensed Extra Bold'.split(';');
 /* The Windows app hands over the list Windows itself shows (DL_FONTS). A browser is asked for its own list, after the user allows it. */
 async function allFonts(){let N,more;
@@ -2946,9 +2951,10 @@ async function allFonts(){let N,more;
     N=new Set(L.map(f=>f.family));more=FMORE.slice();L.forEach(f=>{const s=f.style.replace(/\b(Regular|Bold|Italic|Oblique)\b/g,'').replace(/\s+/g,' ').trim();if(s)more.push(f.family+' '+s)})}
   await Promise.all([...new Set(more)].filter(n=>!N.has(n)).map(async n=>{if(hasFont(n)||await locFont(n))N.add(n)}));FALL=N}
 let fontAsked=false;async function allFontsQuiet(){if(FALL||fontAsked)return false;fontAsked=true;try{await allFonts();return true}catch(e){return false}}
-function fontSel(s){const sh=s.file&&!s.ff&&(s.font==='shx'||s.font==='mono'),cur=s.ff?'ff:'+s.ff:sh?'keep':s.font||'sans',L=fontNames(),op=(v,l)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`;
-  return`<select data-y="font">${sh?op('keep',s.file.replace(/^.*[\\/]/,'')):''}${s.ff&&!L.includes(s.ff)?op('ff:'+s.ff,s.ff+(hasFont(s.ff)?'':' (not on this computer)')):''}<optgroup label="Built in">${Object.entries(FONTN).map(([k,l])=>op(k,l)).join('')}</optgroup><optgroup label="On this computer">${L.map(n=>op('ff:'+n,n)).join('')}</optgroup></select>`}
-function setFont(y,v){if(v==='keep')return;delete y.ff;delete y.file;if(v.startsWith('ff:')){y.ff=v.slice(3);y.font='sans'}else y.font=v}
+const SHXL=Object.keys(SHXT).filter(k=>!/gdt/.test(k)).map(k=>k+'.shx').sort();
+function fontSel(s){const sf=(s.file||'').replace(/^.*[\\/]/,'').toLowerCase().replace(/^([^.]+)$/,'$1.shx'),sh0=s.file&&!s.ff&&(s.font==='shx'||s.font==='mono'),sh=sh0&&!SHXL.includes(sf),cur=s.ff?'ff:'+s.ff:sh?'keep':sh0?'shx:'+sf:s.font||'sans',L=fontNames(),op=(v,l)=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`;
+  return`<select data-y="font">${sh?op('keep',s.file.replace(/^.*[\\/]/,'')):''}${s.ff&&!L.includes(s.ff)?op('ff:'+s.ff,s.ff+(hasFont(s.ff)?'':' (not on this computer)')):''}<optgroup label="Built in">${Object.entries(FONTN).map(([k,l])=>op(k,l)).join('')}</optgroup><optgroup label="CAD fonts (SHX)">${SHXL.map(n=>op('shx:'+n,n)).join('')}</optgroup><optgroup label="On this computer">${L.map(n=>op('ff:'+n,n)).join('')}</optgroup></select>`}
+function setFont(y,v){if(v==='keep')return;if(v.startsWith('shx:')){setFontFile(y,v.slice(4));y.fs='n';return}delete y.ff;delete y.file;if(v.startsWith('ff:')){y.ff=v.slice(3);y.font='sans'}else y.font=v}
 function setFontFile(y,f){const d=dxfFont(f,'',1,0,0,0);delete y.ff;delete y.file;y.font=d.font;if(d.ff)y.ff=d.ff;y.file=d.file;if(d.fs!=='n')y.fs=d.fs}
 function dxfFont(file,fam,wf,obl,fl,h){const nm=fontBase(file),shx=/\.shx$/i.test(file||'')||!/\.[a-z]+$/i.test(file||'')&&!(nm in TTFN),k=TTFN[nm];let font='sans',ff='',fs=/bd$|bold/.test(nm)?'b':'n';
   if(fam)ff=fam;else if(nm&&!shx){if(k){ff=k[0];fs=k[1]||'n'}else ff=nm.replace(/\b\w/g,c=>c.toUpperCase())}
@@ -3520,17 +3526,18 @@ function stBody(){const K=SK[stTab],C=S[K.c];if(!C[stSel])stSel=S[K.cur];const s
   return`<canvas id="stprev" width="1300" height="220"></canvas><div class="ost"><div><div class="slist">${stList()}</div><div class="sbtns"><button class="fb" data-act="new">New</button><button class="fb" data-act="cur">Set current</button><button class="fb" data-act="del">Delete</button>${stTab==='dims'?'<button class="fb" data-act="apply" title="Give every dimension this style">Apply to all</button>':''}</div></div><div class="pform wide">${oRow('Name',`<input type="text" data-ren value="${esc(stSel)}" ${stSel==='Standard'?'disabled':''}>`)}${F[stTab]()}</div></div>`}
 function stPreview(){const c=$('#stprev');if(!c)return;const e=stTab==='text'?{t:'text',p:P(0,0),h:10,s:'AaBbCc 123 Ø56',rot:0,st:stSel}:stTab==='leader'?{t:'leader',pts:[P(0,0),P(12,10)],s:'Leader note',ls:stSel}:{t:'dim',mode:'h',a:P(0,0),b:P(60,0),p:P(0,12),ds:stSel},sv={ctx,W,H,V,dpr};
   try{const b=extents([e]);ctx=c.getContext('2d');W=c.width;H=c.height;dpr=1;V={cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,s:Math.min(W/((b.x1-b.x0)*1.15+1e-6),H/((b.y1-b.y0)*1.3+1e-6))};ctx.setLineDash([]);ctx.fillStyle='#1b2027';ctx.fillRect(0,0,W,H);drawEnt(e,'#e9eef4',2,[],true)}finally{ctx=sv.ctx;W=sv.W;H=sv.H;V=sv.V;dpr=sv.dpr}}
-function stylesDialog(tab,keep){if(cmd)cancel(true);stTab=tab||stTab;stSel=keep&&S[SK[stTab].c][keep]?keep:S[SK[stTab].cur];showModal({title:{text:'Text Style',dims:'Dimension Style Manager',leader:'Leader Style Manager'}[stTab],html:stBody()});stPreview();const m=$('#mhtml');allFontsQuiet().then(ok=>{if(ok&&!$('#modal').hidden&&m.querySelector('[data-y=font]')){m.innerHTML=stBody();stPreview()}});
+function stDraw(){const m=$('#mhtml'),q=()=>m.querySelector('.ost>.pform'),o=q()?q().scrollTop:0,was=m.dataset.sk;m.innerHTML=stBody();const now=stTab+(stSub[stTab]||'');if(q()&&(!was||was===now))q().scrollTop=o;m.dataset.sk=now;stPreview()}
+function stylesDialog(tab,keep){if(cmd)cancel(true);stTab=tab||stTab;stSel=keep&&S[SK[stTab].c][keep]?keep:S[SK[stTab].cur];showModal({title:{text:'Text Style',dims:'Dimension Style Manager',leader:'Leader Style Manager'}[stTab],html:stBody()});stPreview();const m=$('#mhtml');allFontsQuiet().then(ok=>{if(ok&&!$('#modal').hidden&&m.querySelector('[data-y=font]')){stDraw()}});
   const swapRef=(o,n)=>{const K=SK[stTab],ty={text:'text',leader:'leader',dims:'dim'}[stTab];allLists().flat().forEach(e=>{if(e.t===ty&&e[K.ref]===o)e[K.ref]=n});if(stTab==='text')[S.lstyles,S.dstyles].forEach(c=>Object.values(c).forEach(x=>{if(x.ts===o)x.ts=n}));if(S[K.cur]===o)S[K.cur]=n};
   m.onclick=ev=>{const b=ev.target.closest('[data-ot],[data-pick],[data-act],[data-st],[data-ycol]');if(!b)return;const a=b.dataset.act;let K=SK[stTab],C=S[K.c];
-    if(b.dataset.ycol){const k=b.dataset.ycol,nm=stSel,tb=stTab;colourItems.lab='ByBlock';try{pickColour(b,C[nm][k]||'',null,true,v=>{save();if(v)C[nm][k]=v;else delete C[nm][k];changed();if($('#modal').hidden)stylesDialog(tb,nm);else{m.innerHTML=stBody();stPreview()}})}finally{colourItems.lab=null}return}
-    if(a==='fonts'){allFonts().then(()=>{if(m.querySelector('[data-y=font]')){m.innerHTML=stBody();stPreview()}},e=>log('The fonts on this computer could not be listed: '+e.message));return}
+    if(b.dataset.ycol){const k=b.dataset.ycol,nm=stSel,tb=stTab;colourItems.lab='ByBlock';try{pickColour(b,C[nm][k]||'',null,true,v=>{save();if(v)C[nm][k]=v;else delete C[nm][k];changed();if($('#modal').hidden)stylesDialog(tb,nm);else{stDraw()}})}finally{colourItems.lab=null}return}
+    if(a==='fonts'){allFonts().then(()=>{if(m.querySelector('[data-y=font]')){stDraw()}},e=>log('The fonts on this computer could not be listed: '+e.message));return}
     if(b.dataset.st){stSub[stTab]=b.dataset.st}else if(b.dataset.ot){stTab=b.dataset.ot;stSel=S[SK[stTab].cur]}else if(b.dataset.pick!=null)stSel=b.dataset.pick;
     else if(a==='new'){let n=1;while(C['Style'+n])n++;save();C['Style'+n]=clone(C[stSel]);stSel='Style'+n}
     else if(a==='cur'){save();S[K.cur]=stSel}
     else if(a==='del'){if(stSel==='Standard'){log('The Standard style cannot be deleted.');return}save();swapRef(stSel,'Standard');delete C[stSel];stSel='Standard'}
     else if(a==='apply'){save();allLists().flat().forEach(e=>{if(e.t==='dim'){e.ds=stSel;delete e.h}})}
-    if(a)changed();m.innerHTML=stBody();stPreview()};
+    if(a)changed();stDraw()};
   m.onchange=ev=>{const t=ev.target,C=S[SK[stTab].c];
     if(t.dataset.ren!=null){const n=t.value.trim();if(!n||n===stSel||C[n]){t.value=stSel;return}save();C[n]=C[stSel];swapRef(stSel,n);delete C[stSel];stSel=n}
     else if(t.dataset.y){const v=readIn(t);if(v==null)return;save();if(t.dataset.y==='font')setFont(C[stSel],v);else C[stSel][t.dataset.y]=v;if(stTab==='dims')S.ents.forEach(e=>{if(e.t==='dim'&&e.ds===stSel)delete e.blk});if(['font','arrow','arrow2','ctype','anno'].includes(t.dataset.y)){const sc=m.scrollTop;m.innerHTML=stBody();m.scrollTop=sc}}else return;
