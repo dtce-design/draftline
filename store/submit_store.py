@@ -15,7 +15,7 @@ IDENTITY = 'DTCE.Draftline2D'
 PUBLISHER = 'CN=DBEDF414-F57B-457B-A9EC-C38F24535F31'
 BASE = 'https://manage.devcenter.microsoft.com/v1.0/my/applications/' + APP_ID
 HERE = Path(__file__).parent
-EDITABLE = ('PendingCommit', 'None')
+EDITABLE = ('PendingCommit', 'None', 'CommitFailed')
 ACCEPTED = ('PreProcessing', 'Certification', 'PendingPublication', 'Publishing', 'Published', 'Release')
 
 
@@ -91,6 +91,10 @@ def prepare(submission, filename, version):
             raise ValueError('The Store already has version %s; %s is not newer' % (p['version'], version))
         p['fileStatus'] = 'PendingDelete'
     submission['applicationPackages'] = old + [{'fileName': filename, 'fileStatus': 'PendingUpload'}]
+    # The package is for Windows computers only. The first version, a web app, was also offered to other devices.
+    families = submission.get('allowTargetFutureDeviceFamilies')
+    if families:
+        submission['allowTargetFutureDeviceFamilies'] = {name: name == 'Desktop' for name in families}
     submission['notesForCertification'] = (HERE / 'certification-notes.txt').read_text(encoding='utf-8').strip()
     for listing in submission.get('listings', {}).values():
         listing['baseListing']['releaseNotes'] = notes
@@ -133,12 +137,14 @@ def submit(headers, package):
             raise ValueError('Another submission is there with status %s. It was not changed.' % state)
         if os.environ.get('STORE_REPLACE_DRAFT', '').strip().lower() != 'true':
             raise ValueError('There is a draft that was never submitted (%s). It was not changed.' % pending['id'])
-        print('Deleting the unsubmitted draft ' + pending['id'], flush=True)
+        print('Deleting the unfinished draft ' + pending['id'], flush=True)
         request(url, 'DELETE', headers)
     submission = request(BASE + '/submissions', 'POST', headers)
     url = BASE + '/submissions/' + submission['id']
     print('Created submission ' + submission['id'], flush=True)
+    print('Device families before: %s' % submission.get('allowTargetFutureDeviceFamilies'))
     updated = request(url, 'PUT', headers, body=prepare(submission, package.name, version))
+    print('Device families now: %s' % (updated or {}).get('allowTargetFutureDeviceFamilies'), flush=True)
     upload = (updated or {}).get('fileUploadUrl') or ''
     parsed = urllib.parse.urlsplit(upload)
     if parsed.scheme != 'https' or not (parsed.hostname or '').endswith('.blob.core.windows.net'):

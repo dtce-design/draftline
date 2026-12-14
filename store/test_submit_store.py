@@ -9,6 +9,7 @@ class Store:
     def __init__(self, old='1.0.1.0', pending=None):
         self.calls, self.pending, self.put = [], pending, None
         self.sub = {'id': 'new', 'visibility': 'Public', 'targetPublishMode': 'Immediate',
+                    'allowTargetFutureDeviceFamilies': {'Desktop': True, 'Holographic': True},
                     'applicationPackages': [{'fileName': 'old.msixbundle', 'fileStatus': 'Uploaded', 'version': old}],
                     'listings': {'en-us': {'baseListing': {'description': 'keep', 'images': ['keep'], 'releaseNotes': 'x'}}}}
 
@@ -60,6 +61,7 @@ class Tests(unittest.TestCase):
         listing = s.put['listings']['en-us']['baseListing']
         self.assertEqual((listing['description'], listing['images']), ('keep', ['keep']))
         self.assertIn('DWG', listing['releaseNotes'])
+        self.assertEqual(s.put['allowTargetFutureDeviceFamilies'], {'Desktop': True, 'Holographic': False})
         self.assertEqual((s.put['visibility'], s.put['targetPublishMode']), ('Public', 'Immediate'))
 
     def test_older_version_changes_nothing(self):
