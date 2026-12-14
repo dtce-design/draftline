@@ -29,7 +29,7 @@ jobs:
           $msix = Get-ChildItem dist\*.msix | Select-Object -First 1
           $copy = Join-Path $env:RUNNER_TEMP 'test.msix'; Copy-Item $msix.FullName $copy
           $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=DBEDF414-F57B-457B-A9EC-C38F24535F31' -CertStoreLocation Cert:\CurrentUser\My
-          $cer = Join-Path $env:RUNNER_TEMP 't.cer'; Export-Certificate $c -FilePath $cer | Out-Null
+          $cer = Join-Path $env:RUNNER_TEMP 't.cer'; Export-Certificate -Cert $c -FilePath $cer | Out-Null
           Import-Certificate $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
           $sign = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
           & $sign.FullName sign /fd SHA256 /sha1 $c.Thumbprint $copy
