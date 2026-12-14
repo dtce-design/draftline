@@ -177,7 +177,7 @@ static class Program
             var fonts = new StringBuilder();
             using (var all = new System.Drawing.Text.InstalledFontCollection())
                 foreach (var x in all.Families) if (x.Name.Length > 0) fonts.Append(fonts.Length > 0 ? "," : "").Append(Json(x.Name));
-            await core.AddScriptToExecuteOnDocumentCreatedAsync("if(location.hostname==='" + Host + "')window.DL_FONTS=[" + fonts + "]");
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("if(location.hostname==='" + Host + "'){window.DL_HOST=1;window.DL_FONTS=[" + fonts + "]}");
             // The version in the address makes sure an updated app never shows an old kept copy.
             core.Navigate("https://" + Host + "/index.html?v=" + Application.ProductVersion);
         }
@@ -228,7 +228,7 @@ static class Program
                         bool ro = (File.GetAttributes(p) & FileAttributes.ReadOnly) != 0;
                         var h = web.CoreWebView2.Environment.CreateWebFileSystemFileHandle(p, ro ? CoreWebView2FileSystemHandlePermission.ReadOnly : CoreWebView2FileSystemHandlePermission.ReadWrite);
                         sent.Add(p);
-                        web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"openHandle\",\"id\":" + (sent.Count - 1) + "}", new List<object> { h });
+                        web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"openHandle\",\"id\":" + (sent.Count - 1) + ",\"path\":" + Json(p) + "}", new List<object> { h });
                     }
                     catch (Exception)
                     {
@@ -254,11 +254,43 @@ static class Program
         {
             Uri u;
             if (!Uri.TryCreate(e.Source, UriKind.Absolute, out u) || u.Host != Host) return;
+            if (e.WebMessageAsJson == "{\"type\":\"openDialog\"}") { BeginInvoke((Action)OpenDialog); return; }
+            var k = Regex.Match(e.WebMessageAsJson, "^\\{\"type\":\"bak\",\"n\":(\\d{1,6}),\"path\":\"((?:[^\"\\\\]|\\\\.)*)\"\\}$");
+            if (k.Success) { KeepOriginal(k.Groups[1].Value, Regex.Replace(k.Groups[2].Value, "\\\\(u([0-9a-fA-F]{4})|.)", x => x.Groups[2].Success ? ((char)Convert.ToInt32(x.Groups[2].Value, 16)).ToString() : x.Groups[1].Value)); return; }
             var m = Regex.Match(e.WebMessageAsJson, "^\\{\"type\":\"copy\",\"id\":(\\d{1,6})\\}$");
             int i;
             if (!m.Success || !int.TryParse(m.Groups[1].Value, out i) || i >= sent.Count) return;
             try { SendCopy(sent[i]); }
             catch (Exception ex) { var msg = "Could not open " + sent[i] + ": " + ex.Message; BeginInvoke((Action)(() => MessageBox.Show(this, msg, "Draftline 2D", MessageBoxButtons.OK, MessageBoxIcon.Warning))); }
+        }
+
+        // Before a drawing from another program is replaced, its original is copied beside it: Plan.dwg -> Plan.bak.
+        // An older .bak file is never replaced.
+        void KeepOriginal(string n, string p)
+        {
+            string name = null, err = null;
+            try
+            {
+                if (!Path.IsPathRooted(p) || !File.Exists(p) || !Regex.IsMatch(p, "\\.(dwg|dxf)$", RegexOptions.IgnoreCase)) throw new IOException("the place of the file is not known");
+                for (int i = 1; i < 1000 && name == null; i++)
+                {
+                    var to = Path.ChangeExtension(p, i == 1 ? ".bak" : "." + i + ".bak");
+                    if (File.Exists(to)) continue;
+                    File.Copy(p, to, false);
+                    name = Path.GetFileName(to);
+                }
+                if (name == null) throw new IOException("too many .bak files");
+            }
+            catch (Exception ex) { name = null; err = ex.Message; }
+            web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"bak\",\"n\":" + n + (name != null ? ",\"name\":" + Json(name) : ",\"err\":" + Json(err)) + "}");
+        }
+
+        // The usual Windows Open window. The program then knows the folder of every file, so Save can go back to it.
+        void OpenDialog()
+        {
+            using (var d = new OpenFileDialog { Title = "Open", Multiselect = true, RestoreDirectory = true, Filter = "Drawings (*.dwg, *.dxf)|*.dwg;*.dxf;*.json|AutoLISP (*.lsp)|*.lsp" })
+                if (d.ShowDialog(this) == DialogResult.OK) { waiting.AddRange(d.FileNames); SendWaiting(); }
+            web.Focus();
         }
 
         static string Json(string s)

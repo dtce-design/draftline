@@ -2,7 +2,8 @@
 # opening files, the one-window rule, Ctrl+S, DWG and PDF readers, fonts, closing, and autosave.
 # Uses its own data folder, so real drawings are not touched. Run after build-windows.ps1.
 # Run it from a normal (not administrator) PowerShell: WebView2 ignores the test settings otherwise.
-param([string]$Exe = (Join-Path (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)) 'dist\Draftline-Windows\Draftline.exe'))
+param([string]$Exe = (Join-Path (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)) 'dist\Draftline-Windows\Draftline.exe'),
+  [string]$Dwg = '') # a DWG from another program, for a fuller test; a copy is used
 $ErrorActionPreference = 'Stop'
 $bad = 0
 function Check([string]$what, $ok, $more = '') { if ($ok) { "PASS  $what" } else { $script:bad++; "FAIL  $what  $more" } }
@@ -44,23 +45,71 @@ function Cdp($m, $pa) {
   }
 }
 function Ev($e) { (Cdp 'Runtime.evaluate' @{ expression = $e; awaitPromise = $true; returnByValue = $true }).result.result.value }
+function Save-Now { foreach ($t in 'rawKeyDown', 'keyUp') { [void](Cdp 'Input.dispatchKeyEvent' @{ type = $t; key = 's'; code = 'KeyS'; windowsVirtualKeyCode = 83; modifiers = 2 }) } }
 $tabs = "[...document.querySelectorAll('#ftabs .ftn')].map(x=>x.textContent).join('|')"
 $p1 = $null
 try {
   $p1 = Start-Process $Exe -ArgumentList "`"$a`"" -PassThru; Connect
   Check 'no internet in this test' ((Ev "fetch('https://github.com',{mode:'no-cors'}).then(()=>'online',()=>'offline')") -eq 'offline')
   Check 'opens the file it was started with' ((Ev $tabs) -like "*$name*") (Ev $tabs)
+  # Ctrl+O shows the Windows Open window; a file picked there is saved back to its own folder too.
+  $o = Join-Path $pd 'Picked.dxf'; [IO.File]::WriteAllText($o, $dxf); $ho = (Get-FileHash $o).Hash
+  [void](Ev "document.querySelector('#startup').hidden=true")
+  foreach ($t in 'rawKeyDown', 'keyUp') { [void](Cdp 'Input.dispatchKeyEvent' @{ type = $t; key = 'o'; code = 'KeyO'; windowsVirtualKeyCode = 79; modifiers = 2 }) }
+  Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+  $ae = [Windows.Automation.AutomationElement]; $dlg = $null
+  foreach ($i in 1..20) {
+    Start-Sleep -Milliseconds 500
+    $dlg = $ae::RootElement.FindFirst('Descendants', (New-Object Windows.Automation.AndCondition((New-Object Windows.Automation.PropertyCondition($ae::ProcessIdProperty, $p1.Id)), (New-Object Windows.Automation.PropertyCondition($ae::ClassNameProperty, '#32770')))))
+    if ($dlg) { break }
+  }
+  if ($dlg) {
+    Start-Sleep 1
+    $box = $null
+    foreach ($i in 1..20) { # the file name box is the edit field with the lowest place in the window
+      $box = $dlg.FindAll('Descendants', (New-Object Windows.Automation.PropertyCondition($ae::ClassNameProperty, 'Edit'))) | Where-Object { -not $_.Current.IsOffscreen } | Sort-Object { $_.Current.BoundingRectangle.Top } | Select-Object -Last 1
+      if ($box) { break }; Start-Sleep -Milliseconds 500
+    }
+    Add-Type -Namespace DlT -Name U -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, string l); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'
+    [void][DlT.U]::SendMessage([IntPtr]$box.Current.NativeWindowHandle, 12, [IntPtr]::Zero, $o); Start-Sleep 1 # WM_SETTEXT
+    [void][DlT.U]::PostMessage([IntPtr]$dlg.Current.NativeWindowHandle, 0x111, [IntPtr]1, [IntPtr]::Zero); Start-Sleep 3 # the Open button
+  }
+  Check 'the Windows Open window opens a file' ((Ev $tabs) -like '*Picked*') (Ev $tabs)
+  Save-Now; foreach ($i in 1..20) { Start-Sleep -Milliseconds 500; if ((Get-FileHash $o).Hash -ne $ho) { break } }
+  $ob = [IO.Path]::ChangeExtension($o, '.bak')
+  Check 'a picked file is saved to its own folder' ((Get-FileHash $o).Hash -ne $ho -and (Test-Path $ob) -and (Get-FileHash $ob).Hash -eq $ho)
+  Remove-Item $ob -ErrorAction SilentlyContinue
   $p2 = Start-Process $Exe -ArgumentList "`"$b`"" -PassThru; [void]$p2.WaitForExit(8000); Start-Sleep 2
   Check 'a second file opens in the same window' ($p2.HasExited -and (Ev $tabs) -like '*Second*') (Ev $tabs)
   [void](Ev "[...document.querySelectorAll('#ftabs .ft')].find(x=>/Plano/.test(x.textContent)).click()"); Start-Sleep 1
-  foreach ($t in 'rawKeyDown', 'keyUp') { [void](Cdp 'Input.dispatchKeyEvent' @{ type = $t; key = 's'; code = 'KeyS'; windowsVirtualKeyCode = 83; modifiers = 2 }) }
+  Save-Now
   foreach ($i in 1..20) { Start-Sleep -Milliseconds 500; $changed = (Get-FileHash $a).Hash -ne $h0; if ($changed) { break } }
   Check 'Ctrl+S saves to the same file' ($changed -and [IO.File]::ReadAllText($a) -match 'LINE')
+  $bk = [IO.Path]::ChangeExtension($a, '.bak')
+  Check 'the original is kept as .bak' ((Test-Path $bk) -and (Get-FileHash $bk).Hash -eq $h0)
+  Save-Now; Start-Sleep 3
+  Check 'a second save makes no second .bak' (@(Get-ChildItem $pd -Filter *.bak).Count -eq 1)
+  if ($Dwg) {
+    $w = Join-Path $pd 'From other.dwg'; Copy-Item $Dwg $w; (Get-Item $w).IsReadOnly = $false; $hw = (Get-FileHash $w).Hash
+    $p2 = Start-Process $Exe -ArgumentList "`"$w`"" -PassThru; [void]$p2.WaitForExit(8000)
+    foreach ($i in 1..40) { Start-Sleep 1; if ((Ev $tabs) -like '*From other*') { break } }; Start-Sleep 3
+    Save-Now; Start-Sleep 3
+    $q = Ev "document.querySelector('#modal').hidden?'':document.querySelector('#mt').textContent+' '+document.querySelector('#mhtml').textContent"
+    if ($q) { "      asked: $q"; [void](Ev "document.querySelector('#mok').click()") }
+    foreach ($i in 1..40) { Start-Sleep 1; if ((Get-FileHash $w).Hash -ne $hw) { break } }
+    $wb = [IO.Path]::ChangeExtension($w, '.bak')
+    Check 'an opened DWG is saved to the same file' ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($w), 0, 6) -eq 'AC1015' -and (Get-FileHash $w).Hash -ne $hw) (Ev "document.querySelector('#hist').textContent.slice(-400)")
+    Check 'its original is kept as .bak' ((Test-Path $wb) -and (Get-FileHash $wb).Hash -eq $hw)
+    Copy-Item $w (Join-Path $env:TEMP 'draftline-test-saved.dwg') -Force
+    [void](Ev "[...document.querySelectorAll('#ftabs .ft')].find(x=>/Plano/.test(x.textContent)).click()"); Start-Sleep 1
+  }
   $r = Ev "import(new URL('libredwg/dist/libredwg-web.js',document.baseURI).href).then(m=>m.LibreDwg.create()).then(()=>'ok',e=>''+e)"
   Check 'DWG reader' ($r -eq 'ok') $r
   # Save as DWG, then open that file again with the reader: the line must still be there.
   $r = Ev "(async()=>{let got=null;const pk=window.showSaveFilePicker;window.showSaveFilePicker=async()=>({name:'Saved.dwg',createWritable:async()=>({write:async b=>{got=b},close:async()=>{}})});const ci=document.querySelector('#ci');ci.focus();ci.value='SAVEAS';ci.dispatchEvent(new Event('input',{bubbles:true}));ci.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true,cancelable:true}));for(let i=0;i<20&&!got;i++)await new Promise(r=>setTimeout(r,300));window.showSaveFilePicker=pk;if(!got)return 'nothing was saved';const b=new Uint8Array(await got.arrayBuffer()),l=await (await import(new URL('libredwg/dist/libredwg-web.js',document.baseURI).href)).LibreDwg.create();const t=new TextDecoder().decode(l.dwg_write_dxf(b.buffer));return String.fromCharCode(...b.slice(0,6))+' '+(/AcDbLine\b/.test(t)?'line':'no line')})().catch(e=>''+e)"
   Check 'DWG writer' ($r -eq 'AC1015 line') $r
+  $r = Ev "(async()=>{let o=null;const pk=window.showSaveFilePicker;window.showSaveFilePicker=async x=>{o=x;throw new DOMException('','AbortError')};const ci=document.querySelector('#ci');ci.focus();ci.value='SAVEAS';ci.dispatchEvent(new Event('input',{bubbles:true}));ci.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,800));window.showSaveFilePicker=pk;return o?[!!o.startIn,JSON.stringify(o.types).includes('.json')].join():'no'})()"
+  Check 'Save As starts in the folder of the file, and offers no JSON' ($r -eq 'true,false') $r
   $pdf = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]>>endobj\ntrailer<</Root 1 0 R>>'
   $r = Ev "(async()=>{const m=await import(new URL('offline/pdfjs/pdf.min.js',document.baseURI).href);m.GlobalWorkerOptions.workerSrc=new URL('offline/pdfjs/pdf.worker.min.js',document.baseURI).href;const d=await m.getDocument({data:new TextEncoder().encode('$pdf')}).promise;return 'pages '+d.numPages})().catch(e=>''+e)"
   Check 'PDF reader' ($r -eq 'pages 1') $r
@@ -76,6 +125,11 @@ try {
   Check 'closes' ($p1.WaitForExit(15000))
   $p1 = Start-Process $Exe -PassThru; Connect
   Check 'drawings are still there after reopening' ((Ev $tabs) -like '*Second*') (Ev $tabs)
+  [void](Ev "document.querySelector('#startup').hidden=true")
+  [void](Ev "[...document.querySelectorAll('#ftabs .ft')].find(x=>/Picked/.test(x.textContent)).click()"); Start-Sleep 1
+  $before = (Get-Item $o).LastWriteTimeUtc; Save-Now
+  foreach ($i in 1..20) { Start-Sleep -Milliseconds 500; if ((Get-Item $o).LastWriteTimeUtc -ne $before) { break } }
+  Check 'after reopening the app, Ctrl+S still saves to the same file' ((Get-Item $o).LastWriteTimeUtc -ne $before) (Ev "document.querySelector('#hist').textContent.slice(-300)")
   [void]$p1.CloseMainWindow(); [void]$p1.WaitForExit(15000)
 }
 finally {

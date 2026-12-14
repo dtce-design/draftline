@@ -49,7 +49,7 @@ $tail = @'
       const m = ev.data, h = ev.additionalObjects && ev.additionalObjects[0];
       if (m && m.type === 'openHandle' && h && h.getFile) {
         // Files in protected folders (mail attachments, for example) cannot be used directly: ask for a copy.
-        h.getFile().then(f => window.draftlineOpen([f], [h]), () => window.chrome.webview.postMessage({ type: 'copy', id: m.id }));
+        h.getFile().then(f => window.draftlineOpen([f], [h], [m.path]), () => window.chrome.webview.postMessage({ type: 'copy', id: m.id }));
         return;
       }
       if (!m || m.type !== 'open' || typeof m.name !== 'string' || typeof m.b64 !== 'string') return;
