@@ -1,6 +1,6 @@
 # Makes the Microsoft Store package (MSIX) of the Windows app.
 # Run .\windows\build-windows.ps1 first. Needs the Windows SDK (GitHub's Windows runners have it).
-# Output: dist\Draftline2D_<version>_x64.msix, not signed: the Store signs it.
+# Output: dist\Draftline2D_<version>_x64.msix and the .msixbundle for the Store, not signed: the Store signs it.
 param([string]$Version, [switch]$LayoutOnly)
 $ErrorActionPreference = 'Stop'
 $here   = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -69,3 +69,13 @@ $out = Join-Path $dist "Draftline2D_$Version.0_x64.msix"
 & "$sdk\makeappx.exe" pack /d $layout /p $out /o | Select-Object -Last 3
 if ($LASTEXITCODE) { throw 'makeappx failed' }
 "Built $out"
+
+# The first version in the Store was a bundle, so every update must be a bundle too.
+$one = Join-Path $env:TEMP 'draftline-bundle'
+if (Test-Path $one) { Remove-Item -Recurse -Force $one }
+New-Item -ItemType Directory -Force $one | Out-Null
+Copy-Item $out $one
+$bundle = Join-Path $dist "Draftline2D_$Version.0_x64.msixbundle"
+& "$sdk\makeappx.exe" bundle /d $one /p $bundle /bv "$Version.0" /o | Select-Object -Last 3
+if ($LASTEXITCODE) { throw 'makeappx bundle failed' }
+"Built $bundle"

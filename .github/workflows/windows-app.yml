@@ -47,5 +47,6 @@ jobs:
           name: Draftline-Windows
           path: |
             dist/*.msix
+            dist/*.msixbundle
             dist/Draftline-Windows.zip
           if-no-files-found: error

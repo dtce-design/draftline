@@ -42,9 +42,9 @@ class Tests(unittest.TestCase):
         self.dir.cleanup()
 
     def package(self, version='1.4.6.0', name=S.IDENTITY):
-        p = Path(self.dir.name) / 'Draftline.msix'
+        p = Path(self.dir.name) / 'Draftline.msixbundle'
         with zipfile.ZipFile(p, 'w') as z:
-            z.writestr('AppxManifest.xml', '<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"><Identity Name="%s" Publisher="%s" Version="%s"/></Package>' % (name, S.PUBLISHER, version))
+            z.writestr('AppxMetadata/AppxBundleManifest.xml', '<Bundle xmlns="http://schemas.microsoft.com/appx/2013/bundle"><Identity Name="%s" Publisher="%s" Version="%s"/></Bundle>' % (name, S.PUBLISHER, version))
         return p
 
     def run_it(self, store, package=None):

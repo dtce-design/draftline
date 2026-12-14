@@ -1,7 +1,7 @@
 """Sends the Draftline package to the Microsoft Store (same method as DTCE Tool Kit).
 
   python store/submit_store.py status
-  python store/submit_store.py submit <package.msix>
+  python store/submit_store.py submit <package.msixbundle>
 
 The keys are read only from the environment: STORE_TENANT_ID, STORE_CLIENT_ID, STORE_CLIENT_SECRET.
 Description, pictures, price, audience and publishing mode of the last published submission are kept.
@@ -74,7 +74,7 @@ def number(version):
 
 def package_version(package):
     with zipfile.ZipFile(package) as z:
-        identity = ET.fromstring(z.read('AppxManifest.xml')).find('{*}Identity')
+        identity = ET.fromstring(z.read('AppxMetadata/AppxBundleManifest.xml')).find('{*}Identity')
     if identity.get('Name') != IDENTITY or identity.get('Publisher') != PUBLISHER:
         raise ValueError('This is not the Draftline package')
     return identity.get('Version')
@@ -180,7 +180,7 @@ def main(args):
     elif args == ['status']:
         status(sign_in())
     else:
-        raise ValueError('Use: status, or submit <package.msix>')
+        raise ValueError('Use: status, or submit <package.msixbundle>')
 
 
 if __name__ == '__main__':

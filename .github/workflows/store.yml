@@ -42,6 +42,6 @@ jobs:
         run: |
           id=$(gh run list -w "Windows app" -b main -s success -L 1 --json databaseId -q '.[0].databaseId')
           gh run download "$id" -n Draftline-Windows -D package
-          set -- package/*.msix
+          set -- package/*.msixbundle
           [ $# -eq 1 ] || { echo "Exactly one package is expected"; exit 1; }
           python3 store/submit_store.py submit "$1"
