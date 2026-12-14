@@ -43,6 +43,9 @@ jobs:
           foreach ($i in 1..40) { Start-Sleep 1; $w = Get-Process Draftline -ErrorAction SilentlyContinue | Where-Object MainWindowTitle; if ($w -and (Test-Path "$env:LOCALAPPDATA\Packages\$($p.PackageFamilyName)\LocalState\WebView2\EBWebView")) { $ok = $true; break } }
           if (-not $ok) { throw 'The installed app did not start.' }
           "Window: $($w.MainWindowTitle)"; $w.Path
+          # The first day of the trial must outlive an uninstall, so a copy is kept outside the package.
+          if (-not (Test-Path "$env:ProgramData\DTCE\Draftline\license-*.dat")) { throw 'The trial date was not kept outside the package.' }
+          "Trial date kept outside the package"
       - uses: actions/upload-artifact@v4
         with:
           name: Draftline-Windows
