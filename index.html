@@ -691,7 +691,7 @@ const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.4.8';
+const APPVER='1.4.9';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -2294,6 +2294,9 @@ $('#ltabs').addEventListener('contextmenu',ev=>{const b=ev.target.closest('[data
   showCtx(ev.clientX,ev.clientY,i<0?[['New layout',layoutNew],['Plot…',()=>{go();plotDialog()}]]:[['New layout',layoutNew],['Duplicate',()=>layoutCopy(i)],['Rename',()=>layoutRenameInline(i,b)],['Delete',()=>layoutDelete(i)],['Page setup…',()=>{go();pageSetup()}],['Plot…',()=>{go();plotDialog()}]])});
 function showCtx(x,y,items){const m=$('#ctxm');m.innerHTML=items.map(([l],i)=>`<button data-k="${i}">${esc(l)}</button>`).join('');m.hidden=false;m.style.left=Math.min(x,innerWidth-190)+'px';m.style.top=Math.max(4,Math.min(y,innerHeight-items.length*34-10))+'px';m.onclick=ev=>{const b=ev.target.closest('[data-k]');m.hidden=true;if(b)items[+b.dataset.k][1]()}}
 document.addEventListener('pointerdown',ev=>{if(!ev.target.closest('#ctxm'))$('#ctxm').hidden=true},true);
+/* Esc closes a right-click menu and nothing else; the menu also closes when the window loses focus or the wheel is used */
+document.addEventListener('keydown',ev=>{const m=$('#ctxm');if(ev.key!=='Escape'||m.hidden)return;m.hidden=true;if(typeof GH!=='undefined')GH.open=false;ev.preventDefault();ev.stopImmediatePropagation()},true);
+addEventListener('blur',()=>{$('#ctxm').hidden=true});addEventListener('wheel',ev=>{if(!ev.target.closest('#ctxm'))$('#ctxm').hidden=true},{capture:true,passive:true});
 function layoutNew(){let n=1;while(S.layouts.some(l=>l.name==='Layout'+n))n++;save();newLayout('Layout'+n,'ISO A3');setTab(S.layouts.length-1)}
 function layoutCopy(i){const src=S.layouts[i];let nm=src.name+' (2)';while(S.layouts.some(l=>l.name===nm))nm+='*';save();const L=clone(src);L.name=nm;L.view=null;L.ents.forEach(e=>e.id=S.nid++);S.layouts.splice(i+1,0,L);setTab(i+1)}
 function layoutDelete(i){if(S.layouts.length<=1){log('A drawing must keep at least one layout.');return}showModal({title:`Delete layout "${S.layouts[i].name}"?`,text:'Its paper-space objects and viewports are removed. Ctrl+Z brings it back.',ok:{label:'Delete',fn:()=>{save();S.layouts.splice(i,1);setTab(-1)}}})}
