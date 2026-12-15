@@ -816,7 +816,7 @@ function replaceE(e,list){const i=S.ents.indexOf(e);if(i<0)return[];S.ents.splic
 
 /* ---------- undo / persistence ---------- */
 const snap=()=>JSON.stringify(S);
-function save(){if(isLocked())throw new Error('This drawing is locked (view only). Use UNLOCKDWG with the password to edit it.');DIRTY=true;undoS.push(snap());while(undoS.length>(OPT.undoMax||200))undoS.shift();{let tot=0;const cap=(OPT.undoMB||200)*5e5;for(let i=undoS.length-1;i>=0;i--){tot+=undoS[i].length;if(tot>cap&&i<undoS.length-1){undoS.splice(0,i+1);break}}}redoS=[]}
+function save(){DRAWV++;if(isLocked())throw new Error('This drawing is locked (view only). Use UNLOCKDWG with the password to edit it.');DIRTY=true;undoS.push(snap());while(undoS.length>(OPT.undoMax||200))undoS.shift();{let tot=0;const cap=(OPT.undoMB||200)*5e5;for(let i=undoS.length-1;i>=0;i--){tot+=undoS[i].length;if(tot>cap&&i<undoS.length-1){undoS.splice(0,i+1);break}}}redoS=[]}
 function restoreS(txt){const km=S.mview,kl=new Map(S.layouts.map(l=>[l.name,l.view]));setS(JSON.parse(txt));if(km)S.mview=km;S.layouts.forEach(l=>{if(kl.get(l.name))l.view=kl.get(l.name)});bindView()}
 function rollback(){if(undoS.length)restoreS(undoS.pop())}
 function undo(){if(isLocked()){lockMsg();return}if(!undoS.length){log('Nothing to undo');return}DIRTY=true;redoS.push(snap());restoreS(undoS.pop());sel.clear();changed()}
@@ -838,7 +838,7 @@ function reassoc(){let M=null;const get=id=>(M=M||new Map(S.ents.map(e=>[e.id,e]
     if(e.t==='dim'){if(e.rc){const c=get(e.rc);if(c&&c.c&&c.r){e.a=c.c;e.b=polar(c.c,c.r,ang(c.c,e.p))}else delete e.rc}
       for(const k of['a','b']){const r=e['r'+k];if(!r)continue;const o=get(r[0]),s=o&&snapPts(o);if(s&&s.length===r[2])e[k]=s[r[1]][0];else delete e['r'+k]}}
     else if(e.t==='hatch'&&e.src){const l=e.src.map(id=>{const o=get(id);return o&&loopOf(o)});if(l.every(Boolean))e.loops=l;else delete e.src}}}
-function changed(){DBC.clear();PBB=new WeakMap();PBE=new WeakMap();SNB=new WeakMap();solveCons();reassoc();if(UIS.ms){const vp=activeVP();if(vp)V=vpView(vp,curL().view);else bindView()}$('#dname').value=S.name;renderProps();renderLayers();renderBlocks();renderStatus();renderTabs();renderFTabs();req();persist()}
+function changed(){DRAWV++;DBC.clear();PBB=new WeakMap();PBE=new WeakMap();SNB=new WeakMap();solveCons();reassoc();if(UIS.ms){const vp=activeVP();if(vp)V=vpView(vp,curL().view);else bindView()}$('#dname').value=S.name;renderProps();renderLayers();renderBlocks();renderStatus();renderTabs();renderFTabs();req();persist()}
 function fitPaperView(L){const[pw,ph]=paperWH(L),pad=cmdPad(),s=Math.min(W/(pw*1.08),(H-pad)/(ph*1.08));return{cx:pw/2,cy:ph/2-pad/2/s,s}}
 function bindView(){fixUI();if(UIS.bedit){V=UIS.bview||(UIS.bview={cx:0,cy:0,s:3});return}const L=curL();if(!L){if(!S.mview)S.mview={cx:0,cy:0,s:3};V=S.mview;return}if(!L.view){if(!W){V={cx:0,cy:0,s:1};return}L.view=fitPaperView(L)}const vp=activeVP();V=vp?vpView(vp,L.view):L.view}
 function setTab(i){if(UIS.bedit)closeBedit(true);if(cmd)cancel(true);sel.clear();box=null;hover=null;zoomHist=[];UIS.tab=i;UIS.ms=null;bindView();changed();log(i<0?'Model space':`Layout: ${curL().name}  (double-click inside a viewport to work in model space)`)}
@@ -1032,7 +1032,10 @@ function leaderBlk(b){const{c,R,k}=b;if(k==='box')return[P(c.x-R,c.y-R),P(c.x+R,
 function leaderPath(e,t){const L=lsty(e);if(L.type==='none')return null;const tail=L.landon===false?[]:[t.land];return L.type==='spline'&&e.pts.length>2?[...splinePts({pts:e.pts,closed:false}),...tail]:[...e.pts,...tail]}
 const leaderArrowGeom=(e,t)=>arrowGeom(lsty(e).arrow,e.pts[0],ang(e.pts[1]||e.pts[0],e.pts[0]),t.h*(lsty(e).asz||1));
 function insM(e){const b=S.blocks[e.name],base=b?b.base:P(0,0),co=Math.cos(e.rot||0),si=Math.sin(e.rot||0),sx=e.sx??1,sy=e.sy??1;const M=[co*sx,si*sx,-si*sy,co*sy,0,0];M[4]=e.p.x-(M[0]*base.x+M[2]*base.y);M[5]=e.p.y-(M[1]*base.x+M[3]*base.y);return M}
-function blockEnts(e,depth=0,stk){const b=S.blocks[e.name];if(!b||depth>8||(stk&&stk.has(e.name)))return[];const st=new Set(stk);st.add(e.name);const M=insM(e);return b.ents.flatMap(c=>{if(c.t==='attdef'){if(c.inv||(e.noat&&!c.con&&!(e.att&&c.tag in e.att))||(!c.con&&e.atx&&e.atx[c.tag]))return[];const v=c.con?c.def:(e.att&&e.att[c.tag]!=null?e.att[c.tag]:c.def);if(!v)return[];const y=xform(c,M);c={t:'text',p:y.p,h:y.h,rot:y.rot,st:c.st,s:String(v),layer:c.layer,color:c.color,...(y.jst?{jst:y.jst}:{})};if(!c.layer||c.layer==='0'){c.layer=e.layer;if(!c.color&&e.color)c.color=e.color}return[c]}const x=xform(c,M);if(!x.layer||x.layer==='0'){x.layer=e.layer;if(!x.color&&e.color)x.color=e.color}return x.t==='insert'?blockEnts(x,depth+1,st):[x]}).concat(freeAtts(e,b,M))}
+/* speed: the contents of a block reference are kept until the reference or the drawing changes */
+let BEC=new WeakMap(),DRAWV=0;
+function blockEnts(e,depth=0,stk){if(depth||stk)return blockEnts0(e,depth,stk);let k;try{k=JSON.stringify(e)}catch(x){return blockEnts0(e)}const c=BEC.get(e);if(c&&c.v===DRAWV&&c.b===S.blocks&&c.k===k)return c.r;const r=blockEnts0(e);BEC.set(e,{k,v:DRAWV,b:S.blocks,r});return r}
+function blockEnts0(e,depth=0,stk){const b=S.blocks[e.name];if(!b||depth>8||(stk&&stk.has(e.name)))return[];const st=new Set(stk);st.add(e.name);const M=insM(e);return b.ents.flatMap(c=>{if(c.t==='attdef'){if(c.inv||(e.noat&&!c.con&&!(e.att&&c.tag in e.att))||(!c.con&&e.atx&&e.atx[c.tag]))return[];const v=c.con?c.def:(e.att&&e.att[c.tag]!=null?e.att[c.tag]:c.def);if(!v)return[];const y=xform(c,M);c={t:'text',p:y.p,h:y.h,rot:y.rot,st:c.st,s:String(v),layer:c.layer,color:c.color,...(y.jst?{jst:y.jst}:{})};if(!c.layer||c.layer==='0'){c.layer=e.layer;if(!c.color&&e.color)c.color=e.color}return[c]}const x=xform(c,M);if(!x.layer||x.layer==='0'){x.layer=e.layer;if(!x.color&&e.color)x.color=e.color}return x.t==='insert'?blockEnts(x,depth+1,st):[x]}).concat(freeAtts(e,b,M))}
 function freeAtts(e,b,M){if(!e.atx)return[];const out=[];for(const[tag,g]of Object.entries(e.atx)){if(g.inv)continue;const v=e.att&&e.att[tag];if(v==null||v==='')continue;const y=xform({t:'text',p:g.p,h:g.h,rot:g.rot||0,st:g.st,s:String(v),...(g.jst?{jst:g.jst}:{})},M);y.layer=g.layer&&g.layer!=='0'?g.layer:e.layer;if(g.color)y.color=g.color;else if(y.layer===e.layer&&e.color)y.color=e.color;out.push(y)}return out}
 const hcache=new Map();
 function hatchLines(e){
@@ -1504,7 +1507,8 @@ function marker(s){const q=W2S(s.p),r=OPT.markerSz||6;ctx.save();ctx.setLineDash
   else if(s.k==='per'){ctx.moveTo(q.x-r,q.y-r);ctx.lineTo(q.x-r,q.y+r);ctx.lineTo(q.x+r,q.y+r);ctx.moveTo(q.x-r,q.y);ctx.lineTo(q.x,q.y);ctx.lineTo(q.x,q.y+r)}else if(s.k==='nea'){ctx.moveTo(q.x-r,q.y-r);ctx.lineTo(q.x+r,q.y-r);ctx.lineTo(q.x-r,q.y+r);ctx.lineTo(q.x+r,q.y+r);ctx.closePath()}
   else{ctx.moveTo(q.x-r,q.y-r);ctx.lineTo(q.x+r,q.y+r);ctx.moveTo(q.x+r,q.y-r);ctx.lineTo(q.x-r,q.y+r)}ctx.stroke();ctx.restore()}
 function numFromPt(r,p){if(!r.base)return null;return r.angle?deg(ang(r.base,p)):dist(r.base,p)}
-function drawList(list,frz){for(const e of list){if(editingId!=null&&e.id===editingId)continue;const L=lay(e.layer);if(!L.on||L.fr||(frz&&frz.includes(e.layer))||(PLOTTING&&(e.layer==='Defpoints'||L.np)))continue;try{if(!MONO&&!PLOTTING&&sel.has(e.id))hilite(e);ctx.globalAlpha=((!PLOTTING&&L.lock)?1-(OPT.lockFade??55)/100:1)*(T.tpy===false?1:1-trOf(e)/100);drawEnt(e,colOf(e),PLOTTING?Math.max(1,lwOf(e)*PLOTK):(hover===e.id?2.6:lwPx(e)),dashPx(e),false)}catch(err){badEnt(e,err);ctx.setLineDash([])}ctx.globalAlpha=1}}
+function drawList(list,frz){const cull=!PLOTTING&&W>0&&V&&V.s>0,m=40/((V&&V.s)||1),x0=cull?V.cx-W/2/V.s-m:0,x1=cull?V.cx+W/2/V.s+m:0,y0=cull?V.cy-H/2/V.s-m:0,y1=cull?V.cy+H/2/V.s+m:0;
+  for(const e of list){if(cull&&e.t!=='xline'){const b=pbb(e);if(b&&(b.x1<x0||b.x0>x1||b.y1<y0||b.y0>y1))continue}if(editingId!=null&&e.id===editingId)continue;const L=lay(e.layer);if(!L.on||L.fr||(frz&&frz.includes(e.layer))||(PLOTTING&&(e.layer==='Defpoints'||L.np)))continue;try{if(!MONO&&!PLOTTING&&sel.has(e.id))hilite(e);ctx.globalAlpha=((!PLOTTING&&L.lock)?1-(OPT.lockFade??55)/100:1)*(T.tpy===false?1:1-trOf(e)/100);drawEnt(e,colOf(e),PLOTTING?Math.max(1,lwOf(e)*PLOTK):(hover===e.id?2.6:lwPx(e)),dashPx(e),false)}catch(err){badEnt(e,err);ctx.setLineDash([])}ctx.globalAlpha=1}}
 const BADE=new Set();function badEnt(e,err){const k=e.id!=null?e.id:e.t;if(BADE.has(k))return;BADE.add(k);console.warn('Skipped object',e,err);if(BADE.size<=3)log(`One ${e.t||'unknown'} object could not be drawn and is skipped. Run AUDIT to repair the drawing.`)}
 function drawLayout(L,PV,plot){
   const[pw,ph]=paperWH(L);V=PV;CURDRAWL=L;PVS=PV.s;
@@ -1517,13 +1521,18 @@ function drawLayout(L,PV,plot){
   drawList(L.ents);PAPER=false;CURDRAWL=null;PVS=null;
 }
 function drawPaperIcon(){const x=22,y=H-22-ucsUp();ctx.setLineDash([]);ctx.strokeStyle='#e9eef4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y-34);ctx.lineTo(x,y);ctx.lineTo(x+34,y);ctx.closePath();ctx.stroke();ctx.font="13px 'IBM Plex Mono',monospace";ctx.fillStyle='#e9eef4';ctx.fillText('X',x+38,y+4);ctx.fillText('Y',x-4,y-40)}
+var RC=null,RCK='',RCQ=false;
+function rcKey(LY){return [V.cx,V.cy,V.s,W,H,dpr,cv.width,cv.height,UIS.tab,!!UIS.ms,UIS.bedit||'',DRAWV,hover,editingId,sel.size<=3000?[...sel].join(','):sel.size,LY&&LY.view?LY.view.cx+','+LY.view.cy+','+LY.view.s:'',OPT.bgModel,MONO,T.tpy,S.layers.map(l=>(l.on?1:0)+(l.fr?2:0)+(l.lock?4:0)+':'+l.color+l.lt+l.lw+(l.tr||'')).join()].join('|')}
 function render(){
   if(!S||!W)return;if(IPE)IPE._place();if(ctx.reset)ctx.reset();
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineCap='round';ctx.lineJoin='round';
-  const LY=curL();
+  const LY=curL(),rk=rcKey(LY);
+  if(RCQ&&RC&&rk===RCK){ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(RC,0,0);ctx.setTransform(dpr,0,0,dpr,0,0)}else{
   if(!LY){ctx.fillStyle=UIS.bedit?'#232a36':OPT.bgModel;ctx.fillRect(0,0,W,H);drawGrid();if(OPT.ucs)drawUcs();PAPER=!UIS.bedit&&isLight(OPT.bgModel);drawList(UIS.bedit?S.ents:S.model);PAPER=false;if(!UIS.bedit){drawCons();drawUcsMark()}if(UIS.bedit&&S.blocks[UIS.bedit]){const q=W2S(S.blocks[UIS.bedit].base);ctx.setLineDash([]);ctx.strokeStyle='#ffd34d';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q.x,q.y,7,0,TAU);ctx.moveTo(q.x-12,q.y);ctx.lineTo(q.x+12,q.y);ctx.moveTo(q.x,q.y-12);ctx.lineTo(q.x,q.y+12);ctx.stroke();ctx.fillStyle='#ffd34d';ctx.font="13px 'IBM Plex Mono',monospace";ctx.fillText('Base',q.x+10,q.y-10)}}
   else{const sv=V;drawLayout(LY,LY.view||{cx:0,cy:0,s:1},false);V=sv;const vp=activeVP();
     if(vp){const R=vpRect(vp),PV=LY.view,a={x:W/2+(R.x0-PV.cx)*PV.s,y:H/2-(R.y1-PV.cy)*PV.s},b={x:W/2+(R.x1-PV.cx)*PV.s,y:H/2-(R.y0-PV.cy)*PV.s};ctx.setLineDash([]);ctx.strokeStyle='#3d9bff';ctx.lineWidth=3;ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y)}else if(OPT.ucs)drawPaperIcon()}
+  try{if(!RC)RC=document.createElement('canvas');if(RC.width!==cv.width||RC.height!==cv.height){RC.width=cv.width;RC.height=cv.height}const g=RC.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,RC.width,RC.height);g.drawImage(cv,0,0);RCK=rk}catch(x){RC=null}}
+  RCQ=false;
   const r=cmd&&cmd.req;
   if(r){
     if(r.hl){const e=byId(r.hl);if(e)hilite(e)}
@@ -1862,7 +1871,7 @@ C.LENGTHEN=function*(){sel.clear();const fl=e=>e.t==='line'||e.t==='arc',LOF=e=>
 C.ERASE=function*(){const ids=yield*getSel();if(!ids)return;save();lastErased=ids.map(byId).filter(Boolean).map(clone);removeMany(ids);log(`${ids.length} erased`);changed()};
 C.EXPLODE=function*(){const ids=yield*getSel();if(!ids)return;save();let n=0;
   for(const id of ids){const e=byId(id);if(!e)continue;let r=null;
-    if(e.t==='pline')r=prims(e).map(s=>({t:'line',a:s.a,b:s.b}));else if(e.t==='dim')r=explodeDim(e);else if(e.t==='leader')r=explodeLeader(e);else if(e.t==='insert')r=blockEnts(e);else if(e.t==='hatch')r=flatten(e).filter(x=>x.t!=='solid');else if(e.t==='region'||e.t==='wipeout')r=e.loops.map(l=>({t:'pline',pts:l,closed:true}));else if(e.t==='mline')r=flatten(e).flatMap(x=>prims(x).map(s=>({t:'line',a:s.a,b:s.b})));
+    if(e.t==='pline')r=prims(e).map(s=>({t:'line',a:s.a,b:s.b}));else if(e.t==='dim')r=explodeDim(e);else if(e.t==='leader')r=explodeLeader(e);else if(e.t==='insert')r=blockEnts(e).map(c=>clone(c));else if(e.t==='hatch')r=flatten(e).filter(x=>x.t!=='solid');else if(e.t==='region'||e.t==='wipeout')r=e.loops.map(l=>({t:'pline',pts:l,closed:true}));else if(e.t==='mline')r=flatten(e).flatMap(x=>prims(x).map(s=>({t:'line',a:s.a,b:s.b})));
     if(r&&r.length){replaceE(e,r);n++}}
   log(n?`${n} exploded`:'Nothing to explode (polylines, blocks, dimensions, leaders, hatches)');sel.clear();changed()};
 C.MATCHPROP=function*(){const src=yield Q('pick','Select source object',{filter:visible});if(src==null)return;const s=byId(src.id);if(!s)return;sel.clear();
@@ -2044,7 +2053,7 @@ view.addEventListener('pointerdown',ev=>{
   if(!cmd&&pick(mouse))down.onEnt=true;
 });
 view.addEventListener('pointermove',ev=>{
-  const s=screenXY(ev);
+  const s=screenXY(ev);RCQ=true;
   if(ptrs.has(ev.pointerId))ptrs.set(ev.pointerId,s);
   if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),c={x:(a.x+b.x)/2,y:(a.y+b.y)/2};panBy(c.x-pinch.c.x,c.y-pinch.c.y);zoomAt(c.x,c.y,d/pinch.d);pinch={d,c};return}
   if(down&&down.t!=='mouse'&&!down.grip&&!pan&&Math.hypot(s.x-down.x,s.y-down.y)>8&&(!cmd||cmd.req.k==='sel'||cmd.req.k==='pick')){pan={x:down.x,y:down.y};down=null}
