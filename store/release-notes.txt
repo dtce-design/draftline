@@ -2,3 +2,5 @@
 - Justify has all the options: Top left, Top center, Top right, Middle left, Middle center, Middle right, Bottom left, Bottom center and Bottom right, besides Left, Center, Right and Middle. They are in Properties, JUSTIFYTEXT and the Text Editor tab.
 - Opening a file that is already open goes to its tab instead of opening it a second time.
 - Dragging a drawing tab no longer selects text on the screen.
+- Lineweight and transparency set on a block now show on its contents (ByBlock, and objects on layer 0), as in other CAD programs. Each object in a block shows its own transparency.
+- Drawings keep a lineweight of 0.00 mm and ByBlock lineweights when opened and saved. A transparency between the listed steps (for example 35%) shows as itself in Properties and Layers.
