@@ -1284,12 +1284,12 @@ function freePt(){
   if(r&&(r.k==='pt'||r.k==='num')){
     if(!r.noSnap){const s=findSnap(mouse,r.base);
       if(s){if(!dwell||dist(dwell.p,s.p)>EPS)dwell={p:s.p,t:Date.now()};snapInfo=s;return s.p}
-      if(dwell){if(T.otrack&&Date.now()-dwell.t>250&&!acq.some(q=>dist(q,dwell.p)<EPS)){acq.push(dwell.p);if(acq.length>4)acq.shift()}dwell=null}}
+      if(dwell){if(T.otrack&&Date.now()-dwell.t>700&&!acq.some(q=>dist(q,dwell.p)<EPS)){acq.push(dwell.p);if(acq.length>4)acq.shift()}dwell=null}}
     if(T.snap){const st=OPT.snapX>0?OPT.snapX:gridStep().st;p=P(Math.round(p.x/st)*st,Math.round(p.y/st)*st)}
     if(r.base){const d=sub(p,r.base);
       if(T.ortho)p=Math.abs(d.x)>=Math.abs(d.y)?P(p.x,r.base.y):P(r.base.x,p.y);
       else if(T.polar&&Math.hypot(d.x,d.y)>EPS){const a=Math.atan2(d.y,d.x),inc=rad(S.pinc),cands=[Math.round(a/inc)*inc,...(S.polarAdd||[]).flatMap(x=>[rad(x),rad(x)+Math.PI])];let k=null,bdv=rad(OPT.polarTol??4);const far=Math.hypot(d.x,d.y)*V.s,px=Math.max(6,OPT.aperture);for(const c of cands){const dv=Math.abs(Math.atan2(Math.sin(a-c),Math.cos(a-c)));if(dv<bdv&&far*Math.sin(dv)<px){bdv=dv;k=c}}if(k!=null){const u=P(Math.cos(k),Math.sin(k));p=add(r.base,mul(u,dot(d,u)));trackInfo={a:k}}}}
-    if(T.otrack&&T.osnap&&!r.noSnap&&acq.length){const tol=8/V.s,near=ax=>acq.filter(q=>Math.abs(q[ax]-mouse[ax])<tol).sort((a,b)=>Math.abs(a[ax]-mouse[ax])-Math.abs(b[ax]-mouse[ax]))[0],vx=near('x'),hy=near('y');
+    if(T.otrack&&T.osnap&&!r.noSnap&&acq.length){const tol=Math.max(3,OPT.aperture/2)/V.s,near=ax=>acq.filter(q=>Math.abs(q[ax]-mouse[ax])<tol).sort((a,b)=>Math.abs(a[ax]-mouse[ax])-Math.abs(b[ax]-mouse[ax]))[0],vx=near('x'),hy=near('y');
       if(trackInfo||(T.ortho&&r.base)){const u=unit(sub(p,r.base));if(vx&&Math.abs(u.x)>1e-6){p=add(r.base,mul(u,(vx.x-r.base.x)/u.x));alignInfo=[vx]}else if(hy&&Math.abs(u.y)>1e-6){p=add(r.base,mul(u,(hy.y-r.base.y)/u.y));alignInfo=[hy]}}
       else if(vx||hy){p=P(vx?vx.x:p.x,hy?hy.y:p.y);alignInfo=[vx,hy].filter(Boolean)}}
   }
