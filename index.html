@@ -161,6 +161,7 @@ body.clean .pal.float{display:none}
 .ftx{width:22px;height:22px;border:0;background:transparent;color:var(--mute);border-radius:3px;cursor:pointer;font-size:15px;line-height:1}
 .ftx:hover{background:var(--pan2);color:var(--ink)}
 .ft.add{padding:2px 11px}
+#ftabs,#ltabs,#tabs{user-select:none;-webkit-user-select:none}body.ftdrag,body.ftdrag *{user-select:none!important;-webkit-user-select:none!important}
 body.ftdrag,body.ftdrag .ft{cursor:grabbing}body.ftdrag .ft.on{opacity:.75}#ftabs.ftout{box-shadow:inset 0 -2px 0 var(--acc);opacity:.6}
 .cmdbar{display:flex}
 .cgrip{width:12px;flex:none;cursor:grab;touch-action:none;border-radius:6px 0 0 6px;background:repeating-linear-gradient(0deg,#4b5867 0 2px,transparent 2px 5px) center/4px 100% no-repeat}
@@ -3502,7 +3503,7 @@ let ftDragT=0,PH=false,detSeq=0;
 function moveDoc(a,b){if(a===b||!DOCS[a]||!DOCS[b])return;stashDoc();const cur=DOCS[DCUR],[d]=DOCS.splice(a,1);DOCS.splice(b,0,d);DCUR=DOCS.indexOf(cur);renderFTabs();persist()}
 const canDetach=()=>!!(window.DL_HOST&&window.chrome&&window.chrome.webview&&DOCS.length>1);
 {let dg=null;const bar=$('#ftabs');
-  bar.addEventListener('pointerdown',ev=>{const t=ev.target.closest('.ft[data-d]');if(ev.button!==0||!t||!/^\d+$/.test(t.dataset.d)||ev.target.closest('.ftx'))return;dg={i:+t.dataset.d,x:ev.clientX,y:ev.clientY,id:ev.pointerId,on:false,out:false}});
+  bar.addEventListener('pointerdown',ev=>{const t=ev.target.closest('.ft[data-d]');if(ev.button!==0||!t||!/^\d+$/.test(t.dataset.d)||ev.target.closest('.ftx'))return;if(ev.pointerType==='mouse')ev.preventDefault();getSelection().removeAllRanges();dg={i:+t.dataset.d,x:ev.clientX,y:ev.clientY,id:ev.pointerId,on:false,out:false}});
   addEventListener('pointermove',ev=>{if(!dg||ev.pointerId!==dg.id)return;
     if(!dg.on){if(Math.hypot(ev.clientX-dg.x,ev.clientY-dg.y)<6)return;dg.on=true;try{bar.setPointerCapture(dg.id)}catch(e){}document.body.classList.add('ftdrag')}
     const b=bar.getBoundingClientRect();dg.out=canDetach()&&(ev.clientY>b.bottom+50||ev.clientY<0||ev.clientX<0||ev.clientX>innerWidth);bar.classList.toggle('ftout',dg.out);if(dg.out)return;
