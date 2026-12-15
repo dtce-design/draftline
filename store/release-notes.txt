@@ -1,2 +1,3 @@
+- No more magnet: the crosshair stays with the mouse. The snap marker still shows, and a click still takes the snap point. To have the crosshair jump to snap points again, turn on Magnet in Options, Object snap.
 - Double-clicking a block with attributes runs EATTEDIT, as in other CAD programs. If a LISP program replaces EATTEDIT (with UNDEFINE), its own window opens, with the block selected.
 - A command typed with a dot in front, such as .EATTEDIT, always runs the built-in command.
