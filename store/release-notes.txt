@@ -1,3 +1,4 @@
+- Object snap and polar tracking pull more gently, like other CAD programs: a point is caught only near the cursor, and polar tracking no longer pulls the cursor far from where you point.
 - Drawing tabs can be dragged to change their order. Drag a tab down onto the drawing, or right-click it and choose "Move to new window", to open that drawing in a window of its own, for example on a second monitor. Closing that window puts the drawing back as a tab.
 - Draw Order has all its options: Bring to front, Send to back, Bring above objects, Send under objects, Bring text, dimensions or leaders to front, and Send hatches to back. It is also in the right-click menu of selected objects (DR).
 - Everything can be used free for 7 days. After that, an access code from DTCE is needed. Your drawings stay on your computer.
