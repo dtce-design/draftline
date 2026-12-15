@@ -686,7 +686,7 @@ const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.4.10';
+const APPVER='1.4.11';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -1598,7 +1598,7 @@ const ALIAS={L:'LINE',PL:'PLINE',C:'CIRCLE',A:'ARC',REC:'RECTANG',RECTANGLE:'REC
   MV:'MVIEW',VPORTS:'MVIEW',MS:'MSPACE',PS:'PSPACE',LO:'LAYOUT',PAGE:'PAGESETUP',PLOT:'PLOT',
   OP:'OPTIONS',PREFERENCES:'OPTIONS',DS:'DSETTINGS',SE:'DSETTINGS',OS:'OSNAPSET',UN:'UNITS',ST:'STYLE',LT:'LINETYPE',LTYPE:'LINETYPE',TS:'TABLESTYLE',MLS:'MLEADERSTYLE',DDIM:'DIMSTYLE',
   BE:'BEDIT',BC:'BCLOSE',PU:'PURGE',PDF:'EXPORTPDF',DWG:'DWGINFO',DWGOUT:'SAVEDWG',EXPORTDWG:'SAVEDWG',NEW:'NEWDOC',QNEW:'NEWDOC',SAVEAS:'SAVEAS',DXFIN:'OPEN',CLOSE:'CLOSE'};
-function exec(txt){const dot=/^[_]?\./.test(txt.trim());txt=txt.trim().replace(/^[_.]+/,'');const parts=txt.toUpperCase().split(/\s+/);if(!dot&&lundefOk(parts[0])){if(cmd)cancel(true);lastCmd=parts[0];log('Command: '+parts[0]);const f=lcmdFn(parts[0]);cmd={name:parts[0],g:f(),u0:undoS.length};lrxStart(cmd,parts[0],true);cmd.req=null;step(undefined);return}let n=LCMD.has(parts[0])?parts[0]:ALIAS[parts[0]]||parts[0];if(n==='ZOOM'&&parts[1]){if(parts[1].startsWith('E'))n='EXTENTS';else if(parts[1].startsWith('P'))n='ZOOMPREV'}if(C[n])run(n);else immediate(n,txt)}
+function exec(txt){const dot=/^[_]?\./.test(txt.trim());txt=txt.trim().replace(/^[_.]+/,'');const parts=txt.toUpperCase().split(/\s+/);if(!dot&&lundefOk(parts[0])){if(cmd)cancel(true);lastCmd=parts[0];log('Command: '+parts[0]);const f=lcmdFn(parts[0]);cmd={name:parts[0],g:f(),u0:undoS.length};lrxStart(cmd,parts[0],true);cmd.req=null;step(undefined);return}let n=!dot&&LCMD.has(parts[0])?parts[0]:ALIAS[parts[0]]||parts[0];if(dot&&C[n]&&C[n].lisp){log(`Unknown command "${parts[0]}". Press F1 for the list.`);return}if(n==='ZOOM'&&parts[1]){if(parts[1].startsWith('E'))n='EXTENTS';else if(parts[1].startsWith('P'))n='ZOOMPREV'}if(C[n])run(n);else immediate(n,txt)}
 function immediate(n,raw){if(lockBlocks(n))return;
   const t={...IMM,UNDO:undo,REDO:redo,EXTENTS:()=>{zoomExt();log('Zoomed to extents')},ZOOMPREV:zoomPrev,ZOOMIN:()=>zoomAt(W/2,H/2,1.5),ZOOMOUT:()=>zoomAt(W/2,H/2,1/1.5),REGEN:()=>{hcache.clear();render();log('Regenerating model.')},
     GRID:()=>tog('grid'),SNAP:()=>tog('snap'),ORTHO:()=>tog('ortho'),OSNAP:()=>tog('osnap'),POLAR:()=>tog('polar'),SELECTALL:selAll,SELECTSIMILAR:selSimilar,
@@ -2104,7 +2104,8 @@ view.addEventListener('auxclick',ev=>{if(ev.button===1&&ev.detail===2)zoomExt()}
 view.addEventListener('dblclick',ev=>{if(cmd&&cmd.name!=='GRIP')return;const s=screenXY(ev),e=pick(S2W(s.x,s.y));if(OPT.dblEdit&&e&&['text','leader','dim'].includes(e.t)){if(cmd)cancel(true);box=null;if(e.t!=='dim'){sel.clear();sel.add(e.id)}run('TEXTEDIT',e.id);ribSync();renderProps();return}
   {const w=S2W(s.x,s.y);if(OPT.dblEdit&&(!e||!['text','leader','dim','insert','hatch'].includes(e.t))&&(!e||hitSafe(e,w)*V.s>2)){const hh=S.ents.slice().reverse().find(x=>x.t==='hatch'&&visible(x)&&editable(x)&&hitSafe(x,w)===0);if(hh){if(cmd)cancel(true);box=null;sel.clear();sel.add(hh.id);changed();return}}}
   if(OPT.dblEdit&&e&&e.t==='hatch'&&editable(e)){if(cmd)cancel(true);box=null;sel.clear();sel.add(e.id);changed();return}
-  if(OPT.dblEdit&&e&&e.t==='insert'&&attDefs(e.name).some(a=>!a.con)){if(cmd)cancel(true);box=null;attEditDialog(e);return}
+  /* as in other CAD programs, double-clicking a block with attributes runs EATTEDIT: a LISP EATTEDIT (after UNDEFINE) gets the block as the selection */
+  if(OPT.dblEdit&&e&&e.t==='insert'&&attDefs(e.name).some(a=>!a.con)){if(cmd)cancel(true);box=null;if(lundefOk('EATTEDIT')||lundefOk('ATTEDIT')){sel.clear();sel.add(e.id);changed();exec(lundefOk('EATTEDIT')?'EATTEDIT':'ATTEDIT');return}attEditDialog(e);return}
   if(OPT.dblEdit&&e&&e.t==='attdef'){if(cmd)cancel(true);box=null;sel.clear();sel.add(e.id);changed();return}
   if(OPT.dblEdit&&e&&e.t==='insert'){if(cmd)cancel(true);box=null;enterBedit(e.name);return}
   const L=curL();if(L){const pp=paperPt(s.x,s.y),vp=[...L.ents].reverse().find(x=>x.t==='vport'&&inRect(pp,vpRect(x)));if(cmd)cancel(true);box=null;if(UIS.ms&&!vp){toPaper();log('Paper space');return}if(!UIS.ms&&vp){activateVP(vp.id);log('Model space inside viewport. Double-click outside it to return to paper.');return}}
@@ -4429,7 +4430,7 @@ function* lcommand(...a){
     if(LACT){if(i>=a.length)return null;const x=a[i++],q=LACT.r.value;if(typeof x==='string'&&q&&(q.k==='pt'||q.k==='pick'||q.k==='sel')&&/^(NON|NONE|END|ENDP|MID|MIDP|CEN|INT|PER|NEA|QUA|TAN|INS|NOD|APP|EXT|PAR|GCE|MTP|M2P|FRO)$/.test(lres(x)))continue;let v;if(x==='\\'){v=yield* lask(q)}else v=linput(q,x);lstep(v);continue}
     if(i>=a.length)return null;const nm=a[i++];if(nm==null||nm==='')continue;
     if(typeof nm!=='string')throw new LErr('unknown command '+lstr(nm,1));
-    const raw=nm.replace(/^[_.+]+/,'').toUpperCase(),dash=raw.startsWith('-'),base=dash?raw.slice(1):raw,name=ALIAS[base]&&!LCMD.has(base)?ALIAS[base]:base;BLKX=name==='BLOCK';
+    const raw=nm.replace(/^[_.+]+/,'').toUpperCase(),dash=raw.startsWith('-'),base=dash?raw.slice(1):raw,name=ALIAS[base]&&(!LCMD.has(base)||/^[_+]*\./.test(nm))?ALIAS[base]:base;BLKX=name==='BLOCK';
     if(Number(LSV.CMDECHO))log('Command: '+raw);
     const sp=LCSP[raw]||LCSP[name];if(sp){i=sp(a,i);continue}
     if(!/^[_+]*\./.test(nm)&&lundefOk(name)){yield* lcall(LV.get(lsym('C:'+name)),[]);continue}

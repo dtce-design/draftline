@@ -1,5 +1,2 @@
-- Faster with big drawings: moving the mouse and zooming no longer lag, because objects off the screen are skipped and block contents are worked out once.
-- Long LISP commands run to the end, as in other CAD programs, and the window stays usable while they work. Press Esc to stop one.
-- UNDEFINE and REDEFINE work, from the command line and from LISP.
-- Find and Replace: Find next, Replace, Replace all, a list of what was found (click one to zoom to it), Match case, Find whole words only, wildcards, and a choice of text, dimension text, leader text and block attribute values.
-- Ctrl+A in the command line selects the text you typed, so you can delete or retype it. With an empty command line it still selects all objects.
+- Double-clicking a block with attributes runs EATTEDIT, as in other CAD programs. If a LISP program replaces EATTEDIT (with UNDEFINE), its own window opens, with the block selected.
+- A command typed with a dot in front, such as .EATTEDIT, always runs the built-in command.
