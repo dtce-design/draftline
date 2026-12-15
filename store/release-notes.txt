@@ -2,3 +2,4 @@
 - Style manager: Save and Cancel buttons. Cancel puts the styles back as they were. The settings list no longer jumps back to the top after a change.
 - LISP: the newest loaded file is always the one that loads next time, even when the autosave storage is full.
 - LISP: GetExtensionDictionary works on model space, so a LISP can send hatches and fills to the back (draw order).
+- The app starts fresh, as other CAD programs do: drawings from last time are not reopened. Closing asks first when a drawing has changes not saved to a file. To reopen them as before, turn on Options > Files > Reopen the drawings that were open.
