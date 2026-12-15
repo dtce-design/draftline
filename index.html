@@ -131,6 +131,9 @@ body.bighist #hist{height:240px}
 .navbar svg{width:18px;height:18px}
 #spaceBtn{min-width:64px}
 .pform{display:grid;gap:8px}
+.fopts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin:12px 0 4px}.fopts>div{display:grid;gap:4px}.fck{display:flex;align-items:center;gap:6px}
+.fbtns{display:flex;gap:8px;margin-top:10px}.fmsg{margin-top:8px;color:var(--mut,#999);min-height:1.2em}
+.flist{max-height:220px;overflow:auto;margin-top:6px}.flist table{width:100%;border-collapse:collapse}.flist th,.flist td{text-align:left;padding:3px 6px;border-bottom:1px solid var(--line)}.flist tr[data-fi]{cursor:pointer}.flist tr[data-fi]:hover{background:var(--chrome)}.flist tr.on{background:var(--acc,#2a4d8f);color:#fff}
 .pform label{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:8px}
 .pform select{background:var(--chrome);border:1px solid var(--line);border-radius:4px;padding:5px 7px}
 .lr.vp{grid-template-columns:20px 20px 20px 20px 22px 18px minmax(0,1fr) 46px 36px 34px}
@@ -691,7 +694,7 @@ const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.4.9';
+const APPVER='1.4.10';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -1549,11 +1552,12 @@ function setPrompt(){const r=cmd&&cmd.req,f=$('#fpanel');f.hidden=!(r&&r.k==='fo
 function showV(v){if(v==null)return'↵';if(isPt(v))return`${fmt(v.x)},${fmt(v.y)}`;if(v.kw)return v.kw;if(v.id)return'(object)';if(typeof v==='object')return Object.values(v).join(', ');return String(v).split('\n')[0]}
 function step(v){
   if(!cmd)return;closeIPE();SM=null;SELRM=false;SELH=[];if(box&&(box.force||box.poly))box=null;ONE=null;acq=[];dwell=null;DI={f:0,v:['','']};ci.value='';
-  if(cmd.req&&cmd.req.k!=='sel'&&cmd.req.k!=='gr'&&cmd.req.k!=='dlg')log(promptText()+' '+showV(v));
+  if(cmd.req&&cmd.req.k!=='sel'&&cmd.req.k!=='gr'&&cmd.req.k!=='dlg'&&cmd.req!==LTICK)log(promptText()+' '+showV(v));
   let r;try{r=cmd.g.next(v)}catch(err){const c=cmd;log('Error: '+err.message);console.error(err);cmd=null;lrxEnd(c,true);
     if(c&&c.u0!=null&&undoS.length>c.u0&&!isLocked()){try{restoreS(undoS.pop());sel.clear();log('The unfinished change was undone, so the drawing stays consistent.')}catch(x){}}
     setPrompt();changed();return}
   if(r.done){const c0=cmd;cmd=null;cp=mouse;snapInfo=null;trackInfo=null;setPrompt();changed();renderDyn();lrxEnd(c0,false);return}
+  if(r.value===LTICK){const me=cmd;if(me.req!==LTICK){me.req=LTICK;setPrompt()}setTimeout(()=>{if(cmd===me)step(undefined)},0);return}
   cmd.req=r.value;if(cmd.req.k==='sel')log(promptText());try{cp=curPt()}catch(e){cp=mouse;console.error(e)}setPrompt();req();renderDyn();
   if(cmd.req.k==='form')openForm(cmd.req);
   if(cmd.req.inplace){const me=cmd;inPlace({...cmd.req.inplace,init:cmd.req.init||'',onDone:(v,out)=>{if(cmd!==me)return;if(v==null){cancel();return}step(v);if(out&&cmd===me&&me.req.inplace)step(null)}})}
@@ -1593,7 +1597,7 @@ const ALIAS={L:'LINE',PL:'PLINE',C:'CIRCLE',A:'ARC',REC:'RECTANG',RECTANGLE:'REC
   MV:'MVIEW',VPORTS:'MVIEW',MS:'MSPACE',PS:'PSPACE',LO:'LAYOUT',PAGE:'PAGESETUP',PLOT:'PLOT',
   OP:'OPTIONS',PREFERENCES:'OPTIONS',DS:'DSETTINGS',SE:'DSETTINGS',OS:'OSNAPSET',UN:'UNITS',ST:'STYLE',LT:'LINETYPE',LTYPE:'LINETYPE',TS:'TABLESTYLE',MLS:'MLEADERSTYLE',DDIM:'DIMSTYLE',
   BE:'BEDIT',BC:'BCLOSE',PU:'PURGE',PDF:'EXPORTPDF',DWG:'DWGINFO',DWGOUT:'SAVEDWG',EXPORTDWG:'SAVEDWG',NEW:'NEWDOC',QNEW:'NEWDOC',SAVEAS:'SAVEAS',DXFIN:'OPEN',CLOSE:'CLOSE'};
-function exec(txt){const parts=txt.trim().toUpperCase().split(/\s+/);let n=LCMD.has(parts[0])?parts[0]:ALIAS[parts[0]]||parts[0];if(n==='ZOOM'&&parts[1]){if(parts[1].startsWith('E'))n='EXTENTS';else if(parts[1].startsWith('P'))n='ZOOMPREV'}if(C[n])run(n);else immediate(n,txt)}
+function exec(txt){const dot=/^[_]?\./.test(txt.trim());txt=txt.trim().replace(/^[_.]+/,'');const parts=txt.toUpperCase().split(/\s+/);if(!dot&&lundefOk(parts[0])){if(cmd)cancel(true);lastCmd=parts[0];log('Command: '+parts[0]);const f=lcmdFn(parts[0]);cmd={name:parts[0],g:f(),u0:undoS.length};lrxStart(cmd,parts[0],true);cmd.req=null;step(undefined);return}let n=LCMD.has(parts[0])?parts[0]:ALIAS[parts[0]]||parts[0];if(n==='ZOOM'&&parts[1]){if(parts[1].startsWith('E'))n='EXTENTS';else if(parts[1].startsWith('P'))n='ZOOMPREV'}if(C[n])run(n);else immediate(n,txt)}
 function immediate(n,raw){if(lockBlocks(n))return;
   const t={...IMM,UNDO:undo,REDO:redo,EXTENTS:()=>{zoomExt();log('Zoomed to extents')},ZOOMPREV:zoomPrev,ZOOMIN:()=>zoomAt(W/2,H/2,1.5),ZOOMOUT:()=>zoomAt(W/2,H/2,1/1.5),REGEN:()=>{hcache.clear();render();log('Regenerating model.')},
     GRID:()=>tog('grid'),SNAP:()=>tog('snap'),ORTHO:()=>tog('ortho'),OSNAP:()=>tog('osnap'),POLAR:()=>tog('polar'),SELECTALL:selAll,SELECTSIMILAR:selSimilar,
@@ -2218,7 +2222,7 @@ document.addEventListener('keydown',ev=>{
   if(FKEYS[k]){ev.preventDefault();FKEYS[k]();return}
   if(k===' '&&!inOther&&tgt!==ci)spaceDown=true;
   if(inOther)return;
-  if(ev.ctrlKey||ev.metaKey){const l=k.toLowerCase(),sh=ev.shiftKey,map={z:()=>{if(cmd)cancel(true);undo()},y:redo,a:()=>{if(tgt!==ci||!ci.value)selAll()},c:()=>{if(tgt===ci&&ci.selectionStart!==ci.selectionEnd)return'pass';copyClip()},x:()=>{if(tgt===ci&&ci.value)return'pass';immediate('CUTCLIP')},v:()=>{if(tgt===ci&&(ci.value||!clip))return'pass';run('PASTECLIP')},
+  if(ev.ctrlKey||ev.metaKey){const l=k.toLowerCase(),sh=ev.shiftKey,map={z:()=>{if(cmd)cancel(true);undo()},y:redo,a:()=>{if(ci.value){ci.focus();ci.select();return}selAll()},c:()=>{if(tgt===ci&&ci.selectionStart!==ci.selectionEnd)return'pass';copyClip()},x:()=>{if(tgt===ci&&ci.value)return'pass';immediate('CUTCLIP')},v:()=>{if(tgt===ci&&(ci.value||!clip))return'pass';run('PASTECLIP')},
       p:plotDialog,s:()=>{qsave()},n:()=>newDoc(),f4:()=>closeDoc(DCUR),pageup:()=>setTab(Math.max(-1,UIS.tab-1)),pagedown:()=>setTab(Math.min(S.layouts.length-1,UIS.tab+1)),o:()=>{openPicker()},'1':()=>togglePal('palProps'),'9':()=>document.body.classList.toggle('nocmd'),'0':()=>document.body.classList.toggle('clean'),
       g:()=>tog('grid'),b:()=>tog('snap'),l:()=>tog('ortho'),u:()=>tog('polar'),f:()=>tog('osnap'),w:()=>log('<Selection cycling not available>'),r:()=>{},k:()=>{if(cmd)cancel(true);run('HYPERLINK')}};
     if(sh&&l==='c'){ev.preventDefault();run('COPYBASE');return}
@@ -3741,7 +3745,40 @@ const IMM={LAYISO:layCmd(L=>{S.layers.forEach(l=>{if(l.was==null)l.was=l.on;l.on
   LAYOFF:layCmd(L=>S.layers.forEach(l=>{if(L.has(l.name)){if(l.name===S.cur)log('The current layer stays on.');else l.on=false}})),LAYON:()=>{save();S.layers.forEach(l=>{l.on=true;delete l.was});changed()},LAYLCK:layCmd(L=>S.layers.forEach(l=>{if(L.has(l.name))l.lock=true})),LAYMCUR:layCmd(L=>{S.cur=[...L][0]}),LAYFRZ:layCmd(L=>S.layers.forEach(l=>{if(L.has(l.name)){if(l.name===S.cur)log('The current layer cannot be frozen.');else l.fr=true}})),LAYTHW:()=>{save();S.layers.forEach(l=>delete l.fr);log('All layers thawed');changed()},
   OVERKILL:()=>{save();const seen=new Set(),n=S.ents.length;S.ents=S.ents.filter(e=>{const k=JSON.stringify({...strip(clone(e)),g:0});if(seen.has(k))return false;seen.add(k);return true});log(`${n-S.ents.length} duplicate object(s) deleted`);changed()},
   QSELECT:()=>showModal({title:'Quick select',html:`<div class="pform"><label>Object type<select id="qT"><option value="">Any</option>${Object.entries(TN).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><label>Layer<select id="qL"><option value="">Any</option>${S.layers.map(l=>`<option>${esc(l.name)}</option>`).join('')}</select></label></div>`,ok:{label:'Select',fn:()=>{const t=$('#qT').value,l=$('#qL').value;sel.clear();S.ents.forEach(e=>{if(editable(e)&&(!t||e.t===t)&&(!l||e.layer===l))sel.add(e.id)});log(`${sel.size} selected`);changed()}}}),
-  FIND:()=>showModal({title:'Find and replace text',html:'<div class="pform"><label>Find<input type="text" id="fA"></label><label>Replace with<input type="text" id="fB"></label></div>',ok:{label:'Replace all',fn:()=>{const a=$('#fA').value;if(!a)return;let n=0;save();S.ents.forEach(e=>{if(typeof e.s==='string'&&e.s.includes(a)){e.s=e.s.split(a).join($('#fB').value);n++}});log(`${n} text object(s) changed`);changed()}}}),START:()=>openStart()};
+  FIND:()=>findDialog(),START:()=>openStart()};
+/* Find and Replace, as in other CAD programs: Find (next), Replace, Replace All, a list of what was found, and options */
+var FINDO={a:'',b:'',where:'all',mc:false,ww:false,wc:false,tx:true,dm:true,ld:true,at:true};
+function findItems(){const o=FINDO,pool=o.where==='sel'&&FINDO.sel&&FINDO.sel.size?S.ents.filter(e=>FINDO.sel.has(e.id)):S.ents,out=[];
+  for(const e of pool){if(!visible(e))continue;
+    if(o.tx&&e.t==='text'&&typeof e.s==='string')out.push({e,k:'Text',get:()=>e.s,set:v=>e.s=v});
+    else if(o.ld&&e.t==='leader'&&typeof e.s==='string')out.push({e,k:'Leader',get:()=>e.s,set:v=>e.s=v});
+    else if(o.dm&&e.t==='dim'&&e.txt)out.push({e,k:'Dimension',get:()=>e.txt,set:v=>e.txt=v});
+    else if(o.at&&e.t==='insert'){for(const a of attDefs(e.name).filter(a=>!a.con)){const v=e.att&&e.att[a.tag]!=null?e.att[a.tag]:a.def;if(v!=null&&v!=='')out.push({e,k:'Attribute '+a.tag,get:()=>e.att&&e.att[a.tag]!=null?e.att[a.tag]:a.def,set:x=>{e.att=e.att||{};e.att[a.tag]=x}})}}}
+  return out}
+function findRx(){const o=FINDO;if(!o.a)return null;let p=o.wc?o.a.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.').replace(/#/g,'\\d'):o.a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');if(o.ww)p='(?<![\\w])'+p+'(?![\\w])';try{return new RegExp(p,o.mc?'g':'gi')}catch(x){return null}}
+function findDialog(){FINDO.sel=new Set(sel);if(FINDO.sel.size)FINDO.where='sel';else if(FINDO.where==='sel')FINDO.where='all';let hits=[],cur=-1;
+  const ck=(k,l)=>`<label class="fck"><input type="checkbox" data-fo="${k}" ${FINDO[k]?'checked':''}> ${l}</label>`;
+  showModal({title:'Find and Replace',html:`<div class="pform"><label>Find what<input type="text" id="fA" value="${esc(FINDO.a)}" autocomplete="off"></label><label>Replace with<input type="text" id="fB" value="${esc(FINDO.b)}" autocomplete="off"></label>
+    <label>Find where<select id="fW"><option value="all">Entire drawing (this space)</option><option value="sel" ${FINDO.sel.size?'':'disabled'}>Selected objects (${FINDO.sel.size})</option></select></label></div>
+    <div class="fopts"><div>${ck('mc','Match case')}${ck('ww','Find whole words only')}${ck('wc','Use wildcards (* ? #)')}</div><div>${ck('tx','Text')}${ck('dm','Dimension text')}${ck('ld','Leader text')}${ck('at','Block attribute values')}</div></div>
+    <div class="fbtns"><button type="button" class="fb pri" id="fNext">Find next</button><button type="button" class="fb" id="fRep">Replace</button><button type="button" class="fb" id="fAll">Replace all</button></div>
+    <div id="fMsg" class="fmsg"></div><div class="flist" id="fList"></div>`});
+  const A=$('#fA'),B=$('#fB'),W2=$('#fW'),M=$('#fMsg'),Lst=$('#fList');W2.value=FINDO.where;
+  const read=()=>{FINDO.a=A.value;FINDO.b=B.value;FINDO.where=W2.value;document.querySelectorAll('[data-fo]').forEach(c=>FINDO[c.dataset.fo]=c.checked)};
+  const search=()=>{read();const rx=findRx();hits=rx?findItems().filter(h=>{rx.lastIndex=0;return rx.test(String(h.get()))}):[];if(cur>=hits.length)cur=-1;
+    Lst.innerHTML=hits.length?`<table><tr><th>Object</th><th>Layer</th><th>Text</th></tr>${hits.map((h,i)=>`<tr data-fi="${i}" class="${i===cur?'on':''}"><td>${esc(h.k)}</td><td>${esc(h.e.layer)}</td><td>${esc(String(h.get()).replace(/\s+/g,' ').slice(0,80))}</td></tr>`).join('')}</table>`:'';
+    M.textContent=!FINDO.a?'Type what to find.':hits.length?`${hits.length} found.`:'No matches found.';return rx};
+  const show=i=>{cur=i;const h=hits[i];if(!h)return;sel.clear();sel.add(h.e.id);const b=extents([h.e]);if(b&&isFinite(b.x0)){const m=Math.max(b.x1-b.x0,b.y1-b.y0)*1.5+1;zoomBox({x0:b.x0-m,y0:b.y0-m,x1:b.x1+m,y1:b.y1+m})}changed();
+    Lst.querySelectorAll('tr.on').forEach(t=>t.classList.remove('on'));const tr=Lst.querySelector(`tr[data-fi="${i}"]`);if(tr){tr.classList.add('on');tr.scrollIntoView({block:'nearest'})}M.textContent=`${i+1} of ${hits.length}: ${h.k}`};
+  const next=()=>{const was=hits[cur];search();if(!hits.length)return;let i=was?hits.findIndex(h=>h.e===was.e&&h.k===was.k):-1;show(i<0?(cur+1)%hits.length:(i+1)%hits.length)};
+  const repOne=h=>{const rx=findRx();if(!rx||!editable(h.e))return false;const v=String(h.get()),nv=v.replace(rx,FINDO.b);if(nv===v)return false;h.set(nv);return true};
+  $('#fNext').onclick=next;
+  $('#fRep').onclick=()=>{read();const h=hits[cur];if(!h){next();return}save();const ok=repOne(h);changed();const k=cur;search();if(!ok)M.textContent='That object is on a locked layer and was not changed.';if(hits.length)show(Math.min(k,hits.length-1));else M.textContent='Replaced. No more matches.'};
+  $('#fAll').onclick=()=>{search();if(!hits.length)return;save();let n=0,lk=0;hits.forEach(h=>{if(repOne(h))n++;else if(!editable(h.e))lk++});changed();log(`Find and Replace: ${n} object(s) changed${lk?`, ${lk} on locked layers skipped`:''}.`);search();M.textContent=`${n} replaced${lk?`, ${lk} on locked layers skipped`:''}.`};
+  Lst.onclick=ev=>{const tr=ev.target.closest('[data-fi]');if(tr)show(+tr.dataset.fi)};
+  [A,W2].forEach(x=>x.addEventListener('change',search));document.querySelectorAll('[data-fo]').forEach(c=>c.onchange=search);
+  A.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();next()}});B.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();$('#fRep').click()}});
+  setTimeout(()=>{A.focus();A.select();if(FINDO.a)search()},0)}
 /* ---------- block attributes ---------- */
 const attDefs=n=>((S.blocks[n]||{}).ents||[]).filter(c=>c.t==='attdef');
 const attDefaults=n=>Object.fromEntries(attDefs(n).filter(a=>!a.con).map(a=>[a.tag,a.def||'']));
@@ -4185,6 +4222,9 @@ class LSS{constructor(ids){this.ids=[...ids];this.n=++LSS.k}}LSS.k=0;
 class LErr extends Error{}
 const LSYMS=new Map(),lsym=n=>{n=n.toUpperCase();let s=LSYMS.get(n);if(!s){s=new LSym(n);LSYMS.set(n,s)}return s};
 const LT=lsym('T'),LVOID={void:1},LV=new Map(),LCMD=new Set(),GENP=Object.getPrototypeOf(function*(){});
+/* a long LISP command pauses now and then (LTICK) so the window stays usable and Esc can stop it;
+   code that must finish at once (reactors, dialog actions, loading) keeps a step limit */
+const LTICK={k:'tick',msg:'Working… press Esc to stop'};let LSYNC=0;
 let LOUT='',LSTEPS=0,LACT=null,LINIT=null,LPREV=null,LFILES={};
 const LKEY='draftline-lisp-v1';try{LFILES=JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){LFILES={}}
 const lsaveFiles=()=>{try{localStorage.setItem(LKEY,JSON.stringify(LFILES))}catch(e){log('; Could not keep the LISP files for next time: browser storage is full or turned off.')}};
@@ -4217,7 +4257,7 @@ function lread(src){let i=0;const n=src.length;
 /* evaluator: generators, so getpoint and command can wait for the user */
 const LSF={};
 function* lev(x){
-  if(++LSTEPS>4e6)throw new LErr('too many steps (endless loop?)');
+  if(++LSTEPS%50000===0){if(LSYNC){if(LSTEPS>6e7)throw new LErr('too many steps (endless loop?)')}else yield LTICK}
   if(x instanceof LSym)return x===LT?LT:LV.has(x)?LV.get(x):x.n[0]===':'?x:null;
   if(!Array.isArray(x))return x;
   const h=x[0];if(h instanceof LSym&&LSF[h.n])return yield* LSF[h.n](x);
@@ -4391,6 +4431,7 @@ function* lcommand(...a){
     const raw=nm.replace(/^[_.+]+/,'').toUpperCase(),dash=raw.startsWith('-'),base=dash?raw.slice(1):raw,name=ALIAS[base]&&!LCMD.has(base)?ALIAS[base]:base;BLKX=name==='BLOCK';
     if(Number(LSV.CMDECHO))log('Command: '+raw);
     const sp=LCSP[raw]||LCSP[name];if(sp){i=sp(a,i);continue}
+    if(!/^[_+]*\./.test(nm)&&lundefOk(name)){yield* lcall(LV.get(lsym('C:'+name)),[]);continue}
     const f=dash&&C['-'+name]?C['-'+name]:C[name];
     if(f&&Object.getPrototypeOf(f)===GENP){sel.clear();const g=f();LACT={g,r:{done:false}};lstep(undefined);continue}
     immediate(name,raw)}}
@@ -5018,14 +5059,23 @@ Object.entries(LB).forEach(([k,f])=>{f.ln=k;LV.set(lsym(k),f)});LV.set(lsym('PI'
 const lfind=n=>{const b=n.replace(/^.*[\\/]/,'').replace(/\.lsp$/i,'').toLowerCase();return Object.keys(LFILES).find(k=>k.toLowerCase().replace(/\.lsp$/i,'')===b)};
 /* running */
 function* lfinish(){while(LACT){const v=LACT.r.value.inplace&&LACT.r.value.k==='str'?null:yield* lask(LACT.r.value);lstep(v)}}
-function lsync(g){const r=g.next();if(!r.done){try{g.return()}catch(e){}throw new LErr('this needs input; run it from the command line instead')}return r.value}
+function lsync(g){let r;LSYNC++;try{r=g.next()}finally{LSYNC--}if(!r.done){try{g.return()}catch(e){}throw new LErr('this needs input; run it from the command line instead')}return r.value}
 function lerrMsg(e){return e instanceof LErr?e.message:'error: '+e.message}
 function* ltop(body,echo){LSTEPS=0;LOUT='';LINIT=null;LCAN=false;LCATCH=0;LSAVED=false;LMK={blk:null,ins:null};let done=false;
   try{const r=yield* body();yield* lfinish();lflush();if(echo&&r!==LVOID)log(lstr(r,1));done=true;return}
   catch(e){done=true;if(LACT){try{LACT.g.return()}catch(x){}LACT=null}lflush();if(!(e instanceof LErr))console.error(e);if(!e.handled)yield* lhandle(e)}
   finally{if(!done){if(LACT){try{LACT.g.return()}catch(x){}LACT=null}lcancelHook()}}}
 function lstart(name,body,echo){if(cmd)cancel(true);cmd={name,g:ltop(body,echo)};cmd.req=null;step(undefined)}
-function lregCmd(n){LCMD.add(n);if(C[n]&&!C[n].lisp)return;const f=function*(){yield* ltop(()=>lcall(LV.get(lsym('C:'+n)),[]),false)};f.lisp=true;C[n]=f}
+function lcmdFn(n){const f=function*(){yield* ltop(()=>lcall(LV.get(lsym('C:'+n)),[]),false)};f.lisp=true;return f}
+function lregCmd(n){LCMD.add(n);if(C[n]&&!C[n].lisp)return;C[n]=lcmdFn(n)}
+/* UNDEFINE / REDEFINE as in other CAD programs: an undefined command runs the LISP command of the same name, if there is one; ".NAME" still runs the built-in one */
+const LUNDEF=new Set();
+const lundefOk=n=>LUNDEF.has(n)&&typeof LV!=='undefined'&&LV.get(lsym('C:'+n))!=null;
+function undefSet(nm,on){const n=String(nm||'').trim().replace(/^[_.]+/,'').toUpperCase();if(!n)return;if(on)LUNDEF.add(n);else if(!LUNDEF.delete(n))log(`"${n}" is not undefined.`)}
+C.UNDEFINE=function*(){const n=yield Q('str','Enter command name');undefSet(n,true)};
+C.REDEFINE=function*(){const n=yield Q('str','Enter command name');undefSet(n,false)};
+LCSP.UNDEFINE=(a,i)=>{if(typeof a[i]==='string')undefSet(a[i],true);return i+1};
+LCSP.REDEFINE=(a,i)=>{if(typeof a[i]==='string')undefSet(a[i],false);return i+1};
 function lisp(src,echo=true){let forms;try{forms=lread(src)}catch(e){log('; error: '+lerrMsg(e));return}lstart('(LISP)',()=>lbody(forms),echo)}
 function lispValue(src){return lsync(lbody(lread(src)))}
 function loadLispFiles(files){const list=[];let pending=files.length;files.forEach(f=>f.text().then(t=>{list.push([f.name,t]);if(--pending)return;

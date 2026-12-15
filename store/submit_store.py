@@ -82,7 +82,9 @@ def package_version(package):
 
 def prepare(submission, filename, version):
     """The last submission with the new package in place of the old ones."""
-    notes = (HERE / 'release-notes.txt').read_text(encoding='utf-8').strip()
+    # What's new starts with the version, e.g. "Version 1.4.10".
+    short = '.'.join(str(version).split('.')[:3])
+    notes = ('Version %s' % short) + '\n' + (HERE / 'release-notes.txt').read_text(encoding='utf-8').strip()
     if not 1 <= len(notes) <= 1500:
         raise ValueError('release-notes.txt must have 1 to 1500 characters')
     old = [p for p in submission.get('applicationPackages', []) if p.get('fileStatus') != 'PendingUpload']

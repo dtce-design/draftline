@@ -63,7 +63,9 @@ class Tests(unittest.TestCase):
         self.assertTrue(listing['description'].startswith('keep\n\nFree trial: '))
         again = S.prepare(copy.deepcopy(s.put) | {'applicationPackages': []}, 'x', '1.4.9.0')
         self.assertEqual(again['listings']['en-us']['baseListing']['description'].count('Free trial: '), 1)
-        self.assertEqual(listing['releaseNotes'], (S.HERE / 'release-notes.txt').read_text(encoding='utf-8').strip())
+        self.assertEqual(listing['releaseNotes'].split('\n', 1)[1], (S.HERE / 'release-notes.txt').read_text(encoding='utf-8').strip())
+        self.assertRegex(listing['releaseNotes'].split('\n', 1)[0], r'^Version \d+\.\d+\.\d+$')
+        self.assertTrue(again['listings']['en-us']['baseListing']['releaseNotes'].startswith('Version 1.4.9\n'))
         self.assertEqual(s.put['allowTargetFutureDeviceFamilies'], {'Desktop': True, 'Holographic': False})
         self.assertEqual((s.put['visibility'], s.put['targetPublishMode']), ('Public', 'Immediate'))
 
