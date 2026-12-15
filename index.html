@@ -694,7 +694,7 @@ const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.4.11';
+const APPVER='1.4.12';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -1188,7 +1188,13 @@ function xform(e,M){
     case'image':n.p=ap(M,e.p);n.u=lin(M,e.u);n.v=lin(M,e.v);break;
     case'mline':n.pts=e.pts.map(p=>ap(M,p));n.sc=(e.sc||20)*k;if(M[0]*M[3]-M[1]*M[2]<0)n.flip=!e.flip;break;
     case'hatch':{n.loops=e.loops.map(l=>l.map(p=>ap(M,p)));n.sc=(e.sc||1)*k;const v=lin(M,P(1,0));n.ang=(e.ang||0)+Math.atan2(v.y,v.x);break}
-    case'text':case'attdef':{n.p=ap(M,e.p);n.h=e.h*k;const v=lin(M,P(Math.cos(e.rot),Math.sin(e.rot)));n.rot=Math.atan2(v.y,v.x);break}
+    case'text':case'attdef':{n.p=ap(M,e.p);n.h=e.h*k;const r0=e.rot||0,v=lin(M,P(Math.cos(r0),Math.sin(r0)));n.rot=Math.atan2(v.y,v.x);
+      /* mirrored text stays readable (MIRRTEXT 0, as in other CAD programs): it keeps the mirrored place and box, and its justification flips instead of the letters */
+      if(det<0&&!(typeof LSV!=='undefined'&&Number(LSV.MIRRTEXT)===1)){const dA=Math.abs(Math.atan2(Math.sin(n.rot+Math.PI-r0),Math.cos(n.rot+Math.PI-r0))),dB=Math.abs(Math.atan2(Math.sin(n.rot-r0),Math.cos(n.rot-r0)));
+        const j=e.jst||'L',hz=j.length>1?j[1]:j==='M'?'C':j,vt=j.length>1?j[0]:j==='M'?'M':'';let H=hz,Vt=vt;
+        if(dA<=dB){n.rot=n.rot+Math.PI;H={L:'R',R:'L',C:'C'}[hz]||hz}else Vt={T:'B',B:'T',M:'M','':'T'}[vt];
+        n.rot=Math.atan2(Math.sin(n.rot),Math.cos(n.rot));if(Math.abs(n.rot)<1e-9)n.rot=0;const nj=Vt===''?(H==='C'&&j==='M'?'M':H):(Vt==='M'&&H==='C'&&j==='M'?'M':Vt+H);if(nj==='L')delete n.jst;else n.jst=nj}
+      break}
     case'insert':{n.p=ap(M,e.p);const v=lin(M,P(Math.cos(e.rot||0),Math.sin(e.rot||0)));n.rot=Math.atan2(v.y,v.x);n.sx=(e.sx??1)*k;n.sy=(e.sy??1)*k*(det<0?-1:1);break}
     case'dim':n.a=ap(M,e.a);n.b=ap(M,e.b);n.p=ap(M,e.p);if(e.q)n.q=ap(M,e.q);if(e.mode==='arc'&&n.q&&(M[0]*M[3]-M[1]*M[2])<0){const t=n.b;n.b=n.q;n.q=t}if(Math.abs(k-1)>1e-9)n.h=(e.h||dsty(e).h)*k;if(['h','v','rot'].includes(e.mode)){const a0=e.mode==='h'?0:e.mode==='v'?Math.PI/2:e.ang||0,v=lin(M,P(Math.cos(a0),Math.sin(a0))),an=Math.atan2(v.y,v.x);if(Math.abs(Math.sin(an))<1e-9){n.mode='h';delete n.ang}else if(Math.abs(Math.cos(an))<1e-9){n.mode='v';delete n.ang}else{n.mode='rot';n.ang=an}}if(dimBlk(e)){n.bm=mulM(M,e.bm||[1,0,0,1,0,0]);n._bs=dimSig(n)}break;
     case'vport':{const a=ap(M,e.p0),b=ap(M,e.p1);n.p0=P(Math.min(a.x,b.x),Math.min(a.y,b.y));n.p1=P(Math.max(a.x,b.x),Math.max(a.y,b.y));break}
@@ -1714,6 +1720,8 @@ C['-HATCH']=function*(){let pat=S.hpat,sc=S.hsc,an=S.hang,made=0;
     if(v.kw==='Select objects'){const ids=yield*getSel();sel.clear();if(!ids)continue;mk(ids.map(byId).filter(Boolean).map(tagLoop).filter(Boolean));continue}
     if(v.kw){yield Q('str',`Enter a value for ${v.kw}`);continue}
     mk(findBoundary(v))}};
+/* all the justifications of other CAD programs, with the names their Properties palette uses */
+const JSTN={L:'Left',C:'Center',R:'Right',M:'Middle',TL:'Top left',TC:'Top center',TR:'Top right',ML:'Middle left',MC:'Middle center',MR:'Middle right',BL:'Bottom left',BC:'Bottom center',BR:'Bottom right'};
 const JSTK={Left:'L',Center:'C',Right:'R',Middle:'M',TL:'TL',TC:'TC',TR:'TR',ML:'ML',MC:'MC',MR:'MR',BL:'BL',BC:'BC',BR:'BR'};let TEND=null;
 function* askJst(names){const k=yield Q('kw','Enter a justification option',{kw:names});return k?JSTK[k.kw]:'L'}
 function* askStyle(){const n=yield Q('str',`Enter style name <${S.tstyle}>`);if(!n)return;const k=Object.keys(S.tstyles).find(x=>x.toUpperCase()===n.trim().toUpperCase());if(k)S.tstyle=k;else log(`Text style "${n}" not found.`)}
@@ -2336,7 +2344,7 @@ function fields(e){
     case'region':{const a=entArea(e);return[ro('Area',fmt(a.area,4)),ro('Perimeter',fmt(a.per,4)),ro('Loops',e.loops.length)]}
     case'wipeout':return[ro('Area',fmt(entArea(e).area,4)),n('Show frames (all wipeouts)',S.wipeFrame===false?'No':'Yes',v=>S.wipeFrame=v==='Yes',['Yes','No'])];
     case'hatch':return[n('Pattern',e.pat,v=>e.pat=v,HP),...(e.pat==='GRADIENT'?[n('Color 2',e.c2||'#ffffff',v=>e.c2=v,'s')]:[]),n('Scale',e.sc,v=>{if(v>0)e.sc=v}),n('Angle °',deg(e.ang||0),v=>e.ang=rad(v)),ro('Area',fmt(entArea(e).area,4)),ro('Loops',e.loops.length)];
-    case'text':return[n('Contents',e.s,v=>e.s=v,'ta'),annoF(e),n('Justify',{L:'Left',C:'Center',R:'Right',M:'Middle'}[e.jst||'L'],v=>setJst(e,{Left:'L',Center:'C',Right:'R',Middle:'M'}[v]||'L'),['Left','Center','Right','Middle']),n('Text style',e.st||'Standard',v=>e.st=v,Object.keys(S.tstyles)),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot),v=>e.rot=rad(v)),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v)];
+    case'text':return[n('Contents',e.s,v=>e.s=v,'ta'),annoF(e),n('Justify',JSTN[e.jst||'L']||'Left',v=>setJst(e,Object.keys(JSTN).find(k=>JSTN[k]===v)||'L'),Object.values(JSTN)),n('Text style',e.st||'Standard',v=>e.st=v,Object.keys(S.tstyles)),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot),v=>e.rot=rad(v)),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v)];
     case'leader':return[n('Contents',e.s,v=>e.s=v,'ta'),annoF(e),n('Leader style',e.ls||'Standard',v=>e.ls=v,Object.keys(S.lstyles)),n('Text style',lsty(e).ts||'Standard',v=>{e.ts=v},Object.keys(S.tstyles)),n('Text height',e.h||dsty(e).h,v=>{if(v>0)e.h=v}),ro('Vertices',e.pts.length)];
     case'attdef':return[n('Tag',e.tag,v=>{const s=v.trim().toUpperCase().replace(/\s+/g,'_');if(s)e.tag=s},'s'),n('Prompt',e.prompt||'',v=>e.prompt=v,'s'),n('Default',e.def||'',v=>e.def=v,'s'),n('Height',e.h,v=>{if(v>0)e.h=v}),n('Rotation °',deg(e.rot||0),v=>e.rot=rad(v)),n('Invisible',e.inv?'Yes':'No',v=>{if(v==='Yes')e.inv=true;else delete e.inv},['Yes','No']),n('Constant',e.con?'Yes':'No',v=>{if(v==='Yes')e.con=true;else delete e.con},['Yes','No'])];
     case'insert':return[...attDefs(e.name).filter(a=>!a.con).map(a=>n(a.prompt||a.tag,(e.att&&e.att[a.tag]!=null?e.att[a.tag]:a.def)||'',v=>{e.att=e.att||{};e.att[a.tag]=v},'s')),ro('Block',e.name),n('Position X',e.p.x,v=>e.p.x=v),n('Position Y',e.p.y,v=>e.p.y=v),n('Scale',e.sx??1,v=>{if(v>0){const s=Math.sign(e.sy??1)||1;e.sx=v;e.sy=v*s}}),n('Rotation °',deg(e.rot||0),v=>e.rot=rad(v)),ro('Objects',(S.blocks[e.name]||{ents:[]}).ents.length)];
@@ -2628,7 +2636,7 @@ function ctxRibbon(e){if(!e)return'';const G=(t,h)=>`<div class="grp"><div class
   /* a multileader has a text style (its own, or the one of its leader style) and a leader style */
   const isL=e.t==='leader',opts=(L,cur)=>Object.keys(L||{}).map(n=>`<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('');
   return G('Style',`<div class="rmini"><label class="rrow" title="Text style"><span class="rlab">A</span><select data-cx="${isL?'ts':'st'}" aria-label="Text style">${opts(S.tstyles,isL?lsty(e).ts||'Standard':e.st||'Standard')}</select></label>${isL?`<label class="rrow" title="Leader style"><span class="rlab">↗</span><select data-cx="ls" aria-label="Leader style">${opts(S.lstyles,e.ls||'Standard')}</select></label>`:''}${num('h','Text height','H',isL?(e.h||dsty(e).h):e.h)}${isL?'':num('rot','Rotation (°)','∠',deg(e.rot||0))}</div>`)
-    +(isL?'':G('Paragraph',`<div class="rmini jst">${[['L','Left','<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'],['C','Center','<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>'],['R','Right','<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'],['M','Middle','<path d="M4 9h16M7 12h10M4 15h16"/>']].map(([k,l,ic])=>`<button type="button" class="jb ${(e.jst||'L')===k?'on':''}" data-cxj="${k}" title="${l}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">${ic}</svg></button>`).join('')}</div>`))
+    +(isL?'':G('Paragraph',`<div class="rmini jst">${[['L','Left','<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>'],['C','Center','<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>'],['R','Right','<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>'],['M','Middle','<path d="M4 9h16M7 12h10M4 15h16"/>']].map(([k,l,ic])=>`<button type="button" class="jb ${(e.jst||'L')===k?'on':''}" data-cxj="${k}" title="${l}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">${ic}</svg></button>`).join('')}<label class="rrow" title="Justify"><select data-cx="jst" aria-label="Justify">${Object.entries(JSTN).map(([k,l])=>`<option value="${k}" ${(e.jst||'L')===k?'selected':''}>${l}</option>`).join('')}</select></label></div>`))
     +G('Insert',`<div class="rmini sym">${['°','±','Ø','²','³','µ','≈','≠','≤','≥','∠','Δ'].map(s=>`<button type="button" class="symb" data-sym="${s}" title="Insert ${s}">${s}</button>`).join('')}</div>`)
     +G('Tools',B('Find & Replace','<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/>','data-c="FIND"')+B('Text Styles','<path d="M5 20 12 4l7 16M8 14h8"/>','data-c="STYLE"'))
     +G('Close',B('Close Text Editor',X,'data-cxclose'))}
@@ -3527,9 +3535,11 @@ function docsState(){return{docs:DOCS.map((d,i)=>i===DCUR?{S,U:{tab:UIS.tab,ms:U
 $('#fopen').onchange=async ev=>{const files=[...ev.target.files];ev.target.value='';openFiles(files)};
 /* the Windows app hands over files together with their handles, so Ctrl+S writes back to the same file */
 window.draftlineOpen=(files,hs,paths)=>{$('#startup').hidden=true;return openFiles(files,hs,paths)};
+/* a file that is already open in a tab is not opened a second time: its tab comes to the front, as in other CAD programs */
+async function openDocOf(h,path){const pn=x=>String(x||'').replace(/\//g,'\\').toLowerCase();for(let i=0;i<DOCS.length;i++){const hh=i===DCUR?FH:DOCS[i]&&DOCS[i].fh;if(!hh)continue;const m=FHM.get(hh);if(path&&m&&m.path&&pn(m.path)===pn(path))return i;try{if(h&&h!==hh&&h.isSameEntry&&hh.kind===h.kind&&await h.isSameEntry(hh))return i}catch(x){}if(h&&h===hh)return i}return -1}
 async function openFiles(files,hs=[],paths=[]){
   const lsps=files.filter(f=>/\.lsp$/i.test(f.name));if(lsps.length)loadLispFiles(lsps);
-  for(const f of files.filter(f=>!/\.lsp$/i.test(f.name))){try{let srcOwn=false,srcLoss={};const isDwg=/\.dwg$/i.test(f.name),txt=isDwg?await dwgToDxf(f):await f.text();
+  for(const f of files.filter(f=>!/\.lsp$/i.test(f.name))){{const k=await openDocOf(hs[files.indexOf(f)],paths[files.indexOf(f)]);if(k>=0){if(k!==DCUR)switchDoc(k);log(`${f.name} is already open.`);continue}}try{let srcOwn=false,srcLoss={};const isDwg=/\.dwg$/i.test(f.name),txt=isDwg?await dwgToDxf(f):await f.text();
     if(isDwg||/\.dxf$/i.test(f.name)){const r=fromDXF(txt),o=blank();srcLoss=r.lossy;srcOwn=r.own&&(!isDwg||new TextDecoder().decode(await f.slice(0,6).arrayBuffer())==='AC1015');o.name=f.name.replace(/\.(dxf|dwg)$/i,'');dxfLayers(o,r);o.blocks=r.blocks;const own=r.layouts&&r.layouts.length;if(own)o.layouts=[{name:'Layout1',paper:'ISO A3',land:true,ents:[],view:null}];openAsDoc(o);addOpened(r.ents);if(own)S.layouts=r.layouts.map(l=>{const L={name:l.name,paper:'Custom',pw:l.w,ph:l.h,land:l.w>=l.h,ents:[],view:null,...(l.plt?{plt:l.plt}:{})};l.ents.forEach(e=>addTo(L.ents,l.ox||l.oy?xform(e,trM(P(l.ox,l.oy))):e));return L});renderTabs();const sk=Object.entries(r.skipped||{});log(`Opened ${f.name}: ${r.ents.length} objects, ${Object.keys(r.blocks).length} blocks`+(sk.length?`. Not shown: ${sk.map(([k,v])=>v+' '+k).join(', ')}`:''))}
     else{const d=JSON.parse(txt);if(!(d.ents||d.model)||!d.layers)throw new Error('Not a Draftline drawing');openAsDoc(Object.assign(blank(),d));log(`Opened ${f.name}`)}
     {const h=hs[files.indexOf(f)]||null;FH=h;if(h)FHM.set(h,{path:paths[files.indexOf(f)]||'',bak:isDwg||/\.dxf$/i.test(f.name)?!srcOwn:false,loss:srcLoss,lm:f.lastModified});lockCheck();stashDoc()}
@@ -4052,7 +4062,7 @@ C.SCALETEXT=function*(){const ids=yield*getSel();if(!ids)return;const ts=ids.map
   const v=yield Q('num','Specify new model height or [Scale]',{kw:['Scale']});if(v==null)return;let f=null,h=null;if(v.kw){const k=yield Q('num','Specify scale factor');if(!(k>0))return;f=+k}else if(+v>0)h=+v;else return;
   save();for(const e of ts){const cur=e.h||((e.t==='dim'||e.t==='leader')?dsty(e).h:2.5);e.h=h!=null?(e.anno?h/annoK():h):cur*f}log(`${ts.length} text object(s) changed.`);changed()};
 C.JUSTIFYTEXT=function*(){const ids=yield*getSel();if(!ids)return;const ts=ids.map(byId).filter(e=>e&&e.t==='text');sel.clear();if(!ts.length){log('No single-line or multiline text selected.');return}
-  const k=yield Q('kw','Enter a justification option [Left/Center/Right/Middle] <Left>',{kw:['Left','Center','Right','Middle']});const j={Left:'L',Center:'C',Right:'R',Middle:'M'}[(k&&k.kw)||'Left'];
+  const k=yield Q('kw','Enter a justification option <Left>',{kw:Object.keys(JSTK)});const j=JSTK[(k&&k.kw)||'Left'];
   save();ts.forEach(e=>setJst(e,j));log(`${ts.length} text object(s) justified ${(k&&k.kw)||'Left'}; they stay where they were.`);changed()};
 /* ---------- write block, paste as block ---------- */
 function usedBlocks(ents,set=new Set()){for(const e of ents)if(e.t==='insert'&&S.blocks[e.name]&&!set.has(e.name)){set.add(e.name);usedBlocks(S.blocks[e.name].ents,set)}return set}
