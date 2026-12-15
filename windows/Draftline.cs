@@ -97,10 +97,19 @@ static class Program
         readonly WebView2 web = new WebView2();
         readonly List<string> waiting;
         bool ready, mayClose, asking;
+        // 0: the main window. A drawing tab dragged out of a window opens in a window of its own (1, 2, ...).
+        readonly int win; readonly string move;
+        static int nextWin = 1;
+        static readonly List<MainForm> windows = new List<MainForm>();
+        static MainForm main;
+        static Task<CoreWebView2Environment> shared;
 
-        public MainForm(List<string> files, bool listen)
+        public MainForm(List<string> files, bool listen) : this(files, listen, 0, null) { }
+        MainForm(List<string> files, bool listen, int win, string move)
         {
-            waiting = files;
+            waiting = files; this.win = win; this.move = move;
+            windows.Add(this); if (win == 0) main = this;
+            FormClosed += (s, e) => windows.Remove(this);
             Text = "Draftline 2D";
             BackColor = Color.FromArgb(0x13, 0x17, 0x1c);
             float k = 1f;
@@ -111,7 +120,16 @@ static class Program
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             var wa = Screen.PrimaryScreen.WorkingArea;
             if (Width > wa.Width || Height > wa.Height) WindowState = FormWindowState.Maximized;
-            LoadPlace();
+            if (win == 0) LoadPlace();
+            else
+            {
+                // Where the tab was let go, kept on the screen.
+                Size = new Size((int)(1100 * k), (int)(740 * k));
+                var sc = Screen.FromPoint(Cursor.Position).WorkingArea;
+                StartPosition = FormStartPosition.Manual;
+                Location = new Point(Math.Max(sc.Left, Math.Min(Cursor.Position.X - 120, sc.Right - Width)), Math.Max(sc.Top, Math.Min(Cursor.Position.Y - 20, sc.Bottom - Height)));
+                if (Width > sc.Width || Height > sc.Height) WindowState = FormWindowState.Maximized;
+            }
             web.Dock = DockStyle.Fill;
             web.DefaultBackgroundColor = BackColor;
             Controls.Add(web);
@@ -128,7 +146,7 @@ static class Program
 
         async Task Start()
         {
-            if (!License.Allowed && !License.Ask(this)) { Quit(); return; }
+            if (win == 0 && !License.Allowed && !License.Ask(this)) { Quit(); return; }
             string appDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "app");
             if (!File.Exists(Path.Combine(appDir, "index.html")))
             {
@@ -136,7 +154,8 @@ static class Program
                 Quit(); return;
             }
             CoreWebView2Environment env;
-            try { env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(DataDir, "WebView2")); await web.EnsureCoreWebView2Async(env); }
+            // All windows share one WebView2 folder, so they share the autosave and the remembered files.
+            try { if (shared == null) shared = CoreWebView2Environment.CreateAsync(null, Path.Combine(DataDir, "WebView2")); env = await shared; await web.EnsureCoreWebView2Async(env); }
             catch (WebView2RuntimeNotFoundException)
             {
                 if (MessageBox.Show(this, "Draftline needs the WebView2 Runtime from Microsoft. It is part of Windows 11, but it is missing on this computer. Open the download page?", "Draftline 2D", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
@@ -190,7 +209,7 @@ static class Program
                                 full.Append(full.Length > 0 ? "," : "").Append(Json(one.Trim()));
                 }
                 catch { }
-            await core.AddScriptToExecuteOnDocumentCreatedAsync("if(location.hostname==='" + Host + "'){window.DL_HOST=1;window.DL_FONTS=[" + fonts + "];window.DL_FULL=[" + full + "];window.DL_LIC=" + Json(License.Status) + "}");
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("if(location.hostname==='" + Host + "'){window.DL_HOST=1;window.DL_FONTS=[" + fonts + "];window.DL_FULL=[" + full + "];window.DL_LIC=" + Json(License.Status) + ";window.DL_WIN=" + win + ";window.DL_MOVE=" + (move == null ? "null" : Json(move)) + "}");
             // The version in the address makes sure an updated app never shows an old kept copy.
             core.Navigate("https://" + Host + "/index.html?v=" + Application.ProductVersion);
         }
@@ -268,6 +287,14 @@ static class Program
             Uri u;
             if (!Uri.TryCreate(e.Source, UriKind.Absolute, out u) || u.Host != Host) return;
             if (e.WebMessageAsJson == "{\"type\":\"openDialog\"}") { BeginInvoke((Action)OpenDialog); return; }
+            var w = Regex.Match(e.WebMessageAsJson, "^\\{\"type\":\"(detach|moved)\",\"tok\":\"([0-9-]{1,60})\"\\}$");
+            if (w.Success)
+            {
+                string tok = w.Groups[2].Value;
+                if (w.Groups[1].Value == "detach") BeginInvoke((Action)(() => new MainForm(new List<string>(), false, nextWin++, tok).Show()));
+                else foreach (var f in windows.ToArray()) if (f.ready && f.web.CoreWebView2 != null) f.web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"detached\",\"tok\":" + Json(tok) + "}");
+                return;
+            }
             if (e.WebMessageAsJson == "{\"type\":\"license\"}")
             {
                 BeginInvoke((Action)(() => { License.Ask(this); web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"lic\",\"text\":" + Json(License.Status) + "}"); web.Focus(); }));
@@ -321,10 +348,32 @@ static class Program
         // ----- closing -----
 
         // Keeps the autosave up to date, then asks only when the page itself would ask (unsaved drawings).
+        // Another window hands its drawings to the main window, where they come back as tabs.
+        async Task Park()
+        {
+            if (!ready || web.CoreWebView2 == null) return;
+            try
+            {
+                await web.CoreWebView2.ExecuteScriptAsync("window.dlParked=0;window.dlPark&&window.dlPark()");
+                for (int i = 0; i < 50; i++) { if (await web.CoreWebView2.ExecuteScriptAsync("window.dlParked") == "1") return; await Task.Delay(100); }
+            }
+            catch { }
+        }
+
         async void OnClosingForm(object sender, FormClosingEventArgs e)
         {
-            SavePlace();
+            if (win == 0) SavePlace();
             if (mayClose || !ready || web.CoreWebView2 == null) return;
+            if (win > 0 && e.CloseReason != CloseReason.WindowsShutDown)
+            {
+                e.Cancel = true;
+                if (asking) return;
+                asking = true;
+                await Park();
+                mayClose = true; Close();
+                if (main != null && main.ready && !main.IsDisposed && main.web.CoreWebView2 != null) main.web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"merge\"}");
+                return;
+            }
             if (e.CloseReason == CloseReason.WindowsShutDown) { try { var t = web.CoreWebView2.ExecuteScriptAsync("dispatchEvent(new Event('pagehide'))"); } catch { } return; }
             e.Cancel = true;
             if (asking) return;
@@ -339,6 +388,8 @@ static class Program
                 }
                 catch { }
                 if (r == "true" && MessageBox.Show(this, "Some drawings have changes that are not saved to a file. Close Draftline anyway?", "Draftline 2D", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                // The other windows keep their drawings; they are tabs here the next time Draftline starts.
+                foreach (var f in windows.ToArray()) if (f != this && !f.IsDisposed) { await f.Park(); f.mayClose = true; f.Close(); }
                 Quit();
             }
             finally { asking = false; }

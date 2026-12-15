@@ -1,7 +1,3 @@
-Draftline 2D is a full Windows app that works without internet.
-
+- Drawing tabs can be dragged to change their order. Drag a tab down onto the drawing, or right-click it and choose "Move to new window", to open that drawing in a window of its own, for example on a second monitor. Closing that window puts the drawing back as a tab.
+- Draw Order has all its options: Bring to front, Send to back, Bring above objects, Send under objects, Bring text, dimensions or leaders to front, and Send hatches to back. It is also in the right-click menu of selected objects (DR).
 - Everything can be used free for 7 days. After that, an access code from DTCE is needed. Your drawings stay on your computer.
-- The Start page shows how many days are left, and "Enter access code" opens the window for the code.
-- Save goes straight back to the DWG or DXF you opened, in its own folder. The original is kept once as a .bak file.
-- Layouts and viewports of DWG files are opened and kept when saving.
-- All fonts installed on your computer are in the font list, together with the SHX fonts.

@@ -158,6 +158,7 @@ body.clean .pal.float{display:none}
 .ftx{width:22px;height:22px;border:0;background:transparent;color:var(--mute);border-radius:3px;cursor:pointer;font-size:15px;line-height:1}
 .ftx:hover{background:var(--pan2);color:var(--ink)}
 .ft.add{padding:2px 11px}
+body.ftdrag,body.ftdrag .ft{cursor:grabbing}body.ftdrag .ft.on{opacity:.75}#ftabs.ftout{box-shadow:inset 0 -2px 0 var(--acc);opacity:.6}
 .cmdbar{display:flex}
 .cgrip{width:12px;flex:none;cursor:grab;touch-action:none;border-radius:6px 0 0 6px;background:repeating-linear-gradient(0deg,#4b5867 0 2px,transparent 2px 5px) center/4px 100% no-repeat}
 .cgrip:hover{background-color:#1c232b}
@@ -654,7 +655,9 @@ select option,select optgroup{background:var(--pan);color:var(--ink)}
 {
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),view=$('#view');let ctx=cv.getContext('2d');let DIRTY=false,FH=null;const HID=new Set();
-const TAU=Math.PI*2,EPS=1e-9,KEY='draftline-2d-v2';
+/* WIN: 0 for the main window of the Windows app; a drawing dragged out of it gets a window of its own, with its own autosave */
+const WIN=window.DL_WIN|0,KEY0='draftline-2d-v2';
+const TAU=Math.PI*2,EPS=1e-9,KEY=KEY0+(WIN?'-w'+WIN:'');
 const P=(x,y)=>({x,y});
 const add=(a,b)=>P(a.x+b.x,a.y+b.y),sub=(a,b)=>P(a.x-b.x,a.y-b.y),mul=(a,k)=>P(a.x*k,a.y*k);
 const dot=(a,b)=>a.x*b.x+a.y*b.y,cross=(a,b)=>a.x*b.y-a.y*b.x;
@@ -688,7 +691,7 @@ const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.4.7';
+const APPVER='1.4.8';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -816,7 +819,8 @@ function undo(){if(isLocked()){lockMsg();return}if(!undoS.length){log('Nothing t
 function redo(){if(isLocked()){lockMsg();return}if(!redoS.length){log('Nothing to redo');return}DIRTY=true;undoS.push(snap());restoreS(redoS.pop());sel.clear();changed()}
 let stT=0;
 let persistWarned=false,pend=false;
-function writePersist(){pend=false;saveFHs();try{localStorage.setItem(KEY,JSON.stringify(docsState()));persistWarned=false}catch(e){
+let PARKED=false;
+function writePersist(){if(PARKED)return;pend=false;saveFHs();try{localStorage.setItem(KEY,JSON.stringify(docsState()));persistWarned=false}catch(e){
   let one=false;try{const d=docsState();localStorage.setItem(KEY,JSON.stringify({docs:[d.docs[d.cur]],cur:0,T:d.T}));one=DOCS.length>1}catch(x){}
   if(!persistWarned){persistWarned=true;log(one?'Autosave is keeping only the current drawing: the browser storage is full. Save the other drawings to files.':'Autosave could not keep this drawing: the browser storage is full (large images use it up). Save to a file now so nothing is lost.')}}}
 function persist(){if(!OPT.autosave)return;clearTimeout(stT);pend=true;stT=setTimeout(writePersist,Math.max(100,(OPT.asDelay??.4)*1000))}
@@ -2073,7 +2077,7 @@ function rcMenu(x,y){const r=cmd&&cmd.req,go=n=>()=>exec(n);
     showCtx(x,y,[['Enter',()=>submit('')],['Cancel',()=>cancel()],...(me.gm||[]).filter(k=>k!==me.gmode).map(k=>[k,()=>{if(cmd===me)step({kw:k})}]),...r.kw.map(k=>[k,()=>{if(cmd===me)step({kw:k})}])]);return true}
   if(box){box=null;req();return true}
   const rep=lastCmd?[['Repeat '+lastCmd,()=>run(lastCmd)]]:[],n=sel.size;
-  showCtx(x,y,n?[...rep,['Erase',go('ERASE')],['Move',go('MOVE')],['Copy selection',go('COPY')],['Scale',go('SCALE')],['Rotate',go('ROTATE')],['Cut',go('CUTCLIP')],['Copy',go('COPYCLIP')],['Copy with base point',go('COPYBASE')],['Select similar',go('SELECTSIMILAR')],['Deselect all',()=>{sel.clear();changed()}],['Properties',()=>showSide()]]
+  showCtx(x,y,n?[...rep,['Erase',go('ERASE')],['Move',go('MOVE')],['Copy selection',go('COPY')],['Scale',go('SCALE')],['Rotate',go('ROTATE')],['Cut',go('CUTCLIP')],['Copy',go('COPYCLIP')],['Copy with base point',go('COPYBASE')],['Select similar',go('SELECTSIMILAR')],['Draw order ▸',()=>setTimeout(()=>showCtx(x,y,FLY.DRAWORDER.slice(0,4).map(([l,a])=>[l,()=>run('DRAWORDER',a)])))],['Deselect all',()=>{sel.clear();changed()}],['Properties',()=>showSide()]]
     :[...rep,['Paste',go('PASTECLIP')],['Undo',go('U')],['Redo',go('REDO')],['Pan',go('PAN')],['Zoom window',go('ZOOM')],['Zoom extents',go('EXTENTS')],['Quick select…',go('QSELECT')],['Options…',()=>optionsDialog('user')]]);return true}
 function click(s,shift){
   mouse=S2W(s.x,s.y);cp=curPt();const r=cmd&&cmd.req;
@@ -3237,7 +3241,7 @@ $('#beSave').onclick=()=>closeBedit(true);$('#beDiscard').onclick=()=>closeBedit
 
 /* ---------- multiple drawings (file tabs) ---------- */
 let DOCS=[],DCUR=0,docSeq=1;
-function stashDoc(){if(DCUR>=0&&DOCS[DCUR])DOCS[DCUR]={S,undo:undoS,redo:redoS,U:{tab:UIS.tab,ms:UIS.ms},dirty:DIRTY,fh:FH}}
+function stashDoc(){if(DCUR>=0&&DOCS[DCUR])DOCS[DCUR]={S,undo:undoS,redo:redoS,U:{tab:UIS.tab,ms:UIS.ms},dirty:DIRTY,fh:FH,tok:DOCS[DCUR].tok}}
 function loadDoc(i){const d=DOCS[i];normDoc(d.S);DCUR=i;HID.clear();DIRTY=!!d.dirty;FH=d.fh&&d.fh.createWritable?d.fh:null;UIS.bedit=null;$('#bebar').hidden=true;UIS.tab=d.U?d.U.tab:-1;UIS.ms=d.U?d.U.ms:null;setS(d.S);S.layers.forEach(l=>{if(l.lw==null)l.lw=.25});Object.values(S.blocks).forEach(b=>b.ents.forEach(e=>delete e.id));initLayouts();
   undoS=d.undo||[];redoS=d.redo||[];sel.clear();box=null;hover=null;zoomHist=[];bindView();stashDoc();changed()}
 function switchDoc(i){if(i===DCUR||!DOCS[i])return;if(UIS.bedit)closeBedit(true);if(cmd)cancel(true);stashDoc();loadDoc(i);log(`Drawing: ${S.name}`)}
@@ -3425,8 +3429,11 @@ const askModal=o=>new Promise(res=>showModal({title:o.title,text:o.text,html:o.h
 function lossNow(m){const o={...(m&&m.loss||{})},n=allLists().flat().filter(e=>e&&e.t==='image').length;if(n)o['attached pictures']=n;if((S.cons||[]).length)o['geometric constraints']=S.cons.length;return Object.entries(o).map(([k,v])=>v+' '+k)}
 /* saved files are remembered, so Ctrl+S still goes to the same file after the app was closed */
 const fhDb=()=>new Promise((res,rej)=>{const r=indexedDB.open('draftline-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('fh');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-let fhSig='',fhWait=null;async function saveFHs(force){if(fhWait)await fhWait;try{const l=DOCS.map((d,i)=>{const h=i===DCUR?FH:d.fh,s=i===DCUR?S:d.S;return h&&h.createWritable&&s?{name:s.name,h,m:FHM.get(h)||{}}:null}),sg=JSON.stringify(l.map(x=>x&&[x.name,x.h.name,x.m]));if(sg===fhSig&&!force)return;fhSig=sg;const db=await fhDb();await new Promise((res,rej)=>{const x=db.transaction('fh','readwrite');x.objectStore('fh').put(l,'open');x.oncomplete=res;x.onerror=()=>rej(x.error)});db.close()}catch(e){}}
-async function loadFHs(){try{const db=await fhDb(),l=await new Promise((res,rej)=>{const r=db.transaction('fh').objectStore('fh').get('open');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});db.close();(l||[]).forEach((x,i)=>{const d=DOCS[i];if(!x||!x.h||!d)return;const cur=i===DCUR,s=cur?S:d.S;if(!s||s.name!==x.name||(cur?FH:d.fh))return;FHM.set(x.h,x.m||{});d.fh=x.h;if(cur)FH=x.h})}catch(e){}}
+const FHK='open'+(WIN?'-w'+WIN:'');
+/* small helpers for the same store: drawings on their way to another window are kept there, with their file handles */
+const idb=(mode,fn)=>fhDb().then(db=>new Promise((res,rej)=>{const x=db.transaction('fh',mode),st=x.objectStore('fh'),q=fn(st);x.oncomplete=()=>{db.close();res(q&&q.result)};x.onerror=()=>{db.close();rej(x.error)}}));
+let fhSig='',fhWait=null;async function saveFHs(force){if(fhWait)await fhWait;try{const l=DOCS.map((d,i)=>{const h=i===DCUR?FH:d.fh,s=i===DCUR?S:d.S;return h&&h.createWritable&&s?{name:s.name,h,m:FHM.get(h)||{}}:null}),sg=JSON.stringify(l.map(x=>x&&[x.name,x.h.name,x.m]));if(sg===fhSig&&!force)return;fhSig=sg;const db=await fhDb();await new Promise((res,rej)=>{const x=db.transaction('fh','readwrite');x.objectStore('fh').put(l,FHK);x.oncomplete=res;x.onerror=()=>rej(x.error)});db.close()}catch(e){}}
+async function loadFHs(){try{const db=await fhDb(),l=await new Promise((res,rej)=>{const r=db.transaction('fh').objectStore('fh').get(FHK);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});db.close();(l||[]).forEach((x,i)=>{const d=DOCS[i];if(!x||!x.h||!d)return;const cur=i===DCUR,s=cur?S:d.S;if(!s||s.name!==x.name||(cur?FH:d.fh))return;FHM.set(x.h,x.m||{});d.fh=x.h;if(cur)FH=x.h})}catch(e){}}
 async function saveAs(){
   if(canPick()){try{const k=keepJson()?'json':FH&&kindOf(FH.name)!=='json'?kindOf(FH.name):saveFmt(),ty={json:{description:'Locked Draftline drawing (*.json)',accept:{'application/json':['.json']}},dwg:{description:'DWG 2000 drawing (*.dwg)',accept:{'application/acad':['.dwg']}},dxf:{description:'DXF 2000 drawing (*.dxf)',accept:{'application/dxf':['.dxf']}}},o={suggestedName:S.name.replace(/[<>:"\/\\|?*\x00-\x1f]+/g,'_')+'.'+k,types:k==='json'?[ty.json]:[ty[k],ty[k==='dwg'?'dxf':'dwg']]};let h;
       try{h=await window.showSaveFilePicker(FH?{...o,startIn:FH}:o)}catch(e){if(!FH||!e||e.name==='AbortError')throw e;h=await window.showSaveFilePicker(o)}
@@ -3460,9 +3467,43 @@ function tabShow(el){const a=el&&el.querySelector('.on');if(a&&el.scrollWidth>el
 ['#tabs','#ftabs','#ltabs'].forEach(s=>{const el=$(s);if(el)el.addEventListener('wheel',ev=>{if(el.scrollWidth<=el.clientWidth+1||Math.abs(ev.deltaX)>Math.abs(ev.deltaY))return;el.scrollLeft+=ev.deltaY;ev.preventDefault()},{passive:false})});
 $('#ftabs').addEventListener('keydown',ev=>{const t=ev.target.closest('.ft[data-d]');if(!t||ev.target.closest('.ftx'))return;if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();ev.stopPropagation();t.click()}else if(ev.key==='Delete'&&t.querySelector('.ftx')){ev.preventDefault();ev.stopPropagation();t.querySelector('.ftx').click()}});
 addEventListener('keydown',ev=>{if(ev.ctrlKey&&!ev.altKey&&!ev.metaKey&&ev.key==='Tab'&&DOCS.length>1&&DCUR>=0){ev.preventDefault();ev.stopPropagation();switchDoc((DCUR+(ev.shiftKey?DOCS.length-1:1))%DOCS.length)}},true);
-$('#ftabs').addEventListener('click',ev=>{const x=ev.target.closest('[data-dx]');if(x){ev.stopPropagation();closeDoc(+x.dataset.dx);return}const t=ev.target.closest('[data-d]');if(!t)return;if(t.dataset.d==='new')newDoc();else if(t.dataset.d==='start')openStart();else switchDoc(+t.dataset.d)});
+$('#ftabs').addEventListener('click',ev=>{if(Date.now()-ftDragT<300)return;const x=ev.target.closest('[data-dx]');if(x){ev.stopPropagation();closeDoc(+x.dataset.dx);return}const t=ev.target.closest('[data-d]');if(!t)return;if(t.dataset.d==='new')newDoc();else if(t.dataset.d==='start')openStart();else switchDoc(+t.dataset.d)});
 $('#ftabs').addEventListener('auxclick',ev=>{const t=ev.target.closest('[data-d]');if(ev.button===1&&t&&t.dataset.d!=='new'&&t.dataset.d!=='start')closeDoc(+t.dataset.d)});
-function docsState(){return{docs:DOCS.map((d,i)=>i===DCUR?{S,U:{tab:UIS.tab,ms:UIS.ms}}:{S:d.S,U:d.U}),cur:DCUR,T}}
+/* drawing tabs: drag one to change the order. In the Windows app, drag it down onto the drawing or out of the window to open it in a window of its own */
+let ftDragT=0,PH=false,detSeq=0;
+function moveDoc(a,b){if(a===b||!DOCS[a]||!DOCS[b])return;stashDoc();const cur=DOCS[DCUR],[d]=DOCS.splice(a,1);DOCS.splice(b,0,d);DCUR=DOCS.indexOf(cur);renderFTabs();persist()}
+const canDetach=()=>!!(window.DL_HOST&&window.chrome&&window.chrome.webview&&DOCS.length>1);
+{let dg=null;const bar=$('#ftabs');
+  bar.addEventListener('pointerdown',ev=>{const t=ev.target.closest('.ft[data-d]');if(ev.button!==0||!t||!/^\d+$/.test(t.dataset.d)||ev.target.closest('.ftx'))return;dg={i:+t.dataset.d,x:ev.clientX,y:ev.clientY,id:ev.pointerId,on:false,out:false}});
+  addEventListener('pointermove',ev=>{if(!dg||ev.pointerId!==dg.id)return;
+    if(!dg.on){if(Math.hypot(ev.clientX-dg.x,ev.clientY-dg.y)<6)return;dg.on=true;try{bar.setPointerCapture(dg.id)}catch(e){}document.body.classList.add('ftdrag')}
+    const b=bar.getBoundingClientRect();dg.out=canDetach()&&(ev.clientY>b.bottom+50||ev.clientY<0||ev.clientX<0||ev.clientX>innerWidth);bar.classList.toggle('ftout',dg.out);if(dg.out)return;
+    const o=[...bar.querySelectorAll('.ft[data-d]')].find(e=>{if(!/^\d+$/.test(e.dataset.d))return false;const q=e.getBoundingClientRect();return ev.clientX>=q.left&&ev.clientX<=q.right});
+    if(o&&+o.dataset.d!==dg.i){const to=+o.dataset.d;moveDoc(dg.i,to);dg.i=to}});
+  const end=ev=>{if(!dg||ev.pointerId!==dg.id)return;const d=dg;dg=null;document.body.classList.remove('ftdrag');bar.classList.remove('ftout');if(!d.on)return;ftDragT=Date.now();if(d.out&&ev.type==='pointerup')detachDoc(d.i)};
+  addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  bar.addEventListener('contextmenu',ev=>{const t=ev.target.closest('.ft[data-d]');if(!t||!/^\d+$/.test(t.dataset.d))return;ev.preventDefault();const i=+t.dataset.d;
+    showCtx(ev.clientX,ev.clientY,[...(canDetach()?[['Move to new window',()=>detachDoc(i)]]:[]),...(i>0?[['Move left',()=>moveDoc(i,i-1)]]:[]),...(i<DOCS.length-1?[['Move right',()=>moveDoc(i,i+1)]]:[]),['Close',()=>closeDoc(i)]])})}
+/* the drawing goes into the store with its file handle; the new window takes it and tells this one to drop the tab */
+async function detachDoc(i){if(!canDetach()||!DOCS[i])return;stashDoc();const d=DOCS[i],h=d.fh&&d.fh.createWritable?d.fh:null,tok=WIN+'-'+Date.now()+'-'+(++detSeq);
+  try{await idb('readwrite',st=>st.put({j:JSON.stringify({S:d.S,U:d.U,dirty:!!d.dirty}),h,m:h&&FHM.get(h)||null},'move-'+tok))}catch(e){log('Could not move the drawing to a new window: '+(e&&e.message||e));return}
+  d.tok=tok;window.chrome.webview.postMessage({type:'detach',tok});log(d.S.name+' opens in a new window.')}
+function dropDocTok(tok){const i=DOCS.findIndex(d=>d&&d.tok===tok);if(i<0)return;if(i===DCUR)DIRTY=false;else DOCS[i].dirty=false;closeDoc(i)}
+/* drawings from another window become tabs here */
+function adoptDocs(list){if(!list.length)return;if(UIS.bedit)closeBedit(true);if(cmd)cancel(true);stashDoc();if(PH){PH=false;DOCS=[];DCUR=-1}
+  list.forEach(x=>{const o=JSON.parse(x.j);if(x.h)FHM.set(x.h,x.m||{});DOCS.push({S:Object.assign(blank(),o.S),U:o.U||{tab:-1,ms:null},undo:[],redo:[],dirty:!!o.dirty,fh:x.h||null})});
+  docSeq=Math.max(docSeq,DOCS.length);DCUR=-1;loadDoc(DOCS.length-1);$('#startup').hidden=true;persist();saveFHs(1)}
+async function takeMoved(tok){let x=null;try{x=await idb('readonly',st=>st.get('move-'+tok))}catch(e){}if(!x){log('The drawing could not be moved here; it is still in the other window.');return}
+  adoptDocs([x]);try{await idb('readwrite',st=>st.delete('move-'+tok))}catch(e){}window.chrome.webview.postMessage({type:'moved',tok})}
+/* main window: drawings of windows that were closed (or of a run that stopped suddenly) come back as tabs */
+async function takeParked(){if(WIN)return;let keys=[];try{keys=await idb('readonly',st=>st.getAllKeys())}catch(e){return}const got=[];
+  for(const k of keys.filter(k=>typeof k==='string'&&/^park-/.test(k))){try{const l=await idb('readonly',st=>st.get(k));(l||[]).forEach(x=>got.push(x));await idb('readwrite',st=>st.delete(k))}catch(e){}}
+  for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(!k||!k.startsWith(KEY0+'-w')||/-broken$/.test(k))continue;try{const d=JSON.parse(localStorage.getItem(k));(d&&d.docs||[]).forEach(x=>x&&x.S&&got.push({j:JSON.stringify({S:x.S,U:x.U,dirty:!!x.d})}))}catch(e){}localStorage.removeItem(k)}
+  if(got.length){adoptDocs(got);log(got.length+(got.length>1?' drawings':' drawing')+' from another window '+(got.length>1?'are':'is')+' back here as tabs.')}}
+/* another window: before it closes, its drawings are handed to the main window (the Windows app asks for this) */
+window.dlPark=async()=>{stashDoc();const l=DOCS.filter(d=>d&&d.S&&!(PH&&DOCS.length===1)).map(d=>{const h=d.fh&&d.fh.createWritable?d.fh:null;return{j:JSON.stringify({S:d.S,U:d.U,dirty:!!d.dirty}),h,m:h&&FHM.get(h)||null}});
+  if(l.length)await idb('readwrite',st=>st.put(l,'park-w'+WIN+'-'+Date.now()));PARKED=true;clearTimeout(stT);try{localStorage.removeItem(KEY)}catch(e){}try{await idb('readwrite',st=>st.delete(FHK))}catch(e){}window.dlParked=1};
+function docsState(){return{docs:DOCS.map((d,i)=>i===DCUR?{S,U:{tab:UIS.tab,ms:UIS.ms},d:DIRTY}:{S:d.S,U:d.U,d:!!d.dirty}),cur:DCUR,T}}
 $('#fopen').onchange=async ev=>{const files=[...ev.target.files];ev.target.value='';openFiles(files)};
 /* the Windows app hands over files together with their handles, so Ctrl+S writes back to the same file */
 window.draftlineOpen=(files,hs,paths)=>{$('#startup').hidden=true;return openFiles(files,hs,paths)};
@@ -3570,7 +3611,7 @@ const FLY={
   RECTANG:[['Two corners',''],['With fillet','Fillet'],['With chamfer','Chamfer'],['Rotated','Rotation']],
   COPY:[['Copy',''],['Copy as array','Array']],
   ARRAY:[['Rectangular','Rectangular'],['Polar','Polar'],['Along a path','Path']],
-  DRAWORDER:[['Bring to front','Front'],['Send to back','Back']],GROUP:[['Group',''],['Ungroup','','UNGROUP']]};
+  DRAWORDER:[['Bring to front','Front'],['Send to back','Back'],['Bring above objects','Above'],['Send under objects','Under'],['Bring text to front','Text','TEXTTOFRONT'],['Bring dimensions to front','Dimensions','TEXTTOFRONT'],['Bring leaders to front','Leaders','TEXTTOFRONT'],['Bring all annotations to front','All','TEXTTOFRONT'],['Send hatches to back','','HATCHTOBACK']],GROUP:[['Group',''],['Ungroup','','UNGROUP']]};
 
 /* ---------- circle, arc, rectangle, polyline ---------- */
 const locus=pk=>{const e=byId(pk.id);if(e.c)return{c:e.c,r:e.r};const[a,b]=segNear(e,pk.p);return{a,b}};
@@ -3672,7 +3713,18 @@ C.ALIGN=function*(){const ids=yield*getSel();if(!ids)return;const s1=yield Q('pt
   save();applyM(ids,M);sel.clear();changed()};
 C.GROUP=function*(){const ids=yield*getSel();if(!ids)return;save();const g=S.nid++;ids.forEach(i=>byId(i).g=g);log(`Grouped ${ids.length} objects`);sel.clear();changed()};
 C.UNGROUP=function*(){const ids=yield*getSel();if(!ids)return;save();ids.forEach(i=>delete byId(i).g);log('Ungrouped');sel.clear();changed()};
-C.DRAWORDER=function*(m){const ids=yield*getSel();if(!ids)return;if(!m){const k=yield Q('kw','Enter draw order <Front>',{kw:['Front','Back']});m=k?k.kw:'Front'}save();const A=S.ents.filter(e=>ids.includes(e.id)),B=S.ents.filter(e=>!ids.includes(e.id));S.ents=m==='Front'?[...B,...A]:[...A,...B];changed()};
+/* draw order: what is later in the list is drawn on top */
+C.DRAWORDER=function*(m){const ids=yield*getSel();if(!ids)return;const own=new Set(ids);if(!S.ents.some(e=>own.has(e.id))){log('The selected objects are not in this space.');return}
+  if(!m){const k=yield Q('kw','Enter object ordering option <Back>',{kw:['Above objects','Under objects','Front','Back']});m=k?k.kw:'Back'}m=String(m).split(' ')[0];
+  let k=null;const A=()=>S.ents.filter(e=>own.has(e.id)),B=()=>S.ents.filter(e=>!own.has(e.id));
+  if(m==='Above'||m==='Under'){sel.clear();changed();const ref=yield*getSel();if(!ref)return;const rs=new Set(ref.filter(i=>!own.has(i)));const idx=B().map((e,i)=>rs.has(e.id)?i:-1).filter(i=>i>=0);if(!idx.length){log('Select reference objects other than the ones being moved.');return}k=m==='Above'?Math.max(...idx)+1:Math.min(...idx)}
+  save();const a=A(),b=B();S.ents=m==='Front'?[...b,...a]:m==='Back'?[...a,...b]:[...b.slice(0,k),...a,...b.slice(k)];
+  log(`${a.length} object(s) ${{Front:'brought to the front',Back:'sent to the back',Above:'placed above the reference objects',Under:'placed under the reference objects'}[m]||'moved'}.`);changed()};
+const ANNO={Text:e=>e.t==='text'||e.t==='mtext'||e.t==='attdef',Dimensions:e=>e.t==='dim',Leaders:e=>e.t==='leader'||e.t==='mleader'};
+function orderAll(f,front,what){const a=S.ents.filter(f),b=S.ents.filter(e=>!f(e));if(!a.length){log('No '+what+' found.');return}save();S.ents=front?[...b,...a]:[...a,...b];log(`${a.length} ${what} moved to the ${front?'front':'back'}.`);changed()}
+C.TEXTTOFRONT=function*(m){if(!m){const k=yield Q('kw','Bring to front [Text/Dimensions/Leaders/All] <All>',{kw:['Text','Dimensions','Leaders','All']});m=k?k.kw:'All'}
+  const f=ANNO[m]||(e=>ANNO.Text(e)||ANNO.Dimensions(e)||ANNO.Leaders(e));orderAll(f,true,{Text:'text object(s)',Dimensions:'dimension(s)',Leaders:'leader(s)'}[m]||'annotation object(s)')};
+C.HATCHTOBACK=function*(){orderAll(e=>e.t==='hatch',false,'hatch object(s)')};
 C.COPYBASE=function*(){const ids=yield*getSel();if(!ids)return;const b=yield Q('pt','Specify base point');if(!isPt(b))return;clip={ents:ids.map(byId).map(clone),base:b};log(`${ids.length} object(s) copied with base point`)};
 C.TABLE=function*(){const f=(p,v)=>{const c=clamp(Math.round(v.c),1,50),r=clamp(Math.round(v.r),1,200),o=[];for(let i=0;i<=r;i++)o.push({t:'line',a:P(p.x,p.y-i*v.h),b:P(p.x+c*v.w,p.y-i*v.h)});for(let i=0;i<=c;i++)o.push({t:'line',a:P(p.x+i*v.w,p.y),b:P(p.x+i*v.w,p.y-r*v.h)});return o};
   const v=yield Q('form','Table',{f:[['c','Columns',tbS().c,{step:1,min:1}],['r','Rows',tbS().r,{step:1,min:1}],['w','Column width',tbS().w,{min:.001}],['h','Row height',tbS().h,{min:.001}]]});if(!v||!(v.w>0&&v.h>0))return;const p=yield Q('pt','Specify top-left corner of table',{prev:p=>f(p,v)});if(!isPt(p))return;save();f(p,v).forEach(addE);changed();
@@ -4027,7 +4079,7 @@ Object.assign(ALIAS,{LOCK:'LOCKDWG',UNLOCK:'UNLOCKDWG',SECURITYOPTIONS:'LOCKDWG'
 Object.assign(ALIAS,{REG:'REGION',UNI:'UNION',SU:'SUBTRACT',IN:'INTERSECT',GD:'GRADIENT'});
 Object.assign(ALIAS,{DOR:'DIMORDINATE',DIMORD:'DIMORDINATE',DAR:'DIMARC',DJO:'DIMJOGGED',JOG:'DIMJOGGED',DIMJOG:'DIMJOGGED'});
 Object.assign(ALIAS,{ATT:'ATTDEF',DDATTDEF:'ATTDEF',ATE:'ATTEDIT',EATTEDIT:'ATTEDIT',DDATTE:'ATTEDIT'});
-Object.assign(ALIAS,{XL:'XLINE',DO:'DONUT',BO:'BOUNDARY',DIV:'DIVIDE',ME:'MEASURE',AL:'ALIGN',G:'GROUP',DR:'DRAWORDER',TB:'TABLE',DCE:'DIMCENTER'});
+Object.assign(ALIAS,{DR:'DRAWORDER',XL:'XLINE',DO:'DONUT',BO:'BOUNDARY',DIV:'DIVIDE',ME:'MEASURE',AL:'ALIGN',G:'GROUP',DR:'DRAWORDER',TB:'TABLE',DCE:'DIMCENTER'});
 Object.assign(IC,{XLINE:'<path d="M2 20 22 4"/><circle cx="12" cy="12" r="2"/>',RAY:'<path d="M5 18 21 5"/><circle cx="5" cy="18" r="2"/>',REVCLOUD:'<path d="M6 17a4 4 0 0 1 0-8 4 4 0 0 1 7-3 4 4 0 0 1 6 4 4 4 0 0 1-1 7 4 4 0 0 1-6 1 4 4 0 0 1-6-1z"/>',DONUT:'<circle cx="12" cy="12" r="6" stroke-width="5"/>',BOUNDARY:'<path d="M4 8 12 4l8 5-3 11H6z"/><path d="M10 12h4M12 10v4"/>',DIVIDE:'<path d="M3 12h18M9 9v6M15 9v6"/>',MEASURE:'<path d="M3 12h18M8 9v6M13 9v6M18 9v6"/>',DIMCENTER:'<circle cx="12" cy="12" r="6"/><path d="M12 2v20M2 12h20"/>',ALIGN:'<path d="M4 20V4M8 8h12v5H8zM8 16h7"/>',GROUP:'<path d="M3 3h4M3 3v4M21 3h-4M21 3v4M3 21h4M3 21v-4M21 21h-4M21 21v-4"/><rect x="7" y="7" width="6" height="6"/><circle cx="15" cy="15" r="3"/>',DRAWORDER:'<rect x="4" y="4" width="11" height="11" fill="currentColor"/><path d="M18 9h2v11H9v-2"/>',TABLE:'<rect x="3" y="5" width="18" height="14"/><path d="M3 10h18M9 5v14M15 5v14"/>',OVERKILL:'<path d="M4 8h16M4 12h16M15 15l5 5M20 15l-5 5"/>',FIND:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',QSELECT:'<path d="M5 3l6 15 2-6 6-2z"/>',ARRAY:IC.ARRAYRECT,
   LAYISO:'<path d="m12 4 8 4-8 4-8-4z" fill="currentColor"/><path d="m4 14 8 4 8-4" stroke-dasharray="2 2"/>',LAYUNISO:IC.PALLAYERS,LAYOFF:'<path d="m12 4 8 4-8 4-8-4zM5 20 19 14"/>',LAYON:IC.PALLAYERS,LAYLCK:IC.VPLOCK,LAYMCUR:'<path d="m12 4 8 4-8 4-8-4zM7 17l3 3 6-6"/>',CANNOSCALE:'<path d="M5 18L18 5M14 5h4v4"/><path d="M5 9h5M5 13h3"/>',MASSPROP:'<path d="M5 19l7-14 7 14z"/><circle cx="12" cy="14" r="1.6"/>',REGION:'<path d="M4 8l6-4 10 5-2 11H6z"/>',SUBTRACT:'<circle cx="9" cy="12" r="6"/><path d="M15 6a6 6 0 0 1 0 12" stroke-dasharray="2 2"/>',ANNOTATIVE:'<path d="M6 18L11 6h2l5 12M8 14h8"/><path d="M18 3l2 2-2 2"/>',UNION:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',WIPEOUT:'<rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2"/><path d="M8 15l8-6"/>',GRADIENT:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M12 4v16" opacity=".35"/><path d="M16 4v16" opacity=".7"/>',INTERSECT:'<path d="M12 7a6 6 0 0 1 0 10a6 6 0 0 1 0-10z"/><circle cx="9" cy="12" r="6" opacity=".4"/><circle cx="15" cy="12" r="6" opacity=".4"/>',IMAGEATTACH:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l6-5 4 3 3-2 4 3"/>',PDFATTACH:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 13h6M9 17h4"/>',XATTACH:'<path d="M10 14a4 4 0 0 1 0-6l3-3a4 4 0 0 1 6 6l-2 2"/><path d="M14 10a4 4 0 0 1 0 6l-3 3a4 4 0 0 1-6-6l2-2"/>',XREF:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/>',HATCHEDIT:'<path d="M4 20l7-7M4 15l7-7M9 20l3-3"/><path d="M14 13l6-6-3-3-6 6v3z"/>',SPLINEDIT:'<path d="M3 17c4-10 8 4 12-6 2-4 4-4 6-4"/><rect x="10" y="10" width="3" height="3"/>',BLEND:'<path d="M3 6h6M15 18h6"/><path d="M9 6c5 0 1 12 6 12" stroke-dasharray="2 2"/>',MLINE:'<path d="M3 9h12l4 6M3 13h10l3 4"/>',LAYERSTATE:'<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4"/>',LAYWALK:'<path d="M12 4l8 4-8 4-8-4z"/><path d="M8 16l2 4 2-4 2 4 2-4"/>',LAYMRG:'<path d="M4 6l6 3M4 12h6M4 18l6-3M10 12h10M16 8l4 4-4 4"/>',LAYDEL:'<path d="M12 4l8 4-8 4-8-4z"/><path d="M8 15l8 6M16 15l-8 6"/>',GCHORIZONTAL:'<path d="M3 12h18"/><circle cx="5" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',GCVERTICAL:'<path d="M12 3v18"/><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',GCPARALLEL:'<path d="M5 18L15 4M10 20L20 6"/>',GCPERPENDICULAR:'<path d="M4 20h16M12 20V5"/><path d="M12 16h4v4"/>',GCEQUAL:'<path d="M5 9h14M5 15h14"/>',GCCOINCIDENT:'<path d="M3 18l9-6M21 18l-9-6"/><rect x="10" y="10" width="4" height="4"/>',GCFIX:'<path d="M12 3v9M6 12h12l-2 8H8z"/>',DCALIGNED:'<path d="M4 16L16 4M7 19L19 7"/><path d="M5 18l2 2M17 6l2 2"/><text x="3" y="9" font-size="6" stroke="none" fill="currentColor">a</text>',DCRADIUS:'<circle cx="12" cy="12" r="8"/><path d="M12 12l6-5"/><path d="M4 4l3 3" />',DELCON:'<path d="M4 12h10"/><rect x="2" y="10" width="4" height="4"/><path d="M15 9l6 6M21 9l-6 6"/>',CONSTRAINTBAR:'<rect x="3" y="8" width="8" height="8" rx="1"/><rect x="13" y="8" width="8" height="8" rx="1"/>',UCS:'<path d="M5 19V5M5 19h14"/><path d="M5 5l-2 3M5 5l2 3M19 19l-3-2M19 19l-3 2"/>',UCSWORLD:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>',WBLOCK:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',PASTEBLOCK:'<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4h6v3H9zM9 12h6v5H9z"/>',SCALETEXT:'<path d="M4 18l4-11 4 11M5.5 14h5"/><path d="M15 18l2.5-6 2.5 6M16 16h3"/>',JUSTIFYTEXT:'<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>',AUDIT:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M8 12l3 3 5-6"/>',RECOVER:'<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>',DATAEXTRACTION:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>',LOCKDWG:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',UNLOCKDWG:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',QDIM:'<path d="M3 9h18M3 6v6M9 6v6M15 6v6M21 6v6"/><path d="M5 18l3-3 3 3 3-3 3 3"/>',DIMARC:'<path d="M5 17a9 9 0 0 1 14 0"/><path d="M3 10a12 12 0 0 1 18 0"/>',DIMJOGGED:'<circle cx="12" cy="12" r="8"/><path d="M6 18l4-4 1 2 4-4 3-3"/>',DIMORDINATE:'<path d="M4 20V4M8 20V8M14 20v-6M8 8h4M14 14h4"/>',DIMSPACE:'<path d="M4 6h16M4 12h16M4 18h16"/><path d="M20 4v16"/>',DIMBREAK:'<path d="M3 12h6M15 12h6M12 4v16"/><path d="M8 9l-2 6M18 9l-2 6"/>',ATTDEF:'<path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/>',ATTEDIT:'<path d="M4 6h12v5M4 6v12h7"/><path d="M8 10h5M14 20l6-6-2-2-6 6v2z"/>',BATTMAN:'<path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/>',ATTSYNC:'<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2"/><path d="M19 5v4h-4M5 19v-4h4"/>',LAYFRZ:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/>',LAYTHW:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'});
 
@@ -4074,9 +4126,7 @@ C.LAYCUR=function*(){const ids=yield*getSel();if(!ids)return;save();ids.forEach(
 C.LAYMCH=function*(){const ids=yield*getSel();if(!ids)return;sel.clear();const p=yield Q('pick','Select object on destination layer',{filter:visible});if(!p)return;const l=byId(p.id).layer;save();ids.forEach(i=>{byId(i).layer=l});log(`${ids.length} object(s) changed to layer ${l}`);changed()};
 C.LAYULK=function*(){const p=yield Q('pick','Select an object on the layer to be unlocked',{filter:visible});if(!p)return;const l=lay(byId(p.id).layer);save();l.lock=false;log(`Layer "${l.name}" has been unlocked.`);changed()};
 C.COPYTOLAYER=function*(){const ids=yield*getSel();if(!ids)return;sel.clear();const p=yield Q('pick','Select object on destination layer',{filter:visible});if(!p)return;const l=byId(p.id).layer;save();const n0=S.nid;addCopies(ids,[1,0,0,1,0,0]);S.ents.forEach(e=>{if(e.id>=n0)e.layer=l});log(`${ids.length} object(s) copied to layer ${l}`);changed()};
-const orderTo=(f,front,what)=>()=>{const a=S.ents.filter(f),b=S.ents.filter(e=>!f(e));if(!a.length){log('No '+what+' found.');return}save();S.ents=front?[...b,...a]:[...a,...b];log(`${a.length} ${what} moved to the ${front?'front':'back'}`);changed()};
 Object.assign(IMM,{LAYERP:()=>{const k=o=>JSON.stringify([o.layers,o.cur]),now=k(S);for(let i=undoS.length-1;i>=0;i--){const o=JSON.parse(undoS[i]);if(k(o)===now)continue;save();const L=o.layers;S.layers.forEach(l=>{if(!L.some(x=>x.name===l.name))L.push(l)});S.layers=L;S.cur=o.cur;log('Restored previous layer status.');changed();return}log('No previous layer status.')},
-  HATCHTOBACK:orderTo(e=>e.t==='hatch',false,'hatch object(s)'),TEXTTOFRONT:orderTo(e=>['text','dim','leader'].includes(e.t),true,'text and dimension object(s)'),
   COUNT:()=>{const m={};S.ents.forEach(e=>{if(e.t==='insert')m[e.name]=(m[e.name]||0)+1});const k=Object.keys(m).sort();log(k.length?k.map(n=>`${n}: ${m[n]}`).join('\n'):'No blocks in the drawing.')},
   UCSICON:()=>{OPT.ucs=!OPT.ucs;saveOpt();req();log('UCS icon '+(OPT.ucs?'on':'off'))},MREDO:()=>redo(),QUICKPROPERTIES:()=>{OPT.qprops=OPT.qprops===false;saveOpt();log('Quick properties '+(OPT.qprops?'on':'off'))}});
 Object.assign(ALIAS,{FI:'QSELECT',FILTER:'QSELECT',V:'VIEW','-VIEW':'VIEW',DDVIEW:'VIEW',DELETE:'ERASE',LTS:'LTSCALE',R:'REGEN',REDRAW:'REGEN',REDRAWALL:'REGEN',QP:'QUICKPROPERTIES',SET:'SETVAR',MEA:'MEASUREGEOM',SO:'SOLID',HB:'HATCHTOBACK',BCOUNT:'COUNT',CM:'DIMCENTER',CENTERMARK:'DIMCENTER',PAINTER:'MATCHPROP',BMAKE:'BLOCK',DTEXT:'TEXT',MTEXTEDIT:'TEXTEDIT',TEDIT:'TEXTEDIT',DOUGHNUT:'DONUT',BPOLY:'BOUNDARY',PROPS:'PROPERTIES','-INSERT':'INSERT','-LAYER':'LAYER','-LA':'LAYER','-PURGE':'PURGE','-PU':'PURGE','-ARRAY':'ARRAY','-I':'INSERT','-B':'-BLOCK',
@@ -5014,7 +5064,7 @@ function start(data){
   if(d&&d.docs&&d.docs.length&&d.docs.every(x=>x&&x.S&&(x.S.ents||x.S.model))){try{if(d.T)Object.assign(T,d.T);DOCS=d.docs.map(x=>({S:Object.assign(blank(),x.S),U:x.U||{tab:-1,ms:null},undo:[],redo:[]}));if(d.V&&!DOCS[0].S.mview)DOCS[0].S.mview=d.V;docSeq=DOCS.length;DCUR=-1;loadDoc(clamp(d.cur|0,0,DOCS.length-1));restored=true}
     catch(err){console.error(err);try{localStorage.setItem(KEY+'-broken',localStorage.getItem(KEY)||'');localStorage.removeItem(KEY)}catch(x){}setTimeout(()=>log('The autosaved drawings could not be reopened, so a fresh start was used. A copy was kept in this browser for recovery.'),500)}}
   if(restored)fhWait=loadFHs().then(()=>{fhWait=null});
-  if(!restored){sample();d=null;DOCS=[{}];DCUR=0;stashDoc()}
+  if(!restored){if(WIN){setS(blank());S.name='Drawing';PH=true}else sample();d=null;DOCS=[{}];DCUR=0;stashDoc()}
   bindView();renderRibbon();applyPals();applyCmd();applyOpt();
   let fit=!d;view.addEventListener('pointerdown',()=>fit=false,{once:true});view.addEventListener('wheel',()=>fit=false,{once:true});
   const ro=new ResizeObserver(()=>{resize();if(fit&&!curL()){const b=extents(S.model.filter(visible));if(b)zoomBox(b)}});ro.observe(view);
@@ -5023,9 +5073,11 @@ function start(data){
     /* Windows app: what is left of the trial, or until when the access code works. */
     if(window.DL_LIC){const b=document.getElementById('stLic'),show=()=>{sv.textContent='Version '+APPVER+' · '+window.DL_LIC};b.hidden=false;b.onclick=()=>goCmd('LICENSE');show();
       window.chrome.webview.addEventListener('message',e=>{if(e.data&&e.data.type==='lic'){window.DL_LIC=e.data.text;show()}})}}
+  if(window.DL_HOST&&window.chrome&&window.chrome.webview){window.chrome.webview.addEventListener('message',e=>{const m=e.data;if(!m)return;if(m.type==='detached')dropDocTok(m.tok);else if(m.type==='merge')takeParked()});
+    if(WIN){if(window.DL_MOVE)takeMoved(window.DL_MOVE)}else takeParked()}
   log('Draftline 2D '+APPVER+'. Familiar CAD command aliases and F-keys work here. Press F1 for the full list.');lispStartup();initDesktop();renderMenubar();
   if(document.fonts){document.fonts.ready.then(fontReady);document.fonts.addEventListener?.('loadingdone',fontReady)}
-  if(OPT.startup&&!(data&&data.docs))openStart();
+  if(OPT.startup&&!(data&&data.docs)&&!WIN)openStart();
   window.claude?.hot?.snapshot?.(()=>docsState());
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
