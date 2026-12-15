@@ -1,6 +1,4 @@
-- Mirror keeps text readable, as in other CAD programs (MIRRTEXT 0): mirrored text sits in the mirrored place, and its justification flips instead of the letters. Set MIRRTEXT to 1 to mirror the letters too.
-- Justify has all the options: Top left, Top center, Top right, Middle left, Middle center, Middle right, Bottom left, Bottom center and Bottom right, besides Left, Center, Right and Middle. They are in Properties, JUSTIFYTEXT and the Text Editor tab.
-- Opening a file that is already open goes to its tab instead of opening it a second time.
-- Dragging a drawing tab no longer selects text on the screen.
-- Lineweight and transparency set on a block now show on its contents (ByBlock, and objects on layer 0), as in other CAD programs. Each object in a block shows its own transparency.
-- Drawings keep a lineweight of 0.00 mm and ByBlock lineweights when opened and saved. A transparency between the listed steps (for example 35%) shows as itself in Properties and Layers.
+- AutoComplete in the command line: as you type, commands and aliases that match show above it. Use the arrow keys and Enter, or click one.
+- Style manager: Save and Cancel buttons. Cancel puts the styles back as they were. The settings list no longer jumps back to the top after a change.
+- LISP: the newest loaded file is always the one that loads next time, even when the autosave storage is full.
+- LISP: GetExtensionDictionary works on model space, so a LISP can send hatches and fills to the back (draw order).

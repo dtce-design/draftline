@@ -154,6 +154,8 @@ body.clean .pal.float{display:none}
 .ftx:hover{background:var(--pan2);color:var(--ink)}
 .ft.add{padding:2px 11px}
 #ftabs,#ltabs,#tabs{user-select:none;-webkit-user-select:none}body.ftdrag,body.ftdrag *{user-select:none!important;-webkit-user-select:none!important}
+#acl{position:fixed;z-index:80;background:var(--pan);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px #0008;max-height:300px;overflow:auto;min-width:240px;padding:3px 0;font:12px/1.2 ui-monospace,Consolas,monospace;user-select:none}
+#acl .aci{display:flex;justify-content:space-between;gap:14px;padding:4px 10px;cursor:pointer;white-space:nowrap}#acl .aci small{color:var(--mute)}#acl .aci.on{background:var(--acc);color:#fff}#acl .aci.on small{color:#fff}
 body.ftdrag,body.ftdrag .ft{cursor:grabbing}body.ftdrag .ft.on{opacity:.75}#ftabs.ftout{box-shadow:inset 0 -2px 0 var(--acc);opacity:.6}
 .cmdbar{display:flex}
 .cgrip{width:12px;flex:none;cursor:grab;touch-action:none;border-radius:6px 0 0 6px;background:repeating-linear-gradient(0deg,#4b5867 0 2px,transparent 2px 5px) center/4px 100% no-repeat}
@@ -687,7 +689,7 @@ const ACIN=[null,'Red','Yellow','Green','Cyan','Blue','Magenta','White','Grey','
 let ANVP=null;
 function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
-const APPVER='1.4.12';
+const APPVER='1.4.13';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
 function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
 function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
@@ -2242,12 +2244,15 @@ document.addEventListener('keydown',ev=>{
     if(sh&&l==='c'){ev.preventDefault();run('COPYBASE');return}
     if(sh&&l==='s'){ev.preventDefault();saveAs();return}
     if(map[l]){if(map[l]()==='pass')return;ev.preventDefault()}return}
+  if(k==='Escape'&&typeof ACL!=='undefined'&&!ACL.hidden){ev.preventDefault();acHide();return}
   if(k==='Escape'){ev.preventDefault();if(histFull&&!cmd){toggleHist(false);return}if(cmd)cancel();else{sel.clear();box=null;changed()}ci.value='';return}
   if(k==='Delete'&&!cmd&&sel.size&&(tgt!==ci||!ci.value)){ev.preventDefault();run('ERASE');return}
   if(k==='Tab'&&cmd&&T.dyn&&['xy','wh','polar','rel'].includes(diMode(cmd.req))){ev.preventDefault();const t=ci.value.trim();DI.v[DI.f]=isN(t)?t:'';DI.f=1-DI.f;ci.value=DI.v[DI.f];ci.focus();ci.select();cp=curPt();renderDyn();req();return}
   if(k==='Backspace'&&tgt===ci&&!ci.value&&DI.f===1&&cmd){ev.preventDefault();DI.f=0;ci.value=DI.v[0];DI.v[0]='';cp=curPt();renderDyn();req();return}
   if(tgt===ci){
-    if(k==='Enter'||(k===' '&&!(cmd&&cmd.req&&cmd.req.k==='str')&&!lopen(ci.value))){ev.preventDefault();const v=ci.value;ci.value='';submit(v)}
+    if(!ACL.hidden&&(k==='ArrowDown'||k==='ArrowUp')){ev.preventDefault();acMove(k==='ArrowDown'?1:-1);return}
+    if(!ACL.hidden&&k==='Tab'){ev.preventDefault();ci.value=acL[acI].v;acShow();return}
+    if(k==='Enter'||(k===' '&&!(cmd&&cmd.req&&cmd.req.k==='str')&&!lopen(ci.value))){ev.preventDefault();const v=acTake(ci.value);ci.value='';acHide();submit(v)}
     else if(k==='ArrowUp'&&!cmd&&lastCmd&&!ci.value){ev.preventDefault();ci.value=lastCmd}
     return}
   if(k==='Enter'||(k===' '&&!ev.repeat&&tgt.tagName!=='BUTTON')){if(tgt.tagName==='BUTTON'&&k==='Enter')return;ev.preventDefault();submit('');return}
@@ -2256,7 +2261,26 @@ document.addEventListener('keydown',ev=>{
 document.addEventListener('keyup',ev=>{if(ev.key===' ')spaceDown=false});
 ci.addEventListener('input',()=>{const r=cmd&&cmd.req,q=ci.value.match(/^\s*(-?(?:\d+\.?\d*|\.\d+))([,<])(.*)$/);
   if(q&&T.dyn&&r&&r.k==='pt'&&diMode(r)&&DI.f===0&&(r.base||q[2]===',')){if(r.base)DI.m=q[2]===','?'rel':'polar';DI.v=[q[1],''];DI.f=1;ci.value=q[3]}
-  cp=curPt();renderDyn();req()});
+  cp=curPt();renderDyn();req();acShow()});
+/* AutoComplete: commands and aliases that start with (then contain) what is typed show above the command line, as in other CAD programs */
+const ACL=document.createElement('div');ACL.id='acl';ACL.hidden=true;ACL.setAttribute('role','listbox');document.body.appendChild(ACL);let acL=[],acI=0,acMv=false;
+const acKey=t=>String(t||'').trim().replace(/^['_.+]+/,'').toUpperCase(),acPre=t=>(String(t||'').trim().match(/^['_.+-]*/)||[''])[0];
+const acOk=n=>{const b=n.replace(/^-/,'');return(!!C[b]||!!ALIAS[b])&&!(typeof LUNDEF!=='undefined'&&LUNDEF.has(ALIAS[b]&&!LCMD.has(b)?ALIAS[b]:b))};
+function acFind(t){const q=acKey(t);if(!q||!/^-?[A-Z0-9_?$*-]+$/.test(q))return[];const dash=q.startsWith('-')?'-':'',b=dash?q.slice(1):q,out=[],seen=new Set();
+  const add=(v,note)=>{if(seen.has(v)||!acOk(dash+v)&&!acOk(v))return;seen.add(v);out.push({v:dash+v,note})};
+  const cmds=Object.keys(C).filter(n=>/^[A-Z][A-Z0-9_-]*$/.test(n)).sort((a,b)=>a.length-b.length||a.localeCompare(b)),als=Object.keys(ALIAS).sort((a,b)=>a.length-b.length||a.localeCompare(b));
+  if(C[b]||ALIAS[b])add(b,ALIAS[b]&&!LCMD.has(b)?ALIAS[b]:C[b]&&C[b].lisp?'LISP':'');
+  for(const n of cmds)if(n.startsWith(b))add(n,C[n].lisp?'LISP':'');
+  for(const a of als)if(a.startsWith(b)&&!C[a])add(a,ALIAS[a]);
+  for(const n of cmds)if(b.length>1&&n.includes(b))add(n,C[n].lisp?'LISP':'');
+  return out.slice(0,14)}
+function acShow(){const t=ci.value;if(cmd||!t.trim()||/s/.test(t.trim())||document.activeElement!==ci){acHide();return}acL=acFind(t);if(!acL.length){acHide();return}acI=0;acMv=false;acDraw();ACL.hidden=false;const b=ci.getBoundingClientRect(),h=ACL.offsetHeight;ACL.style.left=Math.max(4,Math.min(b.left,innerWidth-ACL.offsetWidth-4))+'px';ACL.style.top=(b.top-h-6>4?b.top-h-6:b.bottom+6)+'px'}
+function acDraw(){ACL.innerHTML=acL.map((o,i)=>`<div class="aci${i===acI?' on':''}" role="option" data-i="${i}"><span>${esc(o.v)}</span><small>${esc(o.note||'')}</small></div>`).join('');const on=ACL.children[acI];if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})}
+function acMove(d){acI=(acI+d+acL.length)%acL.length;acMv=true;acDraw()}
+function acHide(){ACL.hidden=true;acL=[]}
+function acTake(v){if(ACL.hidden||!acL.length)return v;const q=acKey(v);if(!acMv&&(acOk(q)||lopen(v)))return v;return acPre(v).replace(/-$/,'')+acL[acI].v}
+ACL.addEventListener('pointerdown',ev=>{ev.preventDefault();const d=ev.target.closest('.aci');if(!d)return;const v=acPre(ci.value).replace(/-$/,'')+acL[+d.dataset.i].v;ci.value='';acHide();ci.focus();submit(v)});
+ci.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ci)acHide()},120));
 const main=document.querySelector('main');
 
 /* ---------- panels ---------- */
@@ -3602,7 +3626,9 @@ function stBody(){const K=SK[stTab],C=S[K.c];if(!C[stSel])stSel=S[K.cur];const s
 function stPreview(){const c=$('#stprev');if(!c)return;const e=stTab==='text'?{t:'text',p:P(0,0),h:10,s:'AaBbCc 123 Ø56',rot:0,st:stSel}:stTab==='leader'?{t:'leader',pts:[P(0,0),P(12,10)],s:'Leader note',ls:stSel}:{t:'dim',mode:'h',a:P(0,0),b:P(60,0),p:P(0,12),ds:stSel},sv={ctx,W,H,V,dpr};
   try{const b=extents([e]);ctx=c.getContext('2d');W=c.width;H=c.height;dpr=1;V={cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,s:Math.min(W/((b.x1-b.x0)*1.15+1e-6),H/((b.y1-b.y0)*1.3+1e-6))};ctx.setLineDash([]);ctx.fillStyle='#1b2027';ctx.fillRect(0,0,W,H);drawEnt(e,'#e9eef4',2,[],true)}finally{ctx=sv.ctx;W=sv.W;H=sv.H;V=sv.V;dpr=sv.dpr}}
 function stDraw(){const m=$('#mhtml'),q=()=>m.querySelector('.ost>.pform'),o=q()?q().scrollTop:0,was=m.dataset.sk;m.innerHTML=stBody();const now=stTab+(stSub[stTab]||'');if(q()&&(!was||was===now))q().scrollTop=o;m.dataset.sk=now;stPreview()}
-function stylesDialog(tab,keep){if(cmd)cancel(true);stTab=tab||stTab;stSel=keep&&S[SK[stTab].c][keep]?keep:S[SK[stTab].cur];showModal({title:{text:'Text Style',dims:'Dimension Style Manager',leader:'Leader Style Manager'}[stTab],html:stBody()});stPreview();const m=$('#mhtml');allFontsQuiet().then(ok=>{if(ok&&!$('#modal').hidden&&m.querySelector('[data-y=font]')){stDraw()}});
+function stylesDialog(tab,keep){if(cmd)cancel(true);stTab=tab||stTab;stSel=keep&&S[SK[stTab].c][keep]?keep:S[SK[stTab].cur];/* Save keeps the changes made in the dialog; Cancel (or Esc) puts the styles and drawing back as they were when it opened */
+  const s0=snap(),u0=undoS.length;
+  showModal({title:{text:'Text Style',dims:'Dimension Style Manager',leader:'Leader Style Manager'}[stTab],html:stBody(),ok:{label:'Save',fn:()=>{if(snap()!==s0)log('Styles saved.')}},cancel:()=>{if(snap()===s0)return;restoreS(s0);undoS.length=Math.min(undoS.length,u0);DRAWV++;sel.clear();changed();log('Style changes cancelled.')}});stPreview();const m=$('#mhtml');allFontsQuiet().then(ok=>{if(ok&&!$('#modal').hidden&&m.querySelector('[data-y=font]')){stDraw()}});
   const swapRef=(o,n)=>{const K=SK[stTab],ty={text:'text',leader:'leader',dims:'dim'}[stTab];allLists().flat().forEach(e=>{if(e.t===ty&&e[K.ref]===o)e[K.ref]=n});if(stTab==='text')[S.lstyles,S.dstyles].forEach(c=>Object.values(c).forEach(x=>{if(x.ts===o)x.ts=n}));if(S[K.cur]===o)S[K.cur]=n};
   m.onclick=ev=>{const b=ev.target.closest('[data-ot],[data-pick],[data-act],[data-st],[data-ycol]');if(!b)return;const a=b.dataset.act;let K=SK[stTab],C=S[K.c];
     if(b.dataset.ycol){const k=b.dataset.ycol,nm=stSel,tb=stTab;colourItems.lab='ByBlock';try{pickColour(b,C[nm][k]||'',null,true,v=>{save();if(v)C[nm][k]=v;else delete C[nm][k];changed();if($('#modal').hidden)stylesDialog(tb,nm);else{stDraw()}})}finally{colourItems.lab=null}return}
@@ -3615,7 +3641,7 @@ function stylesDialog(tab,keep){if(cmd)cancel(true);stTab=tab||stTab;stSel=keep&
     if(a)changed();stDraw()};
   m.onchange=ev=>{const t=ev.target,C=S[SK[stTab].c];
     if(t.dataset.ren!=null){const n=t.value.trim();if(!n||n===stSel||C[n]){t.value=stSel;return}save();C[n]=C[stSel];swapRef(stSel,n);delete C[stSel];stSel=n}
-    else if(t.dataset.y){const v=readIn(t);if(v==null)return;save();if(t.dataset.y==='font')setFont(C[stSel],v);else C[stSel][t.dataset.y]=v;if(stTab==='dims')S.ents.forEach(e=>{if(e.t==='dim'&&e.ds===stSel)delete e.blk});if(['font','arrow','arrow2','ctype','anno'].includes(t.dataset.y)){const sc=m.scrollTop;m.innerHTML=stBody();m.scrollTop=sc}}else return;
+    else if(t.dataset.y){const v=readIn(t);if(v==null)return;save();if(t.dataset.y==='font')setFont(C[stSel],v);else C[stSel][t.dataset.y]=v;if(stTab==='dims')S.ents.forEach(e=>{if(e.t==='dim'&&e.ds===stSel)delete e.blk});if(['font','arrow','arrow2','ctype','anno'].includes(t.dataset.y)){/* redraw keeps the settings list where it was scrolled */const sc=m.scrollTop;stDraw();m.scrollTop=sc}}else return;
     changed();m.querySelector('.slist').innerHTML=stList();stPreview()}}
 /* drag any dialog by its title */
 {let md=null,mx=0,my=0;const h=$('#mt'),bx=document.querySelector('.mbox');
@@ -4243,7 +4269,8 @@ const LT=lsym('T'),LVOID={void:1},LV=new Map(),LCMD=new Set(),GENP=Object.getPro
 const LTICK={k:'tick',msg:'Working… press Esc to stop'};let LSYNC=0;
 let LOUT='',LSTEPS=0,LACT=null,LINIT=null,LPREV=null,LFILES={};
 const LKEY='draftline-lisp-v1';try{LFILES=JSON.parse(localStorage.getItem(LKEY))||{}}catch(e){LFILES={}}
-const lsaveFiles=()=>{try{localStorage.setItem(LKEY,JSON.stringify(LFILES))}catch(e){log('; Could not keep the LISP files for next time: browser storage is full or turned off.')}};
+/* LISP files are kept in the larger file store, so a full autosave never leaves an older copy to load next time */
+const lsaveFiles=()=>{const j=JSON.stringify(LFILES);idb('readwrite',st=>st.put(j,'lisp')).catch(()=>log('; Could not keep the LISP files for next time: storage is full or turned off.'));try{localStorage.setItem(LKEY,j)}catch(e){try{localStorage.removeItem(LKEY)}catch(x){}}};
 const LL=a=>a&&a.length?a:null,lint=x=>typeof x==='bigint',lnum=x=>typeof x==='number'||lint(x);
 const lN=(x,f='numberp')=>{if(!lnum(x))throw new LErr(`bad argument type: ${f}: ${lstr(x,1)}`);return Number(x)};
 const lI=x=>{if(lint(x))return x;if(typeof x==='number')return BigInt(Math.trunc(x));throw new LErr('bad argument type: fixnump: '+lstr(x,1))};
@@ -4800,6 +4827,8 @@ function vSort(M,a){const L=S.ents,ids=new Set(vlist(a[0]).map(x=>vObj(x).e));co
 function vCall(o,Mn,a,raw){o=vObj(o);const M=String(Mn).toUpperCase();a=a.map(x=>x instanceof LSym&&!(LV.has(x))?x:x);
   if(M==='ITEM')return vItem(o,a[0]);
   if(o.k==='ent')return vMethodEnt(o,M,a,raw);
+  /* model space and blocks have an extension dictionary too (its ACAD_SORTENTS table sets the draw order) */
+  if((o.k==='space'||o.k==='blockdef')&&M==='GETEXTENSIONDICTIONARY')return new LVO('xdict',{e:o.xd||(o.xd={sortents:true})});
   if(o.k==='space'||o.k==='blockdef'){const r=vMkEnt(o,M,a);if(r!==undefined)return r;if(M==='DELETE'&&o.k==='blockdef'){vDel(o);return null}}
   switch(o.k){
     case'app':if(M==='ZOOMEXTENTS'){immediate('ZOOM','E');return null}if(M==='UPDATE')return null;if(M==='EVAL')return null;break;
@@ -5147,7 +5176,7 @@ function start(data){
       window.chrome.webview.addEventListener('message',e=>{if(e.data&&e.data.type==='lic'){window.DL_LIC=e.data.text;show()}})}}
   if(window.DL_HOST&&window.chrome&&window.chrome.webview){window.chrome.webview.addEventListener('message',e=>{const m=e.data;if(!m)return;if(m.type==='detached')dropDocTok(m.tok);else if(m.type==='merge')takeParked()});
     if(WIN){if(window.DL_MOVE)takeMoved(window.DL_MOVE)}else takeParked()}
-  log('Draftline 2D '+APPVER+'. Familiar CAD command aliases and F-keys work here. Press F1 for the full list.');lispStartup();initDesktop();renderMenubar();
+  log('Draftline 2D '+APPVER+'. Familiar CAD command aliases and F-keys work here. Press F1 for the full list.');idb('readonly',st=>st.get('lisp')).then(j=>{if(j){try{LFILES=JSON.parse(j)||LFILES}catch(e){}}},()=>{}).finally(lispStartup);initDesktop();renderMenubar();
   if(document.fonts){document.fonts.ready.then(fontReady);document.fonts.addEventListener?.('loadingdone',fontReady)}
   if(OPT.startup&&!(data&&data.docs)&&!WIN)openStart();
   window.claude?.hot?.snapshot?.(()=>docsState());
