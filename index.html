@@ -894,7 +894,7 @@ function dimDir(e){const d=e.mode==='h'?P(1,0):e.mode==='v'?P(0,1):e.mode==='rot
 /* imported dimensions keep their DWG/DXF block picture until they are edited */
 const dimSig=e=>JSON.stringify([e.mode,e.a,e.b,e.p,e.q||0,e.txt||'',e.ds||'',e.h||0,e.ang||0,e.dov||0,e.ax||0]);
 function dimBlk(e){return!!(e.blk&&S.blocks[e.blk]&&e._bs===dimSig(e))}
-function dimBlkEnts(e){const L=blockEnts({t:'insert',name:e.blk,p:P(0,0),sx:1,sy:1,rot:0,layer:e.layer,color:e.color});return e.bm?L.map(c=>xform(c,e.bm)):L}
+function dimBlkEnts(e){const L=blockEnts({t:'insert',name:e.blk,p:P(0,0),sx:1,sy:1,rot:0,layer:e.layer,color:e.color,...(e.cb?{cb:1}:{}),...(e.lw!=null?{lw:e.lw}:{}),...(e.tr!=null?{tr:e.tr}:{})});return e.bm?L.map(c=>xform(c,e.bm)):L}
 const DXARR={'':'closed',_CLOSEDFILLED:'closed',_CLOSEDBLANK:'closedb',_CLOSED:'closedl',_DOT:'dot',_ARCHTICK:'tick',_OBLIQUE:'oblique',_OPEN:'open',_ORIGIN:'origin',_ORIGIN2:'origin2',_OPEN90:'right',_OPEN30:'open30',_DOTSMALL:'dotsm',_DOTBLANK:'dotb',_SMALL:'dotsmb',_BOXBLANK:'box',_BOXFILLED:'boxf',_DATUMBLANK:'datum',_DATUMFILLED:'datumf',_INTEGRAL:'integral',_NONE:'none'};
 function dxfColor(v){v=+v;if(!isFinite(v))return'';if(v>=0&&v<=256)return v>0&&v<256?aciHex(v):'';const u=v>>>0,m=u>>>24;if(m===0xC3){const i=u&255;return i>0&&i<256?aciHex(i):''}if(m===0xC2)return'#'+(u&0xffffff).toString(16).padStart(6,'0');return''}
 function dxfDimOv(g){const o=new Map(),i=g.findIndex(x=>x[0]===1000&&/^DSTYLE$/i.test(x[1]));if(i<0)return o;for(let j=i+2;j+1<g.length;j+=2){if(g[j][0]!==1070)break;o.set(+g[j][1],g[j+1][1])}return o}
@@ -1038,10 +1038,14 @@ function insM(e){const b=S.blocks[e.name],base=b?b.base:P(0,0),co=Math.cos(e.rot
 /* speed: the contents of a block reference are kept until the reference or the drawing changes */
 let BEC=new WeakMap(),DRAWV=0;
 function blockEnts(e,depth=0,stk){if(depth||stk)return blockEnts0(e,depth,stk);let k;try{k=JSON.stringify(e)}catch(x){return blockEnts0(e)}const c=BEC.get(e);if(c&&c.v===DRAWV&&c.b===S.blocks&&c.k===k)return c.r;const r=blockEnts0(e);BEC.set(e,{k,v:DRAWV,b:S.blocks,r});return r}
-function blockEnts0(e,depth=0,stk){const b=S.blocks[e.name];if(!b||depth>8||(stk&&stk.has(e.name)))return[];const st=new Set(stk);st.add(e.name);const M=insM(e);return b.ents.flatMap(c=>{if(c.t==='attdef'){if(c.inv||(e.noat&&!c.con&&!(e.att&&c.tag in e.att))||(!c.con&&e.atx&&e.atx[c.tag]))return[];const v=c.con?c.def:(e.att&&e.att[c.tag]!=null?e.att[c.tag]:c.def);if(!v)return[];const y=xform(c,M);const c0=c;c={t:'text',p:y.p,h:y.h,rot:y.rot,st:c.st,s:String(v),layer:c.layer,color:c.color,...(c0.lw!=null?{lw:c0.lw}:{}),...(c0.tr!=null?{tr:c0.tr}:{}),...(y.jst?{jst:y.jst}:{})};const l0=!c.layer||c.layer==='0';if(l0){c.layer=e.layer;if(!c.color&&e.color)c.color=e.color}if(c.lw==null&&e.lw!=null&&(c0.lwb||l0))c.lw=e.lw;if(c.tr==null&&e.tr!=null&&(c0.trb||l0))c.tr=e.tr;return[c]}const x=xform(c,M);const l0=!x.layer||x.layer==='0';if(l0){x.layer=e.layer;if(!x.color&&e.color)x.color=e.color}
-    /* ByBlock (and ByLayer on layer 0) lineweight and transparency take the block reference's own, as in other CAD programs */
-    if(x.lw==null&&e.lw!=null&&(x.lwb||l0))x.lw=e.lw;if(x.tr==null&&e.tr!=null&&(x.trb||l0))x.tr=e.tr;return x.t==='insert'?blockEnts(x,depth+1,st):[x]}).concat(freeAtts(e,b,M))}
-function freeAtts(e,b,M){if(!e.atx)return[];const out=[];for(const[tag,g]of Object.entries(e.atx)){if(g.inv)continue;const v=e.att&&e.att[tag];if(v==null||v==='')continue;const y=xform({t:'text',p:g.p,h:g.h,rot:g.rot||0,st:g.st,s:String(v),...(g.jst?{jst:g.jst}:{})},M);y.layer=g.layer&&g.layer!=='0'?g.layer:e.layer;if(g.color)y.color=g.color;else if(y.layer===e.layer&&e.color)y.color=e.color;if(e.lw!=null)y.lw=e.lw;if(e.tr!=null)y.tr=e.tr;out.push(y)}return out}
+/* ByBlock contents take the block reference's own colour, lineweight and transparency (its layer's when it is ByLayer). ByLayer contents on layer 0 take the layer of the reference, not its own colour: as in other CAD programs, so a drawing looks the same there. */
+const insCol=e=>e.color||(e.cb?'#ffffff':lay(e.layer).color||'#ffffff');
+function byBlk(x,e){if(x.cb){if(!x.color)x.color=insCol(e);delete x.cb}if(x.lwb){if(x.lw==null)x.lw=lwOf(e);delete x.lwb}if(x.trb){if(x.tr==null)x.tr=trOf(e);delete x.trb}return x}
+/* colour picked by the user: 'bb' is ByBlock, '' is ByLayer. Colour codes inside a paragraph text would win over it in other programs, so they go. */
+function setCol(e,c){delete e.cb;if(c==='bb'){delete e.color;e.cb=1}else if(c)e.color=c;else delete e.color;if(e.mt&&e.mt.r)e.mt={...e.mt,r:e.mt.r.replace(/(\\\\)|\\[Cc]\d+;/g,(m,k)=>k||'')}}
+const colVal=e=>e.color||(e.cb?'bb':'');
+function blockEnts0(e,depth=0,stk){const b=S.blocks[e.name];if(!b||depth>8||(stk&&stk.has(e.name)))return[];const st=new Set(stk);st.add(e.name);const M=insM(e);return b.ents.flatMap(c=>{if(c.t==='attdef'){if(c.inv||(e.noat&&!c.con&&!(e.att&&c.tag in e.att))||(!c.con&&e.atx&&e.atx[c.tag]))return[];const v=c.con?c.def:(e.att&&e.att[c.tag]!=null?e.att[c.tag]:c.def);if(!v)return[];const y=xform(c,M);const c0=c;c={t:'text',p:y.p,h:y.h,rot:y.rot,st:c.st,s:String(v),layer:c.layer,color:c.color,...(c0.cb?{cb:1}:{}),...(c0.lw!=null?{lw:c0.lw}:c0.lwb?{lwb:1}:{}),...(c0.tr!=null?{tr:c0.tr}:c0.trb?{trb:1}:{}),...(y.jst?{jst:y.jst}:{})};if(!c.layer||c.layer==='0')c.layer=e.layer;return[byBlk(c,e)]}const x=xform(c,M);if(!x.layer||x.layer==='0')x.layer=e.layer;byBlk(x,e);return x.t==='insert'?blockEnts(x,depth+1,st):[x]}).concat(freeAtts(e,b,M))}
+function freeAtts(e,b,M){if(!e.atx)return[];const out=[];for(const[tag,g]of Object.entries(e.atx)){if(g.inv)continue;const v=e.att&&e.att[tag];if(v==null||v==='')continue;const y=xform({t:'text',p:g.p,h:g.h,rot:g.rot||0,st:g.st,s:String(v),...(g.jst?{jst:g.jst}:{})},M);y.layer=g.layer&&g.layer!=='0'?g.layer:e.layer;if(g.color)y.color=g.color;else if(g.cb)y.color=insCol(e);out.push(y)}return out}
 const hcache=new Map();
 function hatchLines(e){
   if(e.pat==='SOLID'||e.pat==='GRADIENT')return[];const key=JSON.stringify([e.loops,e.pat,e.sc,e.ang]);if(hcache.has(key))return hcache.get(key);
@@ -1444,11 +1448,12 @@ function explodeDim(e){const g=dimGeom(e),D=dsty(e),kc=i=>((g.lk&&g.lk[i])||'d')
   const w=textW(g.text.s,g.text.h,dsty(e).ts),u=P(Math.cos(g.text.rot),Math.sin(g.text.rot)),v=P(-u.y,u.x);{const tp=dimTolPieces(g,D);if(tp)tp.forEach(x=>o.push({t:'text',p:x.p,h:x.h,s:x.s,rot:x.rot,st:D.ts,...(D.tc?{color:D.tc}:{})}));else o.push({t:'text',p:add(add(g.text.p,mul(u,-w/2)),mul(v,-g.text.h*.5)),h:g.text.h,s:g.text.s,rot:g.text.rot,st:dsty(e).ts,...(D.tc?{color:D.tc}:{})})}if(D.tframe||D.tol==='basic')o.push({t:'pline',pts:dimTB(g,D),closed:true,...(D.tc?{color:D.tc}:{})});return o}
 function explodeLeader(e){const t=leaderTxt(e),L=lsty(e),lc=L.lcol?{color:L.lcol}:{},tc=L.tcol?{color:L.tcol}:{},lp=leaderPath(e,t),o=lp?[{t:'pline',pts:lp,closed:false,...lc,...(L.llt?{lt:L.llt}:{}),...(L.llw!==''&&L.llw!=null?{lw:L.llw}:{})},...agEnts(leaderArrowGeom(e,t)).map(x=>({...x,...lc}))]:[];
   if(t.ul)o.push({t:'line',a:t.ul[0],b:t.ul[1],...lc});if(t.blk)o.push({t:'pline',pts:leaderBlk(t.blk),closed:true,...(L.bcol?{color:L.bcol}:lc)});if(t.s){o.push({t:'text',p:t.p,h:t.h,s:t.s,rot:0,st:t.ts,...tc});if(L.tframe&&!t.blk)o.push({t:'pline',pts:textBox(t.p,t.h,t.s,0,false,t.ts),closed:true,...tc})}return o}
+const flatOwn=x=>flatten(x).map(y=>({...y,layer:y.layer||x.layer,color:y.color||insCol(x),lw:y.lw??lwOf(x)}));
 function flatten(e){e=annoE(e);switch(e.t){
   case'image':return e.frame===false?[]:[{t:'pline',pts:imgPts(e),closed:true,layer:e.layer,color:e.color}];
   case'mline':return tess(e).map(pl=>({t:'pline',pts:pl,closed:false,layer:e.layer,color:e.color,lt:e.lt,lw:e.lw}));
   case'region':return e.loops.map(l=>({t:'pline',pts:l,closed:true}));case'wipeout':return S.wipeFrame===false?[]:e.loops.map(l=>({t:'pline',pts:l,closed:true}));
-  case'dim':case'leader':return(e.t==='dim'?(dimBlk(e)?dimBlkEnts(e):explodeDim(e)):explodeLeader(e)).flatMap(x=>x.t==='hatch'?flatten(x):[x]);case'insert':return blockEnts(e).flatMap(flatten);
+  case'dim':if(dimBlk(e))return dimBlkEnts(e).flatMap(flatOwn);case'leader':return(e.t==='dim'?explodeDim(e):explodeLeader(e)).flatMap(x=>x.t==='hatch'?flatten(x):[x]);case'insert':return blockEnts(e).flatMap(flatOwn);
   case'ellipse':return[{t:'pline',pts:ellPts(e).slice(0,-1),closed:true}];case'spline':return[{t:'pline',pts:splinePts(e),closed:false}];
   case'hatch':return(e.pat==='SOLID'||e.pat==='GRADIENT')?[{t:'solid',loops:e.loops}]:hatchLines(e).map(([a,b])=>({t:'line',a,b}));case'vport':return[];case'xline':return[{t:'line',a:e.ray?e.p:polar(e.p,-1e4,e.a),b:polar(e.p,1e4,e.a)}];case'text':return[{...e,s:dispS(e.s)}];case'attdef':return[{t:'text',p:e.p,h:e.h,s:e.tag||'TAG',rot:e.rot||0,st:e.st,layer:e.layer,color:e.color}];default:return[e]}}
 
@@ -1472,7 +1477,7 @@ function lwPx(e){return T.lwt?Math.max(1,lwOf(e)*3.8):1.25}
 function ltDash(lt){const pat=LTP[lt]||[];if(!pat.length)return[];const k=(S.lts||1)*(PAPER&&PVS?PVS:V.s),tot=pat.reduce((a,b)=>a+b,0)*k;if(tot<4)return[];return pat.map(x=>Math.max(1,x*k))}
 function dashPx(e){const lt=e.lt||lay(e.layer).lt,pat=LTP[lt]||[];if(!pat.length)return[];const k=(S.lts||1)*(PAPER&&PVS?PVS:V.s),tot=pat.reduce((a,b)=>a+b,0)*k;if(tot<4)return[];return pat.map(x=>Math.max(1,x*k))}
 const isLight=c=>{const v=parseInt((c||'#ffffff').slice(1),16);return((v>>16)*.299+(v>>8&255)*.587+(v&255)*.114)>200};
-const colOf=e=>{if(MONO)return'#000000';const c=e.color||lay(e.layer).color;return PAPER&&isLight(c)?'#000000':c};
+const colOf=e=>{if(MONO)return'#000000';const c=insCol(e);return PAPER&&isLight(c)?'#000000':c};
 function drawEnt(e,col,lw,dash,force){e=annoE(e);
   ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash);
   switch(e.t){
@@ -1792,7 +1797,7 @@ C.OFFSET=function*(){sel.clear();let made=0;let d=yield Q('num',`Specify offset 
   for(;;){const pk=yield Q('pick','Select object to offset',{kw:['Exit',...(made?['Undo']:[])],filter:e=>['line','pline','circle','arc','ellipse','spline'].includes(e.t)});if(pk==null||pk.kw==='Exit')return;if(pk.kw){undo();made--;continue}let e=byId(pk.id),mult=false;if(!e)continue;for(;;){
     const dd=p=>through?hitDist(e,p):d;
     const side=yield Q('pt',through?'Specify through point':'Specify point on side to offset',{kw:['Exit',...(mult?[]:['Multiple']),...(made?['Undo']:[])],hl:e.id,prev:p=>{const o=offsetEnt(e,dd(p),p);return o?[{...o,layer:e.layer,color:e.color}]:[]}});if(side==null){if(mult)break;return}if(side.kw==='Exit')return;if(side.kw==='Multiple'){mult=true;continue}if(side.kw==='Undo'){undo();made--;break}if(!isPt(side))return;
-    const o=offsetEnt(e,dd(side),side);if(o){save();o.layer=e.layer;['color','lt','lw','tr'].forEach(k=>{if(e[k]!=null)o[k]=e[k]});addE(o);made++;changed();if(mult){e=o;continue}}else log('Offset would collapse the object.');break}}};
+    const o=offsetEnt(e,dd(side),side);if(o){save();o.layer=e.layer;['color','cb','lt','lw','tr'].forEach(k=>{if(e[k]!=null)o[k]=e[k]});addE(o);made++;changed();if(mult){e=o;continue}}else log('Offset would collapse the object.');break}}};
 let CUT=null;const cutOk=o=>visible(o)&&(!CUT||CUT.has(o.id));
 /* everything a fence line crosses, with the crossing point nearest its start */
 function fenceHits(p,q,f){const F={k:'s',a:p,b:q},o=[];for(const e of S.ents){if(!editable(e)||!f(e))continue;let b=null,bd=1/0;for(const c of prims(e))for(const x of inter(F,c)){const d=dist(p,x);if(d<bd){bd=d;b=x}}if(b)o.push([e.id,b,bd])}return o.sort((a,b)=>a[2]-b[2])}
@@ -1815,7 +1820,7 @@ const midArc=r=>{if(!r.arc)return[];const[E1,A]=r.l1,[E2,B]=r.l2,u=unit(sub(E1,A
 const noDup=q=>q.filter((p,i)=>!i||dist(p,q[i-1])>1e-9);
 /* returns an error text, or nothing when the corner was made */
 function doCorner(k1,k2,r,ch,trim){const e1=byId(k1.id),e2=byId(k2.id);if(!e1||!e2)return'Object not found.';
-  const like=(o,e)=>{o.layer=e.layer;['color','lt','lw','tr'].forEach(k=>{if(e[k]!=null)o[k]=e[k]});return o},extra=R=>{const o=R.arc||(R.line?{t:'line',a:R.line[0],b:R.line[1]}:null);if(o)addE(like(o,e1))};
+  const like=(o,e)=>{o.layer=e.layer;['color','cb','lt','lw','tr'].forEach(k=>{if(e[k]!=null)o[k]=e[k]});return o},extra=R=>{const o=R.arc||(R.line?{t:'line',a:R.line[0],b:R.line[1]}:null);if(o)addE(like(o,e1))};
   if(!isLin(e1)||!isLin(e2)){if(ch)return'Chamfer works on lines and polylines.';if(e1===e2)return'Select two different objects.';return arcCorner(k1,k2,r,trim,like)}
   if(e1===e2){if(e1.t==='line')return'Select two different lines.';const n=e1.pts.length,m=prims(e1).length;let i=segIx(e1,k1.p),j=segIx(e1,k2.p);if(i===j)return'Select two different segments.';
     let a=i,b=j,wrap=false;if(a>b)[a,b]=[b,a];if(e1.closed&&a+m-b<b-a){[a,b]=[b,a];wrap=true}
@@ -1890,7 +1895,7 @@ C.EXPLODE=function*(){const ids=yield*getSel();if(!ids)return;save();let n=0;
   log(n?`${n} exploded`:'Nothing to explode (polylines, blocks, dimensions, leaders, hatches)');sel.clear();changed()};
 C.MATCHPROP=function*(){const src=yield Q('pick','Select source object',{filter:visible});if(src==null)return;const s=byId(src.id);if(!s)return;sel.clear();
   for(;;){const d=yield Q('pick','Select destination object(s)',{hl:s.id,miss:true});if(d==null)break;let L;if(d.miss){const q=yield Q('pt','Specify opposite corner',{noSnap:true,noRubber:true,noDyn:true,drag:true,prev:p=>[rect(d.miss,p)]});if(!isPt(q))continue;const R=normR(d.miss,q),win=q.x>=d.miss.x;L=S.ents.filter(e=>e!==s&&editable(e)&&(win?insideR(e,R):crossesR(e,R)))}else L=[byId(d.id)].filter(e=>e&&e!==s);if(!L.length)continue;save();for(const e of L){e.layer=s.layer;
-    ['color','lt','lw','tr'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.t===e.t)['st','ds','ls'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.h&&['text','dim','leader'].includes(s.t)&&['text','dim','leader'].includes(e.t))e.h=s.h;if(s.t==='hatch'&&e.t==='hatch'){e.pat=s.pat;e.sc=s.sc;e.ang=s.ang}}changed()}};
+    ['color','cb','lt','lw','tr'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.t===e.t)['st','ds','ls'].forEach(k=>{if(s[k]!=null)e[k]=s[k];else delete e[k]});if(s.h&&['text','dim','leader'].includes(s.t)&&['text','dim','leader'].includes(e.t))e.h=s.h;if(s.t==='hatch'&&e.t==='hatch'){e.pat=s.pat;e.sc=s.sc;e.ang=s.ang}}changed()}};
 /* annotate */
 function* dimCmd(fixed){let a=yield Q('pt','Specify first extension line origin or <select object>');let b;
   if(a==null){const pk=yield Q('pick','Select object to dimension',{filter:isLin});if(pk==null)return;const sg=segNear(byId(pk.id),pk.p);if(!sg)return;[a,b]=sg}
@@ -2192,7 +2197,7 @@ function qProps(e,x,y){qpClose();if(cmd)cancel(true);box=null;sel.clear();sel.ad
     const up=fn=>{save();fn();changed();draw()};
     p.querySelector('.qpx').onclick=qpClose;
     p.querySelector('[data-q="lay"]').onchange=ev=>up(()=>e.layer=ev.target.value);
-    p.querySelector('#pColD').onclick=ev=>{ev.preventDefault();pickColour(ev.currentTarget,e.color??'',lay(e.layer).color||'#ffffff',true,c=>up(()=>{if(c==='')delete e.color;else e.color=c}))};
+    p.querySelector('#pColD').onclick=ev=>{ev.preventDefault();pickColour(ev.currentTarget,colVal(e),lay(e.layer).color||'#ffffff',true,c=>up(()=>setCol(e,c)))};
     p.querySelector('#pLtD').onclick=ev=>{ev.preventDefault();ddOpen(ev.currentTarget,ltItems(e.lt??'',lay(e.layer).lt||'cont'),v=>v==='__load'?ltManager():up(()=>{if(v==='')delete e.lt;else e.lt=v}))};
     p.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{const f=F[+inp.dataset.f];if(!f[2])return;const str=f[3]==='s'||f[3]==='ta'||Array.isArray(f[3]),v=str?inp.value:parseFloat(inp.value);if(!str&&!isFinite(v))return draw();up(()=>f[2](v))});
     const w=p.offsetWidth,h=p.offsetHeight;p.style.left=Math.max(8,Math.min(x+14,innerWidth-w-8))+'px';p.style.top=Math.max(8,Math.min(y+14,innerHeight-h-8))+'px'};
@@ -2384,7 +2389,7 @@ function fields(e){
 const layerOpts=v=>S.layers.map(l=>`<option ${l.name===v?'selected':''}>${esc(l.name)}</option>`).join('');
 /* colour and linetype pickers in the style of CAD programs: swatches and line previews in the lists, and a Select colour dialog (index colours 1-255 and true colour) */
 let ACIALL=null;const aciAll=()=>ACIALL||(ACIALL=Array.from({length:256},(_,i)=>i?aciHex(i).toLowerCase():null));
-function colName(c){if(!c)return'ByLayer';c=String(c).toLowerCase();const k=ACI.indexOf(c);if(k>0)return ACIN[k];const j=aciAll().indexOf(c);if(j>0)return'Colour '+j;const v=parseInt(c.slice(1),16);return isFinite(v)?`${v>>16},${v>>8&255},${v&255}`:c}
+function colName(c){if(!c)return'ByLayer';if(c==='bb')return'ByBlock';c=String(c).toLowerCase();const k=ACI.indexOf(c);if(k>0)return ACIN[k];const j=aciAll().indexOf(c);if(j>0)return'Colour '+j;const v=parseInt(c.slice(1),16);return isFinite(v)?`${v>>16},${v>>8&255},${v&255}`:c}
 const swH=c=>`<span class="sw" style="background:${esc(c||'transparent')}"></span>`;
 function ltSvg(k,w=60){const p=(LTP[k]||[]).map(x=>+Math.max(.8,x*1.6).toFixed(2));return`<svg class="ltp" width="${w}" height="10" viewBox="0 0 ${w} 10" aria-hidden="true"><line x1="0" y1="5" x2="${w}" y2="5" stroke="currentColor" stroke-width="1.4"${p.length?` stroke-dasharray="${p.join(' ')}"`:''}/></svg>`}
 function ddOpen(btn,items,onPick){ddClose();const r=btn.getBoundingClientRect(),p=document.createElement('div');p.id='ddpop';p.setAttribute('role','listbox');
@@ -2398,9 +2403,9 @@ function ddOut(ev){const p=$('#ddpop');if(p&&!p.contains(ev.target))ddClose()}
 function ddKey(ev){const p=$('#ddpop');if(!p)return;if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();ddClose();return}
   if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();ev.stopPropagation();const bs=[...p.querySelectorAll('button')],i=bs.indexOf(document.activeElement);const n=bs[Math.max(0,Math.min(bs.length-1,i+(ev.key==='ArrowDown'?1:-1)))];if(n)n.focus()}}
 function ddClose(){const p=$('#ddpop');if(p)p.remove();document.removeEventListener('pointerdown',ddOut,true);removeEventListener('keydown',ddKey,true);removeEventListener('resize',ddClose)}
-function colourItems(cur,layerCol,byLayer=true){const c=(cur||'').toLowerCase(),std=[1,2,3,4,5,6,7].map(i=>({v:ACI[i],html:swH(ACI[i])+ACIN[i],on:c===ACI[i]}));const extra=c&&!std.some(s=>s.v===c)?[{v:c,html:swH(c)+esc(colName(c)),on:true}]:[];
-  return[...(byLayer?[{v:'',html:swH(layerCol)+(colourItems.lab||'ByLayer'),on:cur===''},'-']:[]),...std,...extra,'-',{v:'__sel',html:'<span class="sw sw-sel"></span>Select colour…'}]}
-function pickColour(btn,cur,layerCol,byLayer,done){ddOpen(btn,colourItems(cur,layerCol,byLayer),v=>{if(v==='__sel')selectColour(cur,done,byLayer);else done(v)})}
+function colourItems(cur,layerCol,byLayer=true){const c=cur==='bb'?'':(cur||'').toLowerCase(),std=[1,2,3,4,5,6,7].map(i=>({v:ACI[i],html:swH(ACI[i])+ACIN[i],on:c===ACI[i]}));const extra=c&&!std.some(s=>s.v===c)?[{v:c,html:swH(c)+esc(colName(c)),on:true}]:[];
+  return[...(byLayer?[{v:'',html:swH(layerCol)+(colourItems.lab||'ByLayer'),on:cur===''},...(colourItems.lab?[]:[{v:'bb',html:swH('#ffffff')+'ByBlock',on:cur==='bb'}]),'-']:[]),...std,...extra,'-',{v:'__sel',html:'<span class="sw sw-sel"></span>Select colour…'}]}
+function pickColour(btn,cur,layerCol,byLayer,done){ddOpen(btn,colourItems(cur,layerCol,byLayer),v=>{if(v==='__sel')selectColour(cur==='bb'?'':cur,done,byLayer);else done(v)})}
 function parseColour(s,byLayer){s=String(s).trim().toLowerCase();if(!s)return null;if(s==='bylayer')return byLayer?'':null;const k=ACIN.findIndex(n=>n&&n.toLowerCase()===s);if(k>0)return ACI[k];
   if(/^\d{1,3}$/.test(s)){const i=+s;return i>=1&&i<=255?aciAll()[i]:null}let m=s.match(/^(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})$/);if(m&&m.slice(1).every(x=>+x<=255))return'#'+m.slice(1).map(x=>(+x).toString(16).padStart(2,'0')).join('');
   if(/^#?[0-9a-f]{6}$/.test(s))return s[0]==='#'?s:'#'+s;m=s.match(/^colou?r\s+(\d{1,3})$/);if(m&&+m[1]>=1&&+m[1]<=255)return aciAll()[+m[1]];return null}
@@ -2429,7 +2434,7 @@ function selectColour(cur,done,byLayer=true){let val=(cur||'').toLowerCase();con
   q('#scTxt').addEventListener('change',e=>{const c=parseColour(e.target.value,byLayer);if(c!=null)val=c;show()});
   show();{const ps=[...m.querySelectorAll('[data-scp]')],hs=ps.map(p=>{const h=p.hidden;p.hidden=false;const v=p.offsetHeight;p.hidden=h;return v});ps.forEach(p=>p.style.minHeight=Math.max(...hs)+'px')}}
 function ltItems(cur,layerLt){return[{v:'',html:ltSvg(layerLt)+'ByLayer',on:cur===''},'-',...ltKeys().map(k=>({v:k,html:ltSvg(k)+LTN[k],on:cur===k})),'-',{v:'__load',html:'<span class="ltp" style="display:inline-block;width:60px"></span>Other…'}]}
-function propColour(ents){const vals=[...new Set(ents.map(e=>e.color??''))],one=vals.length===1?vals[0]:null,eff=one==null?null:one===''?(lay(ents[0].layer).color||'#ffffff'):one;
+function propColour(ents){const vals=[...new Set(ents.map(colVal))],one=vals.length===1?vals[0]:null,eff=one==null?null:one===''?(lay(ents[0].layer).color||'#ffffff'):one==='bb'?'#ffffff':one;
   return`<button type="button" class="dd" id="pColD" aria-haspopup="listbox">${eff?swH(eff):'<span class="sw sw-var"></span>'}<span class="ddl">${one==null?'*varies*':one===''?'ByLayer':esc(colName(one))}</span></button>`}
 function propLt(ents){const vals=[...new Set(ents.map(e=>e.lt??''))],one=vals.length===1?vals[0]:null,eff=one==null?null:one===''?(lay(ents[0].layer).lt||'cont'):one;
   return`<button type="button" class="dd" id="pLtD" aria-haspopup="listbox">${eff?ltSvg(eff,44):''}<span class="ddl">${one==null?'*varies*':one===''?'ByLayer':esc(LTN[one]||one)}</span></button>`}
@@ -2473,9 +2478,9 @@ function renderProps(){
     if(kind==='ta')return`<label class="kv"><span>${esc(l)}</span><textarea data-f="${i}" rows="2"${ph}>${esc(val)}</textarea></label>`;
     return`<label class="kv"><span>${esc(l)}</span><input data-f="${i}" ${kind==='s'?'':'type="number" step="any"'} value="${esc(val)}"${ph} ${s?'':'readonly tabindex="-1"'}></label>`}).join('');
   el.innerHTML=h;
-  const setAll=(k,v,num)=>{save();ents.forEach(x=>{if(v==='')delete x[k];else x[k]=num?+v:v});changed()};
+  const setAll=(k,v,num)=>{save();ents.forEach(x=>{if(k==='color')return setCol(x,v);if(k==='lw')delete x.lwb;if(k==='tr')delete x.trb;if(v==='')delete x[k];else x[k]=num?+v:v});changed()};
   $('#pLay').onchange=e=>{save();ents.forEach(x=>x.layer=e.target.value);[...sel].forEach(id=>{if(!editable(byId(id)))sel.delete(id)});changed()};
-  {const vc=[...new Set(ents.map(e=>e.color??''))],oc=vc.length===1?vc[0]:null;$('#pColD').onclick=ev=>{ev.preventDefault();pickColour(ev.currentTarget,oc,lay(ents[0].layer).color||'#ffffff',true,c=>setAll('color',c))}}
+  {const vc=[...new Set(ents.map(colVal))],oc=vc.length===1?vc[0]:null;$('#pColD').onclick=ev=>{ev.preventDefault();pickColour(ev.currentTarget,oc,lay(ents[0].layer).color||'#ffffff',true,c=>setAll('color',c))}}
   {const vl=[...new Set(ents.map(e=>e.lt??''))],ol=vl.length===1?vl[0]:null;$('#pLtD').onclick=ev=>{ev.preventDefault();ddOpen(ev.currentTarget,ltItems(ol,lay(ents[0].layer).lt||'cont'),v=>v==='__load'?ltManager():setAll('lt',v))}}$('#pLw').onchange=e=>setAll('lw',e.target.value,true);$('#pTr').onchange=e=>setAll('tr',e.target.value,true);$('#pUrl').onchange=e=>{const u=e.target.value.trim();if(u&&!linkOk(u)){log('A hyperlink must start with http://, https:// or mailto:');renderProps();return}save();ents.forEach(x=>{if(u)x.url=u;else{delete x.url;delete x.urlText}});changed()};
   el.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{const i=+inp.dataset.f,f=F[i];if(!f[2])return;const str=f[3]==='s'||f[3]==='ta'||Array.isArray(f[3]),v=str?inp.value:parseFloat(inp.value);if(!str&&!isFinite(v))return renderProps();save();
     if(Fs)Fs.forEach(g=>{if(g[i]&&g[i][0]===f[0]&&g[i][2])g[i][2](v)});else f[2](v);changed()});
@@ -2633,12 +2638,12 @@ function ribSync(){const cn=ctxName(ctxEnt());if(cn!==ribCtx||(cn&&curTab===cn)|
 function styMini(){if(typeof S==='undefined'||!S)return'';const o=(c,cur)=>Object.keys(c||{}).map(n=>`<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('');
   const row=(k,l,c,cur,cm,ic)=>`<div class="rrow" title="${l}"><span class="rlab">${ic}</span><select data-rs="${k}" aria-label="${l}">${o(c,cur)}</select><button type="button" class="rmb" data-rc="${cm}" title="${l}s…">…</button></div>`;
   return`<div class="rmini rsty">${row('text','Text style',S.tstyles,S.tstyle,'STYLE','A')}${row('dims','Dimension style',S.dstyles,S.dstyle,'DIMSTYLE','↔')}${row('leader','Leader style',S.lstyles,S.lstyle,'MLEADERSTYLE','↗')}<div class="rrow" title="Table style"><span class="rlab">▦</span><button type="button" class="dd" data-rc="TABLESTYLE"><span class="ddl">Table style…</span></button></div></div>`}
-function propMini(){if(typeof S==='undefined'||!S)return'';const es=[...sel].map(byId).filter(Boolean),L0=es[0]?lay(es[0].layer):lay(S.cur),one=k=>{const v=[...new Set(es.map(e=>e[k]??''))];return v.length===1?v[0]:null};
-  const c=es.length?one('color'):'',lt=es.length?one('lt'):'',lw=es.length?one('lw'):'',ce=c==null?null:c===''?(L0.color||'#ffffff'):c,le=lt==null?null:lt===''?(L0.lt||'cont'):lt;
+function propMini(){if(typeof S==='undefined'||!S)return'';const es=[...sel].map(byId).filter(Boolean),L0=es[0]?lay(es[0].layer):lay(S.cur),one=k=>{const v=[...new Set(es.map(e=>k==='color'?colVal(e):e[k]??''))];return v.length===1?v[0]:null};
+  const c=es.length?one('color'):'',lt=es.length?one('lt'):'',lw=es.length?one('lw'):'',ce=c==null?null:c===''?(L0.color||'#ffffff'):c==='bb'?'#ffffff':c,le=lt==null?null:lt===''?(L0.lt||'cont'):lt;
   return`<div class="rmini" title="${es.length?'Properties of the selected objects':'Select objects to change their properties'}"><button type="button" class="dd" data-rp="color" aria-label="Colour">${ce?swH(ce):'<span class="sw sw-var"></span>'}<span class="ddl">${c==null?'*varies*':c===''?'ByLayer':esc(colName(c))}</span></button>
     <button type="button" class="dd" data-rp="lt" aria-label="Linetype">${le?ltSvg(le,44):''}<span class="ddl">${lt==null?'*varies*':lt===''?'ByLayer':esc(LTN[lt]||lt)}</span></button>
     <select data-rp="lw" aria-label="Lineweight">${lw==null?'<option selected disabled>*varies*</option>':''}<option value="" ${lw===''?'selected':''}>ByLayer</option>${LWS.map(w=>`<option value="${w}" ${lw!==''&&lw!=null&&+lw===w?'selected':''}>${w.toFixed(2)} mm</option>`).join('')}</select></div>`}
-function setSel(k,v){const es=[...sel].map(byId).filter(e=>e&&editable(e));if(!es.length){log('Select objects first, then pick the property.');return}save();es.forEach(e=>{if(v===''||v==null)delete e[k];else e[k]=v});changed()}
+function setSel(k,v){const es=[...sel].map(byId).filter(e=>e&&editable(e));if(!es.length){log('Select objects first, then pick the property.');return}save();es.forEach(e=>{if(k==='color')return setCol(e,v);if(k==='lw')delete e.lwb;if(k==='tr')delete e.trb;if(v===''||v==null)delete e[k];else e[k]=v});changed()}
 function hpIcon(p,w=32,h=24){const fr=`<rect x=".5" y=".5" width="${w-1}" height="${h-1}" rx="2" fill="none" stroke="currentColor" stroke-opacity=".5"/>`;
   if(p==='SOLID')return`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><rect x="1" y="1" width="${w-2}" height="${h-2}" rx="2" fill="currentColor" fill-opacity=".75"/>${fr}</svg>`;
   if(p==='GRADIENT')return`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><linearGradient id="hpg"><stop stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><rect x="1" y="1" width="${w-2}" height="${h-2}" rx="2" fill="url(#hpg)"/>${fr}</svg>`;
@@ -2688,7 +2693,7 @@ function tableStyleDialog(){if(cmd)cancel(true);const t=tbS(),n=(k,l,v,st='any')
     if(d.rp){const es=[...sel].map(byId).filter(Boolean);if(!es.length){log('Select objects first, then pick the property.');return}const L0=lay(es[0].layer),one=k=>{const v=[...new Set(es.map(e=>e[k]??''))];return v.length===1?v[0]:null};
       if(d.rp==='color')pickColour(b,one('color'),L0.color||'#ffffff',true,c=>setSel('color',c));else if(d.rp==='lt')ddOpen(b,ltItems(one('lt'),L0.lt||'cont'),v=>v==='__load'?ltManager():setSel('lt',v));return}
     const e=ctxEnt();if(!e)return;
-    if(b.hasAttribute('data-cxcol')){pickColour(b,e.color||'',lay(e.layer).color||'#ffffff',true,c=>{save();if(c)e.color=c;else delete e.color;changed()});return}
+    if(b.hasAttribute('data-cxcol')){pickColour(b,colVal(e),lay(e.layer).color||'#ffffff',true,c=>{save();setCol(e,c);changed()});return}
     if(d.cxp){cxApply('pat',d.cxp);return}if(d.cxpm){const e=ctxEnt();hatchPicker(e?e.pat:'ANSI31',p=>{cxApply('pat',p);renderRibbon()});return}if(d.cxj){cxApply('jst',d.cxj);return}
     if(d.sym){if(IPE&&editingId===e.id){{const a=IPE.selectionStart,z=IPE.selectionEnd,all=IPE.value&&a===0&&z===IPE.value.length;IPE.setRangeText(d.sym,all?z:a,z,'end')};IPE.dispatchEvent(new Event('input'));IPE.focus()}else if(e.t==='text'||e.t==='leader'){save();e.s=(e.s||'')+d.sym;changed()}return}
     if(b.hasAttribute('data-cxa')){if(e.src){save();delete e.src;log('The hatch is no longer associative.');changed()}return}
@@ -2936,7 +2941,7 @@ function toDXF(){
   /* the sheet itself is the first viewport of every layout */
   const sheet=(p,h)=>vpOut([p.pw/2-p.ox,p.ph/2-p.oy,p.pw*1.06,p.ph*1.06,P(p.pw/2-p.ox,p.ph/2-p.oy),p.ph*1.06],1,32864,0,[],(...r)=>w(0,'VIEWPORT',5,H(),330,h,100,'AcDbEntity',67,'1',8,'0',100,'AcDbViewport',...r));
   const put=(own,e0,e,src)=>{
-    const raw=(e0.t==='insert'&&e!==e0&&e.layer?e.layer:e0.layer)||e.layer||'0',lyr=LN.get(raw)||'0',lt=e0.lt&&LTDXF[e0.lt]?[6,ltn(e0.lt)]:[],C=[8,lyr,...lt,...colr(e.color||e0.color),...(e0.lw==null&&e0.lwb?[370,-2]:lwt(e0.lw))],X=()=>{if(src)xw(src)},ent=(ty,cls,...r)=>{let h;if(src&&(own===hMS||PSH.has(own))&&IDS.has(src.id)&&!US.has(src.id)){US.add(src.id);h=hx(src.id)}else h=H();w(0,ty,5,h,330,own,100,'AcDbEntity',...(PSH.has(own)?[67,'1']:[]),...C,...(cls?[100,cls]:[]),...r);return h};
+    const raw=(e0.t==='insert'&&e!==e0&&e.layer?e.layer:e0.layer)||e.layer||'0',lyr=LN.get(raw)||'0',lt=e0.lt&&LTDXF[e0.lt]?[6,ltn(e0.lt)]:[],C=[8,lyr,...lt,...(e.color||e0.color?colr(e.color||e0.color):e.cb||e0.cb?[62,'0']:[]),...(e0.lw==null&&e0.lwb?[370,-2]:lwt(e0.lw))],X=()=>{if(src)xw(src)},ent=(ty,cls,...r)=>{let h;if(src&&(own===hMS||PSH.has(own))&&IDS.has(src.id)&&!US.has(src.id)){US.add(src.id);h=hx(src.id)}else h=H();w(0,ty,5,h,330,own,100,'AcDbEntity',...(PSH.has(own)?[67,'1']:[]),...C,...(cls?[100,cls]:[]),...r);return h};
     const jt=(e,vc)=>{const j=e.jst||'L',[a,b]=TA(j);return j==='L'?[[],[]]:[[72,a,11,e.p.x,21,e.p.y,31,0],[vc,b]]};
     if(e0.t==='dim'&&e===e0){const n=DP.get(e0),d=annoS(e0);if(!dimReal(e0)){ent('INSERT','AcDbBlockReference',2,BN[n],10,0,20,0,30,0,41,1,42,1,43,1,50,0);X();return}
       const g=dimGeom(d),m=d.mode,{a,b,p}=d,T={h:0,v:0,rot:0,al:1,d:3,r:4,ang:5,ord:6}[m],rr=T===3||T===4,r=dist(a,b),cp=rr?polar(a,r,ang(a,p)):null,tp=rr?p:g.text.p,q=(c,z)=>[c,z.x,c+10,z.y,c+20,0],val=T===0||T===1?Math.abs(dot(sub(b,a),dimDir(d).d)):T===3?2*r:T===4?r:T===5?sweep(g.arcs[0][2],g.arcs[0][3]):d.ax==='y'?a.y-(d.org||P(0,0)).y:a.x-(d.org||P(0,0)).x;
@@ -2965,7 +2970,7 @@ function toDXF(){
         if(src)xw(src,1);w(1001,'ACAD',1000,'DSTYLE',1002,'{',1070,'40',1040,1,1070,'41',1040,L.asz*h,1070,'140',1040,h,1002,'}');return}
       case'vport':{const R=vpRect(e),W=R.x1-R.x0,HH=R.y1-R.y0,tw=e.tw||0,c=tw?P(e.cm.x*Math.cos(tw)-e.cm.y*Math.sin(tw),e.cm.x*Math.sin(tw)+e.cm.y*Math.cos(tw)):e.cm,n=(vpN.get(own)||1)+1;vpN.set(own,n);vpOut([(R.x0+R.x1)/2,(R.y0+R.y1)/2,W,HH,c,HH/(e.vs||1)],n,32864|(e.lock?16384:0)|(e.voff?131072:0),tw,(e.frz||[]).map(x=>hLy[x]).filter(Boolean),(...r)=>ent('VIEWPORT','AcDbViewport',...r));X();return}
       case'insert':{if(!BN[e.name])return;const ad=attDefs(e.name),tg=insTags(e).filter(t=>(e.att&&e.att[t]!=null)||ad.some(a=>a.tag===t&&a.def)),h=ent('INSERT','AcDbBlockReference',...(tg.length?[66,'1']:[]),2,BN[e.name],10,e.p.x,20,e.p.y,30,0,41,e.sx??1,42,e.sy??1,43,Math.abs(e.sx??1),50,deg(e.rot||0));X();if(!tg.length)return;
-        for(const t of tg){const g=lattGeo(e,t)||{p:e.p,h:S.textH,rot:0},v=e.att&&e.att[t]!=null?e.att[t]:(ad.find(a=>a.tag===t)||{}).def||'',c=((e.atx||{})[t]||{}).color,G={...g,s:String(v)},T0=g.jst&&g.jst!=='L'?jstE(G):g,[A,B]=jt(g,74);w(0,'ATTRIB',5,H(),330,h,100,'AcDbEntity',...(PSH.has(own)?[67,'1']:[]),8,LN.get(g.layer)||lyr,...colr(c),100,'AcDbText',10,T0.p.x,20,T0.p.y,30,0,40,g.h,1,String(v),50,deg(g.rot||0),41,tstyle(g.st).wf||1,7,stN(g.st),...A,100,'AcDbAttribute',2,t.replace(/\s/g,'_'),70,g.inv?'1':'0',...B);if((e.attx||{})[t])xw({xd:e.attx[t]})}
+        for(const t of tg){const g=lattGeo(e,t)||{p:e.p,h:S.textH,rot:0},v=e.att&&e.att[t]!=null?e.att[t]:(ad.find(a=>a.tag===t)||{}).def||'',ax=(e.atx||{})[t]||{},c=ax.color,G={...g,s:String(v)},T0=g.jst&&g.jst!=='L'?jstE(G):g,[A,B]=jt(g,74);w(0,'ATTRIB',5,H(),330,h,100,'AcDbEntity',...(PSH.has(own)?[67,'1']:[]),8,LN.get(g.layer)||lyr,...(!c&&ax.cb?[62,'0']:colr(c)),100,'AcDbText',10,T0.p.x,20,T0.p.y,30,0,40,g.h,1,String(v),50,deg(g.rot||0),41,tstyle(g.st).wf||1,7,stN(g.st),...A,100,'AcDbAttribute',2,t.replace(/\s/g,'_'),70,g.inv?'1':'0',...B);if((e.attx||{})[t])xw({xd:e.attx[t]})}
         w(0,'SEQEND',5,H(),330,h,100,'AcDbEntity',...(PSH.has(own)?[67,'1']:[]),8,lyr);return}
     }},
   each=own=>e0=>{if(/^(dim|insert|attdef|xline|ellipse|spline|vport)$/.test(e0.t)||e0.t==='leader'&&e0.ldr&&!e0.s||e0.t==='hatch'){put(own,e0,e0,e0);return}if(e0.t==='text'){put(own,e0,{...annoS(e0),s:dispS(e0.s)},e0);return}flatten(e0).forEach((e,i)=>put(own,e0,e,i?null:e0))};
@@ -3076,7 +3081,7 @@ function fromDXF(txt){
     if(get(60)==='1'){lose('hidden objects');continue} // invisible
     {const k={MULTILEADER:'leaders (they become lines and text)',MLEADER:'leaders (they become lines and text)',ACAD_TABLE:'tables (they become blocks)',ARC_DIMENSION:'arc dimensions (they become blocks)',LARGE_RADIAL_DIMENSION:'jogged dimensions (they become blocks)','3DFACE':'3D faces (they become flat outlines)'}[r.type];if(k)lose(k);if(r.type==='POLYLINE'&&num(70)&80)lose('3D meshes');else if(r.type==='INSERT'&&!blk&&Math.abs(num(30))>1e-6||r.type==='LINE'&&Math.abs(num(30))+Math.abs(num(31))>1e-6)lose('objects with a height in Z (they become flat)')}
     const tgt=blk?blk.ents:isPS?psE:ents,layer=get(8,'0'),ci=parseInt(get(62,''),10),tc=get(420),lt=get(6),lw=num(370,-3),
-      base={layer,...(tc!=null?{color:'#'+(+tc&0xffffff).toString(16).padStart(6,'0')}:ci>0&&ci<256&&ci!==7?{color:aciHex(ci)}:{}),...(lt&&!/^BY(LAYER|BLOCK)$/i.test(lt)&&dxfLt(lt)?{lt:dxfLt(lt)}:{}),...(lw>=0?{lw:lw/100}:lw===-2?{lwb:1}:{}),...xdTr(r.g),...dxfXd(r.g),...(blk||isPS?{}:{_h:parseInt(get(5,'0'),16)||0})};
+      base={layer,...(tc!=null?{color:'#'+(+tc&0xffffff).toString(16).padStart(6,'0')}:ci>0&&ci<256?{color:ci===7?'#ffffff':aciHex(ci)}:ci===0?{cb:1}:{}),...(lt&&!/^BY(LAYER|BLOCK)$/i.test(lt)&&dxfLt(lt)?{lt:dxfLt(lt)}:{}),...(lw>=0?{lw:lw/100}:lw===-2?{lwb:1}:{}),...xdTr(r.g),...dxfXd(r.g),...(blk||isPS?{}:{_h:parseInt(get(5,'0'),16)||0})};
     addLayer(layer);if(!/^(ATTRIB|SEQEND)$/.test(r.type))lastIns=null;
     switch(r.type){
       case'LINE':tgt.push({t:'line',a:P(num(10),num(20)),b:P(num(11),num(21)),...base});break;
@@ -3089,7 +3094,7 @@ function fromDXF(txt){
       case'ELLIPSE':{const c=P(num(10),num(20)),M=P(num(11),num(21)),rx=Math.hypot(M.x,M.y),e={t:'ellipse',c,rx,ry:rx*num(40,1),rot:Math.atan2(M.y,M.x),...base},s=num(41,0),f=num(42,TAU);
         if(Math.abs(f-s-TAU)<1e-6||Math.abs(f-s)<1e-9)tgt.push(e);else{const pts=ellPts(e,96).filter((_,i)=>{const t=TAU*i/96;return normA(t-s)<=normA(f-s)+1e-9});tgt.push({t:'pline',pts,closed:false,...base})}break}
       case'ATTDEF':case'ATTRIB':{const tag=get(2,'').toUpperCase();if(r.type==='ATTRIB'&&!lastIns){if(num(70)&1)break}else if(tag){const h72=num(72),v74=num(74),al=(h72||v74)&&h72!==3&&h72!==5,j=!al?'L':v74?(['','B','M','T'][v74]||'')+(['L','C','R'][h72]||'L'):(['L','C','R','L','M','L'][h72]||'L'),st=get(7,''),g={p:al?P(num(11,num(10)),num(21,num(20))):P(num(10),num(20)),h:num(40,2.5)||2.5,rot:rad(num(50)),...(st?{st:/^standard$/i.test(st)?'Standard':st}:{}),...(j!=='L'?{jst:j}:{}),...(num(70)&1?{inv:true}:{})};
-          if(r.type==='ATTDEF')tgt.push({t:'attdef',tag,prompt:get(3,''),def:cadCodes(get(1,'')),...g,...(num(70)&2?{con:true}:{}),...base});else lastIns._at.push({tag,v:cadCodes(get(1,'')),g:{...g,layer,...(base.color?{color:base.color}:{})},xd:base.xd});break}else break}
+          if(r.type==='ATTDEF')tgt.push({t:'attdef',tag,prompt:get(3,''),def:cadCodes(get(1,'')),...g,...(num(70)&2?{con:true}:{}),...base});else lastIns._at.push({tag,v:cadCodes(get(1,'')),g:{...g,layer,...(base.color?{color:base.color}:base.cb?{cb:1}:{})},xd:base.xd});break}else break}
       case'TEXT':{const s=cadCodes(get(1,''));if(!s)break;const h72=num(72),v73=num(73),al=(h72||v73)&&h72!==3&&h72!==5,jst=!al?'L':h72===4?'M':(['','B','M','T'][v73]||'')+(['L','C','R'][h72]||'L'),st=get(7,'');tgt.push({t:'text',p:al?P(num(11,num(10)),num(21,num(20))):P(num(10),num(20)),h:num(40,2.5)||2.5,s,rot:rad(num(50)),...(jst!=='L'?{jst}:{}),...(st?{st:/^standard$/i.test(st)?'Standard':st}:{}),...base});break}
       case'MTEXT':{const raw=r.g.filter(x=>x[0]===3).map(x=>x[1]).join('')+get(1,''),s=mtxtClean(raw),st0=get(7,''),st=st0?(/^standard$/i.test(st0)?'Standard':st0):'';
         const h=num(40,2.5)||2.5,at=num(71,1),dx=num(11,NaN),rot=isFinite(dx)?Math.atan2(num(21),dx):rad(num(50)),ls=s.split('\n'),row=Math.floor((at-1)/3),col=(at-1)%3,H=(ls.length-1)*h*LS+h,w=Math.max(0,...ls.map(l=>textW(l,h,st)));
@@ -4180,7 +4185,7 @@ Object.assign(IC,{XLINE:'<path d="M2 20 22 4"/><circle cx="12" cy="12" r="2"/>',
 const allEnts=()=>[...S.model,...S.layouts.flatMap(l=>l.ents||[]),...Object.values(S.blocks).flatMap(b=>b.ents||[])];
 let lastErased=[];
 C.PEDIT=function*(){const pk=yield Q('pick','Select polyline or line',{filter:e=>e.t==='pline'||e.t==='line'});if(!pk)return;let e=byId(pk.id);
-  if(e.t==='line'){const q=yield Q('kw','Object selected is not a polyline. Turn it into one? <Yes>',{kw:['Yes','No']});if(q&&q.kw==='No')return;save();const n={t:'pline',pts:[e.a,e.b],closed:false,layer:e.layer};['color','lt','lw','tr'].forEach(k=>{if(e[k]!=null)n[k]=e[k]});remove(e.id);e=addE(n);changed()}
+  if(e.t==='line'){const q=yield Q('kw','Object selected is not a polyline. Turn it into one? <Yes>',{kw:['Yes','No']});if(q&&q.kw==='No')return;save();const n={t:'pline',pts:[e.a,e.b],closed:false,layer:e.layer};['color','cb','lt','lw','tr'].forEach(k=>{if(e[k]!=null)n[k]=e[k]});remove(e.id);e=addE(n);changed()}
   for(;;){const q=yield Q('kw','Enter an option',{kw:[e.closed?'Open':'Close','Join','Reverse','Width']});if(!q)return;
     if(q.kw==='Close'||q.kw==='Open'){save();e.closed=q.kw==='Close';changed()}
     else if(q.kw==='Reverse'){save();e.pts.reverse();log('Polyline direction reversed.');changed()}
@@ -4365,7 +4370,7 @@ function* lask(q){lflush();let ok=false;try{const v=yield q;ok=true;LSTEPS=0;ret
 const LTYP={line:'LINE',circle:'CIRCLE',arc:'ARC',pline:'LWPOLYLINE',text:'TEXT',point:'POINT',ellipse:'ELLIPSE',insert:'INSERT',spline:'SPLINE',hatch:'HATCH',dim:'DIMENSION',leader:'LEADER',xline:'XLINE',vport:'VIEWPORT'};
 const lPair=(c,v)=>new LDP(BigInt(c),v),lPtG=(c,p)=>[BigInt(c),p.x,p.y,0];
 function lentget(e){const o=[lPair(-1,new LEn(e.id)),lPair(0,LTYP[e.t]||e.t.toUpperCase()),lPair(5,e.id.toString(16).toUpperCase()),lPair(8,e.layer||'0')];
-  if(e.color)o.push(lPair(62,BigInt(aciOf(e.color))));if(e.lt)o.push(lPair(6,e.lt));
+  if(e.color||e.cb)o.push(lPair(62,BigInt(e.color?aciOf(e.color):0)));if(e.lt)o.push(lPair(6,e.lt));
   switch(e.t){case'line':o.push(lPtG(10,e.a),lPtG(11,e.b));break;case'circle':o.push(lPtG(10,e.c),lPair(40,e.r));break;
     case'arc':o.push(lPtG(10,e.c),lPair(40,e.r),lPair(50,normA(e.a0)),lPair(51,normA(e.a1)));break;
     case'pline':o.push(lPair(90,BigInt(e.pts.length)),lPair(70,e.closed?1n:0n),...e.pts.map(p=>[10n,p.x,p.y]));break;
@@ -4381,7 +4386,7 @@ function lfromList(L,e){if(!Array.isArray(L))throw new LErr('bad entity list');c
   const ty=String(get(0)||(e&&LTYP[e.t])||'').toUpperCase(),t=Object.keys(LTYP).find(k=>LTYP[k]===ty)||(ty==='POLYLINE'?'pline':ty==='MTEXT'?'text':ty==='RAY'?'xline':null);
   if(!t)throw new LErr(`cannot make a ${ty||'(no type)'} entity`);e=e||{t};e.t=t;
   const lyr=get(8);if(lyr!=null){if(!S.layers.some(l=>l.name===lyr))ensureLayer(String(lyr),'#ffffff');e.layer=String(lyr)}
-  const c=get(62);if(c!=null){const n=Number(c);if(n===256||n===0)delete e.color;else e.color=ACI[Math.abs(n)]||e.color||'#ffffff'}
+  const c=get(62);if(c!=null){const n=Number(c);delete e.cb;if(n===256||n===0){delete e.color;if(n===0)e.cb=1}else e.color=ACI[Math.abs(n)]||e.color||'#ffffff'}
   const has=c=>G.some(x=>x[0]===c);
   switch(t){case'line':if(has(10))e.a=pt(10);if(has(11))e.b=pt(11);break;case'circle':if(has(10))e.c=pt(10);if(has(40))e.r=lN(get(40));break;
     case'arc':if(has(10))e.c=pt(10);if(has(40))e.r=lN(get(40));if(has(50))e.a0=lN(get(50));if(has(51))e.a1=lN(get(51));break;
@@ -4397,7 +4402,7 @@ function lfromList(L,e){if(!Array.isArray(L))throw new LErr('bad entity list');c
   if(need.some(k=>e[k]==null))throw new LErr(`not enough data to make a ${ty}`);return e}
 let lent=x=>{if(!(x instanceof LEn))throw new LErr('bad argument type: lentityp '+lstr(x,1));return byId(x.id)||null};
 function lfilter(F){if(!F)return()=>true;const G=F.map(x=>x instanceof LDP?[Number(x.a),x.d]:null).filter(Boolean);
-  return e=>G.every(([c,v])=>c===0?lwc(LTYP[e.t]||'',String(v)):c===8?lwc(e.layer||'0',String(v)):c===62?Number(v)===(e.color?aciOf(e.color):256):c===2?(e.t==='insert'||e.t==='hatch')&&lwc(e.name||e.pat||'',String(v)):c===1?e.s!=null&&lwc(e.s,String(v)):true)}
+  return e=>G.every(([c,v])=>c===0?lwc(LTYP[e.t]||'',String(v)):c===8?lwc(e.layer||'0',String(v)):c===62?Number(v)===(e.color?aciOf(e.color):e.cb?0:256):c===2?(e.t==='insert'||e.t==='hatch')&&lwc(e.name||e.pat||'',String(v)):c===1?e.s!=null&&lwc(e.s,String(v)):true)}
 /* system variables */
 const LSV={CMDECHO:1n,BLIPMODE:0n,FILEDIA:1n,CMDDIA:1n,HIGHLIGHT:1n,PICKFIRST:1n,ATTDIA:0n,ATTREQ:1n,EXPERT:0n,NOMUTT:0n,PDMODE:0n,PDSIZE:0,DIMSCALE:1,ERRNO:0n,CECOLOR:'BYLAYER',CELTYPE:'BYLAYER',ANGBASE:0,ANGDIR:0n,LUNITS:2n,AUNITS:0n,PLINEWID:0,ELEVATION:0,THICKNESS:0,USERI1:0n,USERI2:0n,USERI3:0n,USERI4:0n,USERI5:0n,USERR1:0,USERR2:0,USERR3:0,USERR4:0,USERR5:0,USERS1:'',USERS2:'',USERS3:'',USERS4:'',USERS5:''};
 const OSB={end:1,mid:2,cen:4,nod:8,qua:16,int:32,ins:64,per:128,tan:256,nea:512,gce:8192};
@@ -4603,7 +4608,7 @@ const lentOld=lent;
 lent=x=>{if(!(x instanceof LEn))throw new LErr('bad argument type: lentityp '+lstr(x,1));return byId(x.id)||lpseudo(x.id)||null};
 /* entity lists */
 const lentget0=lentget;
-function lcolG(o,e){if(e.color)o.push(lPair(62,BigInt(aciOf(e.color))))}
+function lcolG(o,e){if(e.color||e.cb)o.push(lPair(62,BigInt(e.color?aciOf(e.color):0)))}
 function lentget2(e,apps){
   if(e.t==='attrib'){const g=lattGeo(e.ins,e.tag)||{p:e.ins.p,h:2.5,rot:0};const v=e.ins.att&&e.ins.att[e.tag]!=null?e.ins.att[e.tag]:(attDefs(e.ins.name).find(a=>a.tag===e.tag)||{}).def||'';
     const o=[lPair(-1,new LEn(e.id)),lPair(0,'ATTRIB'),lPair(330,new LEn(e.ins.id)),lPair(5,e.id.toString(16).toUpperCase()),lPair(8,g.layer||'0'),lPtG(10,g.p),lPair(40,g.h),lPair(1,String(v)),lPair(2,e.tag),lPair(70,g.inv?1n:0n),lPair(50,g.rot),lPair(7,g.st||'Standard')];if(g.jst&&g.jst!=='L'){const j=g.jst,h={L:0,C:1,R:2,M:4}[j.length===1?j:j[1]]??0,vv=j.length===1?0:{B:1,M:2,T:3}[j[0]]||0;o.push(lPair(72,BigInt(h)),lPtG(11,g.p),lPair(74,BigInt(vv)))}
@@ -4628,7 +4633,7 @@ function lgroups(L){return(L||[]).map(x=>x instanceof LDP?[Number(x.a),x.d]:Arra
 const lfromList0=lfromList;
 function lcommon(G,e){const has=c=>G.some(g=>g[0]===c),gv=c=>(G.find(g=>g[0]===c)||[])[1];
   if(has(420)&&gv(420)!=null){e.color='#'+(Number(gv(420))&0xffffff).toString(16).padStart(6,'0')}
-  if(has(62)){const n=Number(gv(62));if(n===256||n===0)delete e.color;else if(!has(420))e.color=ACI[Math.abs(n)]||e.color}
+  if(has(62)){const n=Number(gv(62));delete e.cb;if(n===256||n===0){delete e.color;if(n===0)e.cb=1}else if(!has(420))e.color=ACI[Math.abs(n)]||e.color}
   if(has(6)){const n=String(gv(6));if(/^by(layer|block)$/i.test(n))delete e.lt;else{const k=dxfLt(n);if(k&&k!=='cont')e.lt=k;else delete e.lt}}
   if(has(370)){const v=Number(gv(370));if(v>0)e.lw=v/100;else delete e.lw}
   if(has(48))e.lts=lN(gv(48));
@@ -4698,7 +4703,7 @@ const VON={line:'AcDbLine',circle:'AcDbCircle',arc:'AcDbArc',pline:'AcDbPolyline
 function vObjName(e){if(e.t==='text')return ltyp(e)==='MTEXT'?'AcDbMText':'AcDbText';if(e.t==='hatch')return e.solid?'AcDbTrace':'AcDbHatch';if(e.t==='dim')return{h:'AcDbRotatedDimension',v:'AcDbRotatedDimension',rot:'AcDbRotatedDimension',al:'AcDbAlignedDimension',r:'AcDbRadialDimension',d:'AcDbDiametricDimension',ang:'AcDb2LineAngularDimension',ord:'AcDbOrdinateDimension',arc:'AcDbArcDimension'}[e.mode]||'AcDbDimension';return VON[e.t]||'AcDbEntity'}
 function vEntGet(o,P_,raw){const e=o.e;
   switch(P_){
-    case'OBJECTNAME':return vObjName(e);case'LAYER':return e.layer||'0';case'COLOR':return BigInt(e.color?aciOf(e.color):256);
+    case'OBJECTNAME':return vObjName(e);case'LAYER':return e.layer||'0';case'COLOR':return BigInt(e.color?aciOf(e.color):e.cb?0:256);
     case'LINETYPE':return e.lt?((LTDXF&&LTDXF[e.lt])||e.lt):'ByLayer';case'LINETYPESCALE':return e.lts??1;case'LINEWEIGHT':return BigInt(e.lw>0?Math.round(e.lw*100):-1);
     case'HANDLE':return e.id!=null?e.id.toString(16).toUpperCase():'0';case'OBJECTID':case'OBJECTID32':return BigInt(e.id||0);case'VISIBLE':return VTRUE;case'ENTITYTRANSPARENCY':return'ByLayer';
     case'OWNERID':return 0n;case'DOCUMENT':return VDOC;case'HASEXTENSIONDICTIONARY':return vB(!!e.xdict);case'TRUECOLOR':return new LVO('color',{e});case'PLOTSTYLENAME':return'ByLayer';case'MATERIAL':return'ByLayer';
@@ -4720,7 +4725,7 @@ function vEntGet(o,P_,raw){const e=o.e;
 function vEntPut(o,P_,v){const e=o.e;if(o.own==null)lsave1();
   switch(P_){
     case'LAYER':{const n=String(v);if(!S.layers.some(l=>l.name===n))vErr(`Key not found: ${n}`);e.layer=n;break}
-    case'COLOR':{const n=Number(v);if(n===256||n===0)delete e.color;else e.color=ACI[n]||e.color;break}
+    case'COLOR':{const n=Number(v);delete e.cb;if(n===256||n===0){delete e.color;if(n===0)e.cb=1}else e.color=ACI[n]||e.color;break}
     case'LINETYPE':{const n=String(v);if(/^by(layer|block)$/i.test(n))delete e.lt;else{const k=dxfLt(n);if(k&&k!=='cont')e.lt=k;else delete e.lt}break}
     case'LINETYPESCALE':e.lts=lN(v);break;case'LINEWEIGHT':{const n=Number(v);if(n>0)e.lw=n/100;else delete e.lw;break}
     case'VISIBLE':case'ENTITYTRANSPARENCY':case'PLOTSTYLENAME':case'MATERIAL':break;
@@ -5084,7 +5089,7 @@ function lcurveLen(e){return tess(e).reduce((s,ps)=>s+ps.slice(1).reduce((a,p,i)
 function lfilter2(F){if(!F)return()=>true;const items=(F||[]).map(x=>x instanceof LDP?[Number(x.a),x.d]:Array.isArray(x)&&lnum(x[0])?[Number(x[0]),Number(x[0])===-3?x.slice(1):x.slice(1)]:null).filter(Boolean);let i=0;
   function seq(){const out=[];while(i<items.length){const[c,v]=items[i];if(c===-4){const op=String(v).trim().toUpperCase();if(/^<(AND|OR|NOT|XOR)$/.test(op)){i++;out.push({op:op.slice(1),kids:seq()})}else if(/^(AND|OR|NOT|XOR)>$/.test(op)){i++;return out}else{i++;const g=items[i++];if(g)out.push({rel:op,g})}}else{i++;out.push({g:[c,v]})}}return out}
   const tree=seq();const cache=new WeakMap();const el=e=>{let l=cache.get(e);if(!l){l=lentget2(e,['*']);cache.set(e,l)}return l};
-  const val=(e,c)=>{if(c===0)return ltyp(e);if(c===8)return e.layer||'0';if(c===2&&e.t==='insert')return e.name;if(c===2&&e.t==='hatch')return e.pat;if(c===62)return BigInt(e.color?aciOf(e.color):256);if(c===1&&e.t==='text')return e.s;
+  const val=(e,c)=>{if(c===0)return ltyp(e);if(c===8)return e.layer||'0';if(c===2&&e.t==='insert')return e.name;if(c===2&&e.t==='hatch')return e.pat;if(c===62)return BigInt(e.color?aciOf(e.color):e.cb?0:256);if(c===1&&e.t==='text')return e.s;
     const g=el(e).find(x=>x instanceof LDP?Number(x.a)===c:Array.isArray(x)&&Number(x[0])===c);return g==null?undefined:g instanceof LDP?g.d:g.slice(1)};
   const cmp=(a,b,op)=>{a=Number(a);b=Number(b);return op==='='?a===b:op==='!='||op==='/='||op==='<>'?a!==b:op==='<'?a<b:op==='>'?a>b:op==='<='?a<=b:op==='>='?a>=b:true};
   const test=([c,v],e,rel)=>{if(c===-3){const apps=(Array.isArray(v)?v:[v]).map(a=>String(Array.isArray(a)?a[0]:a).toUpperCase());const have=xdGet(e).map(a=>String(a[0]).toUpperCase());return apps.every(p=>have.some(h=>lwc(h,p)))}
