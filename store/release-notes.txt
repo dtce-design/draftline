@@ -1,13 +1,12 @@
-- AutoComplete in the command line: as you type, commands and aliases that match show above it. Use the arrow keys and Enter, or click one.
-- Style manager: Save and Cancel buttons. Cancel puts the styles back as they were. The settings list no longer jumps back to the top after a change.
-- LISP: the newest loaded file is always the one that loads next time, even when the autosave storage is full.
-- LISP: GetExtensionDictionary works on model space, so a LISP can send hatches and fills to the back (draw order).
-- The app starts fresh, as other CAD programs do: drawings from last time are not reopened. Closing asks first when a drawing has changes not saved to a file. To reopen them as before, turn on Options > Files > Reopen the drawings that were open.
-- Colours match other CAD programs: ByBlock colours are kept when a drawing is opened and saved, white (7) stays white, and the colour list has ByBlock. Contents of a block that are ByLayer keep their layer's colour when the block's colour changes.
-- Snap: tracking no longer jumps far from the cursor; polar tracking catches only near the line.
-- Paragraph text keeps its attachment point (such as Middle center) and each line stays centred, as drawn in other CAD programs.
+- Command line AutoComplete: matching commands and aliases show as you type.
+- Style manager: Save and Cancel buttons; the list no longer jumps to the top.
+- LISP: the newest loaded file loads next time; GetExtensionDictionary works on model space.
+- The app starts fresh: last time's drawings are not reopened (Options > Files can turn this back on). Closing asks first when there are unsaved changes.
+- Colours match other CAD programs: ByBlock is kept, white stays white, and ByLayer block contents keep their layer's colour.
+- Snap: tracking no longer jumps far from the cursor.
+- Paragraph text keeps its attachment point (such as Middle center).
 - Dimension arrowheads can be any block of the drawing (User arrow), and such arrowheads are kept when a drawing is opened.
 - A dimension is picked on what it shows.
 - Layer lists show layer 0 first, then A to Z.
-- Selection window: its first corner stays in place when you zoom or pan, a command started meanwhile ends it, and a drag window ends cleanly when the app loses focus.
+- Selection window: its first corner stays in place when you zoom or pan.
 - Leaders are saved as leaders with their text, not as separate lines and text.
