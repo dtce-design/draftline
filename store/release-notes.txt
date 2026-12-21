@@ -9,3 +9,4 @@
 - Dimension arrowheads can be any block of the drawing (User arrow), and such arrowheads are kept when a drawing is opened.
 - A dimension is picked on what it shows.
 - Layer lists show layer 0 first, then A to Z.
+- Selection window: its first corner stays in place when you zoom or pan, a command started meanwhile ends it, and a drag window ends cleanly when the app loses focus.

@@ -858,8 +858,9 @@ const S2W=(x,y)=>P(V.cx+(x-W/2)/V.s,V.cy-(y-H/2)/V.s);
 function resize(){const r=view.getBoundingClientRect();W=r.width;H=r.height;dpr=window.devicePixelRatio||1;cv.width=Math.max(1,Math.round(W*dpr));cv.height=Math.max(1,Math.round(H*dpr));if(S&&curL()&&!curL().view)bindView();render()}
 function navT(){const vp=activeVP();return vp&&vp.lock?curL().view:V}
 function viewChanged(T0){const vp=activeVP();if(vp){const PV=curL().view;if(T0===PV)V=vpView(vp,PV);else{vp.vs=V.s/PV.s;const R=vpRect(vp),c=P((R.x0+R.x1)/2,(R.y0+R.y1)/2);vp.cm=P(V.cx+(c.x-PV.cx)/vp.vs,V.cy+(c.y-PV.cy)/vp.vs)}renderStatus()}req();persist()}
-function zoomAt(sx,sy,f){const T0=navT(),w=P(T0.cx+(sx-W/2)/T0.s,T0.cy-(sy-H/2)/T0.s);T0.s=Math.min(1e5,Math.max(1e-4,T0.s*f));T0.cx=w.x-(sx-W/2)/T0.s;T0.cy=w.y+(sy-H/2)/T0.s;viewChanged(T0)}
-function panBy(dx,dy){const T0=navT();T0.cx-=dx/T0.s;T0.cy+=dy/T0.s;viewChanged(T0)}
+function boxMap(fn){if(typeof box==='undefined'||!box)return;const seen=new Set(),m=q=>{if(q&&!seen.has(q)){seen.add(q);const n=fn(q);q.x=n.x;q.y=n.y}};m(box.s);m(box.end);(box.lasso||[]).forEach(m)}
+function zoomAt(sx,sy,f){const T0=navT(),s0=T0.s,w=P(T0.cx+(sx-W/2)/T0.s,T0.cy-(sy-H/2)/T0.s);T0.s=Math.min(1e5,Math.max(1e-4,T0.s*f));T0.cx=w.x-(sx-W/2)/T0.s;T0.cy=w.y+(sy-H/2)/T0.s;const k=T0.s/s0;boxMap(q=>({x:sx+(q.x-sx)*k,y:sy+(q.y-sy)*k}));viewChanged(T0)}
+function panBy(dx,dy){const T0=navT();T0.cx-=dx/T0.s;T0.cy+=dy/T0.s;boxMap(q=>({x:q.x+dx,y:q.y+dy}));viewChanged(T0)}
 function extents(ents){let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;for(const e of ents){if(!e)continue;let ts;try{ts=tess(e)}catch(x){continue}for(const pl of ts)if(pl&&pl[Symbol.iterator])for(const p of pl){if(!p||!(isFinite(p.x)&&isFinite(p.y)))continue;x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}}return x0<=x1?{x0,y0,x1,y1}:null}
 function pushView(){zoomHist.push({...V});if(zoomHist.length>50)zoomHist.shift()}
 function zoomBox(b){if(!b||!W)return;const w=Math.max(b.x1-b.x0,1e-6),h=Math.max(b.y1-b.y0,1e-6);
@@ -1614,7 +1615,7 @@ function run(name,arg){if(lockBlocks(name))return;
   if(cmd)cancel(true);
   if(name==='BLOCK'&&!arg){lastCmd=name;blockDialog();return}if(name==='INSERT'&&!arg)openPal('palBlocks');
   const f=C[name];if(!f){immediate(name);return}
-  lastCmd=name;log('Command: '+name);cmd={name,g:f(arg),u0:undoS.length};lrxStart(cmd,name,!!f.lisp);cmd.req=null;step(undefined);
+  box=null;lastCmd=name;log('Command: '+name);cmd={name,g:f(arg),u0:undoS.length};lrxStart(cmd,name,!!f.lisp);cmd.req=null;step(undefined);
 }
 function cancel(silent){closeIPE();ONE=null;acq=[];dwell=null;DI={f:0,v:['','']};ci.value='';if(cmd){const c0=cmd;try{cmd.g.return()}catch(e){}if(!silent)log('*Cancel*');cmd=null;if(LDLG)dclClose(0);lrxEnd(c0,true)}box=null;snapInfo=null;trackInfo=null;setPrompt();req();renderDyn()}
 const ALIAS={L:'LINE',PL:'PLINE',C:'CIRCLE',A:'ARC',REC:'RECTANG',RECTANGLE:'RECTANG',POL:'POLYGON',EL:'ELLIPSE',SPL:'SPLINE',PO:'POINT',H:'HATCH',BH:'HATCH',
@@ -2103,7 +2104,9 @@ function endPtr(ev){
 }
 view.addEventListener('pointerup',endPtr);
 view.addEventListener('pointerup',ev=>{if(ev.pointerType==='mouse'&&!IPE&&$('#fpanel').hidden)ci.focus({preventScroll:true})});
-view.addEventListener('pointercancel',ev=>{ptrs.delete(ev.pointerId);pinch=null;pan=null;down=null});
+view.addEventListener('pointercancel',ev=>{ptrs.delete(ev.pointerId);pinch=null;pan=null;down=null;if(box&&box.drag){box=null;req()}});
+view.addEventListener('lostpointercapture',ev=>{if(box&&box.drag){ptrs.delete(ev.pointerId);down=null;box=null;req()}});
+addEventListener('blur',()=>{if(box&&box.drag){down=null;box=null;ptrs.clear();req()}pan=null});
 view.addEventListener('pointerleave',()=>{rtipHide();if(mscr)mscr.mouse=false;renderDyn();req()});
 function pressPick(s,shift){const r=cmd&&cmd.req;touchUp=false;if(selPt(s))return true;
   if(box){if(box.drag)return false;click(s,shift);return true}
