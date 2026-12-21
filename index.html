@@ -699,8 +699,9 @@ function annoK(){return ANVP?1/ANVP:1/((S&&S.ascale)||1)}
 function annoE(e){const a=annoS(e);return a&&a.t==='text'&&a.jst&&a.jst!=='L'?jstE(a):a}
 const APPVER='1.4.13';
 /* text justification: e.p is the justification point; jstE returns a copy whose p is the left baseline */
-function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?-e.h/2:vt==='B'?e.h*.3:0;return add(mul(u,-w*fx),mul(v,fy))}
-function jstE(e){return{...e,p:add(e.p,jstOff(e)),jst:'L'}}
+const ATJ=['','TL','TC','TR','ML','MC','MR','BL','BC','BR'];
+function jstOff(e){const w=textW(dispS(e.s),e.h,e.st),n=tLines(dispS(e.s)).length,HH=(n-1)*e.h*LS+e.h,r=e.rot||0,u=P(Math.cos(r),Math.sin(r)),v=P(-u.y,u.x),j=e.jst||'L',hz=j.length>1?j[1]:j,vt=j.length>1?j[0]:j==='M'?'M':'',fx=hz==='C'||hz==='M'?.5:hz==='R'?1:0,fy=vt==='T'?-e.h:vt==='M'?HH/2-e.h:vt==='B'?HH-e.h+(e.mt?0:e.h*.3):0;return add(mul(u,-w*fx),mul(v,fy))}
+function jstE(e){const j=e.jst||'L',hz=j.length>1?j[1]:j;return{...e,p:add(e.p,jstOff(e)),jst:'L',la:hz==='C'||hz==='M'?.5:hz==='R'?1:0}}
 function setJst(e,j){const s=annoS(e),base=add(e.p,s.jst&&s.jst!=='L'?jstOff(s):P(0,0));e.jst=j;const s2=annoS(e);e.p=sub(base,j==='L'?P(0,0):jstOff(s2));if(j==='L')delete e.jst}
 function annoSty(e){try{return e.t==='text'?!!tstyle(e.st).anno:e.t==='dim'?!!dsty(e).anno:e.t==='leader'?!!lsty(e).anno:false}catch(x){return false}}
 function annoS(e){if(!e||!(e.anno||annoSty(e)))return e;const k=annoK();if(Math.abs(k-1)<1e-12)return e;const h=(e.t==='dim'||e.t==='leader')?(e.h||dsty(e).h):e.h;return{...e,h:h*k}}
@@ -899,7 +900,7 @@ const DXARR={'':'closed',_CLOSEDFILLED:'closed',_CLOSEDBLANK:'closedb',_CLOSED:'
 function dxfColor(v){v=+v;if(!isFinite(v))return'';if(v>=0&&v<=256)return v>0&&v<256?aciHex(v):'';const u=v>>>0,m=u>>>24;if(m===0xC3){const i=u&255;return i>0&&i<256?aciHex(i):''}if(m===0xC2)return'#'+(u&0xffffff).toString(16).padStart(6,'0');return''}
 function dxfDimOv(g){const o=new Map(),i=g.findIndex(x=>x[0]===1000&&/^DSTYLE$/i.test(x[1]));if(i<0)return o;for(let j=i+2;j+1<g.length;j+=2){if(g[j][0]!==1070)break;o.set(+g[j][1],g[j+1][1])}return o}
 function dxfDimStyle(r,ov,sth,brh){const m=new Map();for(const[c,v]of r.g){if(c>=1000)break;if(!m.has(c))m.set(c,v)}if(ov)for(const[c,v]of ov)m.set(c,v);
-  const n=(c,d)=>{const v=parseFloat(m.get(c));return isFinite(v)?v:d},H=n(140,.18)||.18,k=v=>Math.round(v/H*1e9)/1e9,an=h=>{const s=(h&&brh[h]||'').toUpperCase();return DXARR[s]??'closed'},tsz=n(142,0),sah=n(173,0)===1;
+  const n=(c,d)=>{const v=parseFloat(m.get(c));return isFinite(v)?v:d},H=n(140,.18)||.18,k=v=>Math.round(v/H*1e9)/1e9,an=h=>{const n0=h&&brh[h]||'',s=n0.toUpperCase();return DXARR[s]??(n0&&!/^\*/.test(n0)?'b:'+n0:'closed')},tsz=n(142,0),sah=n(173,0)===1;
   const y={h:H,dsc:n(40,1)||1,asz:k(tsz>0?tsz:n(41,.18)),arrow:tsz>0?'tick':sah?an(m.get(343)):an(m.get(342)),arrow2:tsz>0?'':sah?an(m.get(344)):'',exo:k(n(42,.0625)),exe:k(n(44,.18)),dli:k(n(43,.38)),dle:k(n(46,0)),
     gap:k(Math.abs(n(147,.09))),tframe:n(147,.09)<0,cen:n(141,.09)<0?'line':n(141,.09)===0?'none':'mark',cens:k(Math.abs(n(141,.09)))||.5,prec:n(271,0)|0,aprec:n(179,0)|0,lf:n(144,1)||1,
     tv:['centered','above','outside','jis','below'][n(77,0)]||'centered',ta:n(73,1)&&n(74,1)?'horizontal':!n(73,1)&&!n(74,1)?'aligned':'iso',th:['c','e1','e2'][n(280,0)]||'c',dsep:n(278,46)===44?',':'.',
@@ -996,7 +997,9 @@ function dimGeom0(e){
   const arr=val<=EPS?[]:[...(D.sd1?[]:[[a2,aOut?ang(a2,b2):ang(b2,a2),0]]),...(D.sd2?[]:[[b2,aOut?ang(b2,a2):ang(a2,b2),1]])];
   return{lines,lk,arcs:[],arrows:arr,noArr,text:{p:tp,rot,s,h}};
 }
-function arrowGeom(type,tip,th,sz){const o={fills:[],lines:[],rings:[],dots:[],thick:false},u=P(Math.cos(th),Math.sin(th)),n=P(-u.y,u.x),at=(a,b)=>add(add(tip,mul(u,-a*sz)),mul(n,b*sz)),pl=ps=>{for(let i=0;i+1<ps.length;i++)o.lines.push([ps[i],ps[i+1]])},sq=[at(-.25,.25),at(.25,.25),at(.25,-.25),at(-.25,-.25)];
+function arrowGeom(type,tip,th,sz){if(/^b:/.test(type||'')){const o={fills:[],lines:[],rings:[],dots:[],thick:false},n=type.slice(2);if(!S.blocks[n])return arrowGeom('closed',tip,th,sz);
+    for(const x of blockEnts({t:'insert',name:n,p:tip,sx:sz,sy:sz,rot:th,layer:'0'})){if((x.t==='hatch'&&(x.pat==='SOLID'||x.solid))){o.fills.push(...x.loops);continue}if(x.t==='circle'){o.rings.push({c:x.c,r:x.r});continue}for(const pl of tess(x))for(let i=0;i+1<pl.length;i++)o.lines.push([pl[i],pl[i+1]])}return o}
+  const o={fills:[],lines:[],rings:[],dots:[],thick:false},u=P(Math.cos(th),Math.sin(th)),n=P(-u.y,u.x),at=(a,b)=>add(add(tip,mul(u,-a*sz)),mul(n,b*sz)),pl=ps=>{for(let i=0;i+1<ps.length;i++)o.lines.push([ps[i],ps[i+1]])},sq=[at(-.25,.25),at(.25,.25),at(.25,-.25),at(-.25,-.25)];
   switch(type){
     case'closed':o.fills.push([tip,at(1,1/6),at(1,-1/6)]);break;
     case'closedb':pl([tip,at(1,1/6),at(1,-1/6),tip]);break;
@@ -1149,6 +1152,7 @@ function hitDist(e,p){e=annoE(e);
   if(e.t==='attdef'&&inPoly(p,textBox(e.p,e.h,e.tag||'TAG',e.rot,false,e.st)))return 0;
   if(e.t==='hatch'){let c=false;for(const l of e.loops)if(inPoly(p,l))c=!c;if(c)return 0}
   if(e.t==='insert'){let m=1/0;for(const c of pbEnts(e)){m=Math.min(m,hitDist(c,p));if(m===0)break}return m}
+  if(e.t==='dim'&&dimBlk(e)){let m=1/0;for(const c of dimBlkEnts(e)){m=Math.min(m,hitDist(c,p));if(m===0)break}return m}
   if(e.t==='dim'){const g=dimGeom(e);if(inPoly(p,textBox(g.text.p,g.text.h,g.text.s,g.text.rot,true,dsty(e).ts)))return 0}
   if(e.t==='leader'&&e.s){const t=leaderTxt(e);if(inPoly(p,textBox(t.p,t.h,e.s,0,false,t.ts)))return 0}
   let m=1/0;for(const pl of tess(e))for(let i=0;i+1<pl.length;i++)m=Math.min(m,segDist(p,pl[i],pl[i+1]));return m;
@@ -1311,9 +1315,10 @@ function freePt(){
     if(T.snap){const st=OPT.snapX>0?OPT.snapX:gridStep().st;p=P(Math.round(p.x/st)*st,Math.round(p.y/st)*st)}
     if(r.base){const d=sub(p,r.base);
       if(T.ortho)p=Math.abs(d.x)>=Math.abs(d.y)?P(p.x,r.base.y):P(r.base.x,p.y);
-      else if(T.polar&&Math.hypot(d.x,d.y)>EPS){const a=Math.atan2(d.y,d.x),inc=rad(S.pinc),cands=[Math.round(a/inc)*inc,...(S.polarAdd||[]).flatMap(x=>[rad(x),rad(x)+Math.PI])];let k=null,bdv=rad(OPT.polarTol??4);const far=Math.hypot(d.x,d.y)*V.s,px=Math.max(6,OPT.aperture);for(const c of cands){const dv=Math.abs(Math.atan2(Math.sin(a-c),Math.cos(a-c)));if(dv<bdv&&far*Math.sin(dv)<px){bdv=dv;k=c}}if(k!=null){const u=P(Math.cos(k),Math.sin(k));p=add(r.base,mul(u,dot(d,u)));trackInfo={a:k}}}}
+      else if(T.polar&&Math.hypot(d.x,d.y)>EPS){const a=Math.atan2(d.y,d.x),inc=rad(S.pinc),cands=[Math.round(a/inc)*inc,...(S.polarAdd||[]).flatMap(x=>[rad(x),rad(x)+Math.PI])];let k=null,bdv=rad(OPT.polarTol??4);const far=Math.hypot(d.x,d.y)*V.s,px=Math.max(3,OPT.aperture/2);for(const c of cands){const dv=Math.abs(Math.atan2(Math.sin(a-c),Math.cos(a-c)));if(dv<bdv&&far*Math.sin(dv)<px){bdv=dv;k=c}}if(k!=null){const u=P(Math.cos(k),Math.sin(k));p=add(r.base,mul(u,dot(d,u)));trackInfo={a:k}}}}
     if(T.otrack&&T.osnap&&!r.noSnap&&acq.length){const tol=Math.max(3,OPT.aperture/2)/V.s,near=ax=>acq.filter(q=>Math.abs(q[ax]-mouse[ax])<tol).sort((a,b)=>Math.abs(a[ax]-mouse[ax])-Math.abs(b[ax]-mouse[ax]))[0],vx=near('x'),hy=near('y');
-      if(trackInfo||(T.ortho&&r.base)){const u=unit(sub(p,r.base));if(vx&&Math.abs(u.x)>1e-6){p=add(r.base,mul(u,(vx.x-r.base.x)/u.x));alignInfo=[vx]}else if(hy&&Math.abs(u.y)>1e-6){p=add(r.base,mul(u,(hy.y-r.base.y)/u.y));alignInfo=[hy]}}
+      /* where a tracking line crosses the polar or ortho line: only when that crossing is at the cursor, as in other CAD programs; never a jump far along the line */
+      if(trackInfo||(T.ortho&&r.base)){const u=unit(sub(p,r.base)),lim=Math.max(3,OPT.aperture/2)/V.s,ok=q=>dist(q,mouse)<=lim*1.5;let q;if(vx&&Math.abs(u.x)>1e-6&&ok(q=add(r.base,mul(u,(vx.x-r.base.x)/u.x)))){p=q;alignInfo=[vx]}else if(hy&&Math.abs(u.y)>1e-6&&ok(q=add(r.base,mul(u,(hy.y-r.base.y)/u.y)))){p=q;alignInfo=[hy]}}
       else if(vx||hy){p=P(vx?vx.x:p.x,hy?hy.y:p.y);alignInfo=[vx,hy].filter(Boolean)}}
   }
   return p;
@@ -1469,9 +1474,9 @@ function path(e){
   else if(e.t==='arc'){const c=W2S(e.c);ctx.arc(c.x,c.y,Math.max(0,e.r*V.s),-e.a0,-e.a0-sweep(e.a0,e.a1),true)}
   else if(e.t==='ellipse'){const c=W2S(e.c);ctx.ellipse(c.x,c.y,Math.max(0,e.rx*V.s),Math.max(0,e.ry*V.s),-e.rot,0,TAU)}
 }
-function drawTxt(s,p,h,rot,center,st){const y=tstyle(st),q=W2S(p),px=h*FSof(y)*V.s;if(px<(OPT.textMinPx??2)){const b=textBox(p,h,s,rot,center,st);ctx.beginPath();mvS(lerp(b[0],b[3],.4));lnS(lerp(b[1],b[2],.4));ctx.stroke();return}
+function drawTxt(s,p,h,rot,center,st,la){const y=tstyle(st),q=W2S(p),px=h*FSof(y)*V.s;if(px<(OPT.textMinPx??2)){const b=textBox(p,h,s,rot,center,st);ctx.beginPath();mvS(lerp(b[0],b[3],.4));lnS(lerp(b[1],b[2],.4));ctx.stroke();return}
   if(y.vt){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.font=`${fsCss(y)}${px}px ${fontCss(y)}`;fontSet(ctx);ctx.textAlign='center';ctx.textBaseline='alphabetic';const cs=tLines(s),cw=h*(y.wf||1),W=textW(s,h,st),T=(vtLen(s)-1)*h*VTS+h,x0=center?-W/2:0,y0=center?-T/2+h*.9:0;cs.forEach((l,j)=>{const x=(x0+j*(cw+h*.4)+cw/2)*V.s;[...l].forEach((ch,k)=>{ctx.save();ctx.translate(x,(y0+k*h*VTS)*V.s);ctx.scale(y.wf||1,1);ctx.fillText(ch,0,0);ctx.restore()})});ctx.restore();return}
-  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.transform(y.wf||1,0,-Math.tan(rad(y.obl||0)),1,0,0);if(y.bk||y.ud)ctx.scale(y.bk?-1:1,y.ud?-1:1);ctx.font=`${fsCss(y)}${px}px ${fontCss(y)}`;fontSet(ctx);ctx.textAlign=center?'center':'left';ctx.textBaseline='alphabetic';const sk=shxOf(y);if(sk){ctx.strokeStyle=ctx.fillStyle;ctx.setLineDash([]);ctx.lineJoin='round';ctx.lineWidth=PLOTTING?.15*PLOTK:clamp(px*.035,.25,.7)}tLines(s).forEach((l,i)=>{const t=((center?.5:0)+i*LS)*h*V.s;ctx.fillText(l,0,t);/* stroke fonts are one solid line, never a faint one */if(sk)ctx.strokeText(l,0,t)});ctx.restore()}
+  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-rot);ctx.transform(y.wf||1,0,-Math.tan(rad(y.obl||0)),1,0,0);if(y.bk||y.ud)ctx.scale(y.bk?-1:1,y.ud?-1:1);ctx.font=`${fsCss(y)}${px}px ${fontCss(y)}`;fontSet(ctx);ctx.textAlign=center?'center':'left';ctx.textBaseline='alphabetic';const sk=shxOf(y);if(sk){ctx.strokeStyle=ctx.fillStyle;ctx.setLineDash([]);ctx.lineJoin='round';ctx.lineWidth=PLOTTING?.15*PLOTK:clamp(px*.035,.25,.7)}const ls=tLines(s),lw=la&&ls.length>1?ls.map(l=>ctx.measureText(l).width):null,mw=lw?Math.max(...lw):0;ls.forEach((l,i)=>{const t=((center?.5:0)+i*LS)*h*V.s,x=lw?(mw-lw[i])*la:0;ctx.fillText(l,x,t);/* stroke fonts are one solid line, never a faint one */if(sk)ctx.strokeText(l,x,t)});ctx.restore()}
 function lwOf(e){return e.lw??lay(e.layer).lw??.25}
 function lwPx(e){return T.lwt?Math.max(1,lwOf(e)*3.8):1.25}
 function ltDash(lt){const pat=LTP[lt]||[];if(!pat.length)return[];const k=(S.lts||1)*(PAPER&&PVS?PVS:V.s),tot=pat.reduce((a,b)=>a+b,0)*k;if(tot<4)return[];return pat.map(x=>Math.max(1,x*k))}
@@ -1481,7 +1486,7 @@ const colOf=e=>{if(MONO)return'#000000';const c=insCol(e);return PAPER&&isLight(
 function drawEnt(e,col,lw,dash,force){e=annoE(e);
   ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash);
   switch(e.t){
-    case'text':drawTxt(dispS(e.s),e.p,e.h,e.rot,false,e.st);return;
+    case'text':drawTxt(dispS(e.s),e.p,e.h,e.rot,false,e.st,e.la);return;
     case'attdef':drawTxt(e.tag||'TAG',e.p,e.h,e.rot,false,e.st);return;
     case'vport':{ctx.setLineDash([]);const R=vpRect(e),a=W2S(P(R.x0,R.y1)),b=W2S(P(R.x1,R.y0));ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);return}
     case'dim':{const DB=dimBlk(e);if(DB){for(const c of dimBlkEnts(e))drawEnt(c,force?col:colOf(c),force?lw:lwPx(c),dashPx(c),force);return}const g=dimGeom(e),D=dsty(e),cc=k=>force||MONO||!k?col:(PAPER&&isLight(k)?'#000000':k);ctx.setLineDash([]);
@@ -2902,7 +2907,7 @@ function toDXF(){
   const DP=new Map(),XB={},dimAll=[...SP,...Object.values(S.blocks).flatMap(b=>b.ents)].filter(e=>e.t==='dim'),dimReal=e=>/^(h|v|rot|al|r|d|ang)$/.test(e.mode)||e.mode==='ord'&&!e.ua;let nD=0;for(const n of Object.keys(S.blocks)){const m=/^\*[DU](\d+)$/i.exec(n);if(m)nD=Math.max(nD,+m[1])}
   for(const e of dimAll){if(dimReal(e)&&dimBlk(e)&&!e.bm&&/^\*D\d+$/i.test(e.blk)&&![...DP.values()].includes(e.blk)){DP.set(e,e.blk);continue}const n=(dimReal(e)?'*D':'*U')+(++nD);XB[n]={base:P(0,0),dim:e};DP.set(e,n)}
   {const keep=new Set(DP.values());for(const e of[...SP,...Object.values(S.blocks).flatMap(b=>b.ents)])if(e.t==='insert')keep.add(e.name);for(let i=ord.length-1;i>=0;i--)if(/^\*D\d+$/i.test(ord[i])&&!keep.has(ord[i]))ord.splice(i,1)}
-  const ARN={closedb:'_ClosedBlank',closedl:'_Closed',dot:'_Dot',tick:'_ArchTick',oblique:'_Oblique',open:'_Open',origin:'_Origin',origin2:'_Origin2',right:'_Open90',open30:'_Open30',dotsm:'_DotSmall',dotb:'_DotBlank',dotsmb:'_Small',box:'_BoxBlank',boxf:'_BoxFilled',datum:'_DatumBlank',datumf:'_DatumFilled',integral:'_Integral',none:'_None'},arN=t=>ARN[t]?ord.find(n=>n.toUpperCase()===ARN[t].toUpperCase())||ARN[t]:'';
+  const ARN={closedb:'_ClosedBlank',closedl:'_Closed',dot:'_Dot',tick:'_ArchTick',oblique:'_Oblique',open:'_Open',origin:'_Origin',origin2:'_Origin2',right:'_Open90',open30:'_Open30',dotsm:'_DotSmall',dotb:'_DotBlank',dotsmb:'_Small',box:'_BoxBlank',boxf:'_BoxFilled',datum:'_DatumBlank',datumf:'_DatumFilled',integral:'_Integral',none:'_None'},arN=t=>/^b:/.test(t||'')?(ord.includes(t.slice(2))?t.slice(2):''):ARN[t]?ord.find(n=>n.toUpperCase()===ARN[t].toUpperCase())||ARN[t]:'';
   const DS=Object.entries(S.dstyles&&Object.keys(S.dstyles).length?S.dstyles:{Standard:{}});if(!DS.some(([n])=>n==='Standard'))DS.unshift(['Standard',{}]);
   for(const D of[...DS.map(x=>x[1]),...dimAll.map(dsty)])for(const a of[D.arrow,D.arrow2]){const n=arN(a);if(n&&!ord.includes(n)&&!XB[n])XB[n]={base:P(0,0),ents:agEnts(arrowGeom(a,P(0,0),0,1)).map(x=>({...x,layer:'0'}))}}
   ord.push(...Object.keys(XB));const BD=n=>XB[n]||S.blocks[n];
@@ -2958,6 +2963,8 @@ function toDXF(){
       case'spline':{const q=(e.closed?[...e.pts,e.pts[0]]:e.pts||[]).filter((p,i,a)=>!i||dist(p,a[i-1])>1e-9);if(q.length<3){if(q.length===2)put(own,e0,{t:'line',a:q[0],b:q[1],layer:e.layer,color:e.color},src);return}ent('SPLINE','AcDbSpline',210,0,220,0,230,1,70,'8',71,'3',72,'0',73,'0',74,String(q.length),42,'0.0000001',43,'0.0000001',44,'0.0000000001');q.forEach(p=>w(11,p.x,21,p.y,31,0));X();return}
       case'ellipse':{if(e.a0!=null&&e.a1!=null&&Math.abs(sweep(e.a0,e.a1)-TAU)>1e-6){put(own,e0,{t:'pline',pts:tess(e)[0],closed:false,layer:e.layer,color:e.color},src);return}const big=e.rx>=e.ry,R=big?e.rx:e.ry,an=(e.rot||0)+(big?0:Math.PI/2);if(!(R>0))return;ent('ELLIPSE','AcDbEllipse',10,e.c.x,20,e.c.y,30,0,11,R*Math.cos(an),21,R*Math.sin(an),31,0,40,Math.max(1e-6,Math.min(e.rx,e.ry)/R),41,0,42,TAU);X();return}
       case'text':{const y=tstyle(e.st),T0=e.jst&&e.jst!=='L'?jstE(e):e,L=tLines(e.s),one=L.length===1;
+        {const m0=e0.t==='text'&&e0.mt,ja=ATJ.indexOf(e.jst||'');if(ja>0&&(m0||!one)){const keep=m0&&m0.r&&mtxtClean(m0.r)===e.s&&(Math.abs(e.h/m0.h-1)<1e-9||!/\\H/.test(m0.r)),k=keep?e.h/m0.h:1,r=e.rot||0,z=esc7(keep?m0.r:L.map(x=>x.replace(/[\\{}]/g,'\\$&')).join('\\P')),C=z.match(/(?:\\U\+[0-9A-F]{4}|[^]){1,36}/g)||[' '],S1=[];for(const c of C){if(S1.length&&S1[S1.length-1].length+c.length<=250)S1[S1.length-1]+=c;else S1.push(c)}
+          ent('MTEXT','AcDbMText',10,e.p.x,20,e.p.y,30,0,40,e.h,41,keep?(m0.w||0)*k:0,71,String(ja),72,'5',...S1.slice(0,-1).flatMap(c=>[3,c]),1,S1[S1.length-1],7,stN(e.st),11,Math.cos(r),21,Math.sin(r),31,0,73,String(keep&&m0.ls||1),44,keep&&m0.lf||1);X();return}}
         {const m=e0.t==='text'&&e0.mt,keep=m&&m.r&&mtxtClean(m.r)===e.s&&(Math.abs(e.h/m.h-1)<1e-9||!/\\H/.test(m.r))&&!(e.jst&&e.jst!=='L');if(keep||m||!one){const k=keep?e.h/m.h:1,r=e.rot||0,q=keep?m.o:P(0,e.h),p=P(T0.p.x+(q.x*Math.cos(r)-q.y*Math.sin(r))*k,T0.p.y+(q.x*Math.sin(r)+q.y*Math.cos(r))*k),z=esc7(keep?m.r:L.map(x=>x.replace(/[\\{}]/g,'\\$&')).join('\\P')),C=z.match(/(?:\\U\+[0-9A-F]{4}|[^]){1,36}/g)||[' '],S1=[];for(const c of C){if(S1.length&&S1[S1.length-1].length+c.length<=250)S1[S1.length-1]+=c;else S1.push(c)}
           ent('MTEXT','AcDbMText',10,p.x,20,p.y,30,0,40,e.h,41,keep?(m.w||0)*k:0,71,String(keep?m.at:1),72,'5',...S1.slice(0,-1).flatMap(c=>[3,c]),1,S1[S1.length-1],7,stN(e.st),11,Math.cos(r),21,Math.sin(r),31,0,73,String(keep&&m.ls||1),44,keep&&m.lf||1);X();return}}
         L.forEach((ln,i)=>{if(ln.trim()===''&&!one)return;const p=polar(T0.p,i*e.h*LS,(e.rot||0)-Math.PI/2),[A,B]=one?jt(e,73):[[],[]];ent('TEXT','AcDbText',10,p.x,20,p.y,30,0,40,e.h,1,ln||' ',50,deg(e.rot||0),41,y.wf||1,...(y.obl?[51,y.obl]:[]),7,stN(e.st),...A,100,'AcDbText',...B);if(!i)X()});return}
@@ -3097,8 +3104,8 @@ function fromDXF(txt){
           if(r.type==='ATTDEF')tgt.push({t:'attdef',tag,prompt:get(3,''),def:cadCodes(get(1,'')),...g,...(num(70)&2?{con:true}:{}),...base});else lastIns._at.push({tag,v:cadCodes(get(1,'')),g:{...g,layer,...(base.color?{color:base.color}:base.cb?{cb:1}:{})},xd:base.xd});break}else break}
       case'TEXT':{const s=cadCodes(get(1,''));if(!s)break;const h72=num(72),v73=num(73),al=(h72||v73)&&h72!==3&&h72!==5,jst=!al?'L':h72===4?'M':(['','B','M','T'][v73]||'')+(['L','C','R'][h72]||'L'),st=get(7,'');tgt.push({t:'text',p:al?P(num(11,num(10)),num(21,num(20))):P(num(10),num(20)),h:num(40,2.5)||2.5,s,rot:rad(num(50)),...(jst!=='L'?{jst}:{}),...(st?{st:/^standard$/i.test(st)?'Standard':st}:{}),...base});break}
       case'MTEXT':{const raw=r.g.filter(x=>x[0]===3).map(x=>x[1]).join('')+get(1,''),s=mtxtClean(raw),st0=get(7,''),st=st0?(/^standard$/i.test(st0)?'Standard':st0):'';
-        const h=num(40,2.5)||2.5,at=num(71,1),dx=num(11,NaN),rot=isFinite(dx)?Math.atan2(num(21),dx):rad(num(50)),ls=s.split('\n'),row=Math.floor((at-1)/3),col=(at-1)%3,H=(ls.length-1)*h*LS+h,w=Math.max(0,...ls.map(l=>textW(l,h,st)));
-        let p=polar(P(num(10),num(20)),row===0?h:row===1?h-H/2:h-H,rot-Math.PI/2);if(col)p=polar(p,-w*col/2,rot);const iv=sub(P(num(10),num(20)),p),o=P(iv.x*Math.cos(rot)+iv.y*Math.sin(rot),iv.y*Math.cos(rot)-iv.x*Math.sin(rot));tgt.push({t:'text',p,h,s,rot,mt:{r:raw,at:at>=1&&at<=9?at:1,w:num(41),h,o,ls:num(73,1),lf:num(44,1)},...(st?{st}:{}),...base});break}
+        const h=num(40,2.5)||2.5,a0=num(71,1),at=a0>=1&&a0<=9?a0:1,dx=num(11,NaN),rot=isFinite(dx)?Math.atan2(num(21),dx):rad(num(50));
+        tgt.push({t:'text',p:P(num(10),num(20)),h,s,rot,jst:ATJ[at],mt:{r:raw,at,w:num(41),h,ls:num(73,1),lf:num(44,1)},...(st?{st}:{}),...base});break}
       case'LWPOLYLINE':{const vs=[];for(const[c,v]of r.g){if(c===10)vs.push({x:+v,y:0,b:0});else if(c===20&&vs.length)vs[vs.length-1].y=+v;else if(c===42&&vs.length)vs[vs.length-1].b=+v}
         const closed=!!(num(70)&1),pts=[];vs.forEach((v,i)=>{pts.push(P(v.x,v.y));const nx=vs[i+1]||(closed?vs[0]:null);if(nx&&v.b)pts.push(...bulgePts(v,nx,v.b))});if(pts.length>1)tgt.push({t:'pline',pts,closed,...(num(43)>0?{w:num(43)}:{}),...base});break}
       case'POLYLINE':poly=num(70)&(16|64)?{skip:true}:{t:'pline',pts:[],bs:[],closed:!!(num(70)&1),tgt,...(num(40)>0&&num(40)===num(41)?{w:num(40)}:{}),...base};break;
@@ -3616,7 +3623,9 @@ const ARR=[['closed','Closed filled'],['closedb','Closed blank'],['closedl','Clo
 const LTO=[['','ByBlock'],...Object.entries(LTN)],LWO=[['','ByBlock'],...LWS.map(w=>[String(w),w.toFixed(2)+' mm'])];
 function arrIcon(t){if(!t)return'';const a=arrowGeom(t,P(30,0),0,16),y=q=>(-q.y).toFixed(1),x=q=>q.x.toFixed(1),pp=f=>f.map((q,i)=>(i?'L':'M')+x(q)+' '+y(q)).join('')+'Z';
   return`<svg class="arri" viewBox="0 -10 40 20" width="40" height="20" aria-hidden="true"><path d="M2 0H30" stroke="currentColor" stroke-opacity=".45" fill="none"/><path d="${a.lines.map(([p,q])=>`M${x(p)} ${y(p)}L${x(q)} ${y(q)}`).join('')}${a.rings.map(r=>`M${(r.c.x+r.r).toFixed(1)} ${y(r.c)}a${r.r} ${r.r} 0 1 0 ${-2*r.r} 0a${r.r} ${r.r} 0 1 0 ${2*r.r} 0`).join('')}" stroke="currentColor" stroke-width="${a.thick?2.4:1.2}" fill="none"/><path d="${a.fills.map(pp).join('')}${a.dots.map(r=>`M${(r.c.x+r.r).toFixed(1)} ${y(r.c)}a${r.r} ${r.r} 0 1 0 ${-2*r.r} 0a${r.r} ${r.r} 0 1 0 ${2*r.r} 0`).join('')}" fill="currentColor"/></svg>`}
-const arrSel=(k,v,same)=>`<span class="arrsel">${arrIcon(v||(same?'':'closed'))}${oSel('y',k,v,same?[['','Same as first'],...ARR]:ARR)}</span>`;
+/* any block of the drawing can be an arrowhead (User Arrow), drawn with its tip at the block base point, pointing to +X, one unit long */
+const arrList=v=>{const u=Object.keys(S.blocks).filter(n=>!/^\*/.test(n)&&!DXARR[n.toUpperCase()]).sort().map(n=>['b:'+n,'User arrow: '+n]);if(/^b:/.test(v||'')&&!u.some(x=>x[0]===v))u.push([v,'User arrow: '+v.slice(2)+' (missing)']);return[...ARR,...u]};
+const arrSel=(k,v,same)=>`<span class="arrsel">${arrIcon(v||(same?'':'closed'))}${oSel('y',k,v,same?[['','Same as first'],...arrList(v)]:arrList(v))}</span>`;
 const stList=()=>{const K=SK[stTab];return Object.keys(S[K.c]).map(n=>`<button class="${n===stSel?'on':''}" data-pick="${esc(n)}">${esc(n)}${n===S[K.cur]?' (current)':''}</button>`).join('')};
 function stBody(){const K=SK[stTab],C=S[K.c];if(!C[stSel])stSel=S[K.cur];const s=C[stSel],ts=oSel('y','ts',s.ts,Object.keys(S.tstyles).map(n=>[n,n]));
   const V=k=>s[k]??({text:TSDEF,leader:LSDEF,dims:DSDEF}[stTab])[k],ycol=k=>{const v=s[k]||'';return`<button type="button" class="dd" data-ycol="${k}" style="max-width:280px">${v?swH(v):'<span class="sw sw-var"></span>'}<span class="ddl">${v?esc(colName(v)):'ByBlock (object colour)'}</span></button>`},

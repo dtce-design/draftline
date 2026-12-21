@@ -4,3 +4,7 @@
 - LISP: GetExtensionDictionary works on model space, so a LISP can send hatches and fills to the back (draw order).
 - The app starts fresh, as other CAD programs do: drawings from last time are not reopened. Closing asks first when a drawing has changes not saved to a file. To reopen them as before, turn on Options > Files > Reopen the drawings that were open.
 - Colours match other CAD programs: ByBlock colours are kept when a drawing is opened and saved, white (7) stays white, and the colour list has ByBlock. Contents of a block that are ByLayer keep their layer's colour when the block's colour changes.
+- Snap: tracking no longer jumps far from the cursor; polar tracking catches only near the line.
+- Paragraph text keeps its attachment point (such as Middle center) and each line stays centred, as drawn in other CAD programs.
+- Dimension arrowheads can be any block of the drawing (User arrow), and such arrowheads are kept when a drawing is opened.
+- A dimension is picked on what it shows.
