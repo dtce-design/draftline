@@ -10,3 +10,4 @@
 - Layer lists show layer 0 first, then A to Z.
 - Selection window: its first corner stays in place when you zoom or pan.
 - Leaders are saved as leaders with their text, not as separate lines and text.
+- Ctrl+Z inside a command such as PLINE takes back only the last point.

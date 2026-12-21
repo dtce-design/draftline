@@ -2253,7 +2253,7 @@ document.addEventListener('keydown',ev=>{
   if(FKEYS[k]){ev.preventDefault();FKEYS[k]();return}
   if(k===' '&&!inOther&&tgt!==ci)spaceDown=true;
   if(inOther)return;
-  if(ev.ctrlKey||ev.metaKey){const l=k.toLowerCase(),sh=ev.shiftKey,map={z:()=>{if(cmd)cancel(true);undo()},y:redo,a:()=>{if(ci.value){ci.focus();ci.select();return}selAll()},c:()=>{if(tgt===ci&&ci.selectionStart!==ci.selectionEnd)return'pass';copyClip()},x:()=>{if(tgt===ci&&ci.value)return'pass';immediate('CUTCLIP')},v:()=>{if(tgt===ci&&(ci.value||!clip))return'pass';run('PASTECLIP')},
+  if(ev.ctrlKey||ev.metaKey){const l=k.toLowerCase(),sh=ev.shiftKey,map={z:()=>{const uk=cmd&&cmd.req&&(cmd.req.kw||[]).find(k=>/^undo$/i.test(k));if(uk){ci.value='';step({kw:uk});return}if(cmd)cancel(true);undo()},y:redo,a:()=>{if(ci.value){ci.focus();ci.select();return}selAll()},c:()=>{if(tgt===ci&&ci.selectionStart!==ci.selectionEnd)return'pass';copyClip()},x:()=>{if(tgt===ci&&ci.value)return'pass';immediate('CUTCLIP')},v:()=>{if(tgt===ci&&(ci.value||!clip))return'pass';run('PASTECLIP')},
       p:plotDialog,s:()=>{qsave()},n:()=>newDoc(),f4:()=>closeDoc(DCUR),pageup:()=>setTab(Math.max(-1,UIS.tab-1)),pagedown:()=>setTab(Math.min(S.layouts.length-1,UIS.tab+1)),o:()=>{openPicker()},'1':()=>togglePal('palProps'),'9':()=>document.body.classList.toggle('nocmd'),'0':()=>document.body.classList.toggle('clean'),
       g:()=>tog('grid'),b:()=>tog('snap'),l:()=>tog('ortho'),u:()=>tog('polar'),f:()=>tog('osnap'),w:()=>log('<Selection cycling not available>'),r:()=>{},k:()=>{if(cmd)cancel(true);run('HYPERLINK')}};
     if(sh&&l==='c'){ev.preventDefault();run('COPYBASE');return}
