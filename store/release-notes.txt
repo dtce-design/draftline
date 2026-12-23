@@ -12,3 +12,4 @@
 - Leaders are saved as leaders with their text, not as separate lines and text.
 - Ctrl+Z inside a command such as PLINE takes back only the last point.
 - Each object has its own Linetype scale in Properties, kept in DWG and DXF files.
+- Block attributes keep their own place, height and visibility when saved, and LISP reads and changes them.
