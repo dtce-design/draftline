@@ -14,3 +14,4 @@
 - Each object has its own Linetype scale in Properties, kept in DWG and DXF files.
 - Block attributes keep their own place, height and visibility when saved, and LISP reads and changes them.
 - One-click hatch finds the area around the picked point in large drawings too.
+- Typed fractions such as 100/150 work as numbers (SCALE and other prompts).

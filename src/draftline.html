@@ -1292,10 +1292,11 @@ function findSnap0(p,base){
 }
 function gridStep(){for(let k=-4;k<10;k++)for(const m of[1,2,5]){const v=m*10**k;if(v*V.s>=14)return{st:v,maj:v*(m===1?10:m===2?5:2)}}return{st:1e9,maj:1e10}}
 /* dynamic input: values typed in boxes at the cursor. polar = length and angle, wh = rectangle size, xy = position */
-const isN=s=>/^-?(\d+\.?\d*|\.\d+)$/.test(s);
+const fracN=s=>{const m=String(s).trim().match(/^(-?)(?:(\d+(?:\.\d+)?)[-\s]+)?(\d*\.?\d+)\s*\/\s*(\d*\.?\d+)$/);if(!m||!(+m[4]))return null;const v=(m[2]?+m[2]:0)+(+m[3])/(+m[4]);return m[1]?-v:v};
+const isN=s=>/^-?(\d+\.?\d*|\.\d+)$/.test(s)||fracN(s)!=null;
 const isPart=s=>/^-?\d*\.?\d*$/.test(s);
 const diMode=r=>!r||r.noDyn?null:DI.m&&r.k==='pt'&&r.base?DI.m:r.k==='num'?'one':r.k!=='pt'?null:!r.base?'xy':r.noRubber?'wh':'polar';
-const diVals=t=>{const v=[...DI.v];v[DI.f]=t??ci.value.trim();return v.map(x=>isN(x)?+x:null)};
+const diVals=t=>{const v=[...DI.v];v[DI.f]=t??ci.value.trim();return v.map(x=>isN(x)?(fracN(x)??+x):null)};
 function diPoint(r,p,v){const m=diMode(r),[a,b]=v;if(a==null&&b==null)return p;if(m==='xy')return P(a??p.x,b??p.y);
   if(m==='rel')return P(a==null?p.x:r.base.x+a,b==null?p.y:r.base.y+b);
   if(m==='wh'){const d=sub(p,r.base);return add(r.base,P(a==null?d.x:a*(d.x<0?-1:1),b==null?d.y:b*(d.y<0?-1:1)))}
@@ -1560,7 +1561,7 @@ function render(){
       ctx.setLineDash([3,4]);ctx.beginPath();for(const a of alignInfo){mvS(a);lnS(cp)}ctx.stroke()}
     if(trackInfo&&r.base){const a=W2S(r.base);ctx.strokeStyle='#7ee0a0';ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x+Math.cos(trackInfo.a)*4000,a.y-Math.sin(trackInfo.a)*4000);ctx.stroke()}
     if(r.base&&(r.k==='pt'||r.k==='num')&&!r.noRubber){const a=W2S(r.base),b=W2S(cp);ctx.strokeStyle='#9aa6b4';ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
-    if(r.prev&&(mscr||r.k==='form')){const v=r.k==='num'?(isN(ci.value.trim())?+ci.value:numFromPt(r,cp)):r.k==='form'?formVals():cp;if(v!=null){let list=[];try{list=r.prev(v)||[]}catch(err){}for(const e of list)drawEnt(e,colOf(e.layer?e:{...e,layer:S.cur}),1,[],true)}}
+    if(r.prev&&(mscr||r.k==='form')){const v=r.k==='num'?(isN(ci.value.trim())?(fracN(ci.value)??+ci.value):numFromPt(r,cp)):r.k==='form'?formVals():cp;if(v!=null){let list=[];try{list=r.prev(v)||[]}catch(err){}for(const e of list)drawEnt(e,colOf(e.layer?e:{...e,layer:S.cur}),1,[],true)}}
   }
   if((!cmd||cmd.name==='GRIP')&&!isLocked()){ctx.setLineDash([]);for(const id of sel){const e=byId(id);if(!e||!visible(e))continue;grips(e).forEach((g,i)=>{const q=W2S(g),hot=cmd&&cmd.gw&&dist(g,cmd.gw)<1e-6,mg=!cmd&&GM&&GM.e.id===id&&GM.i===i;const gz=OPT.grip,g2=gz/2;ctx.fillStyle=hot?'#e00000':mg?'#ff8080':OPT.gripCol;ctx.strokeStyle='#0b1a2b';ctx.lineWidth=1;const ed=e.t==='pline'&&i>=e.pts.length;if(ed){const A=W2S(e.pts[i-e.pts.length]),B=W2S(e.pts[(i-e.pts.length+1)%e.pts.length]);if(Math.hypot(A.x-B.x,A.y-B.y)<gz*3.5&&!hot)return;ctx.save();ctx.translate(q.x,q.y);ctx.rotate(Math.atan2(B.y-A.y,B.x-A.x));ctx.fillRect(-g2*1.4,-g2*.6,gz*1.4,gz*.6);ctx.strokeRect(-g2*1.4,-g2*.6,gz*1.4,gz*.6);ctx.restore();return}ctx.fillRect(q.x-g2,q.y-g2,gz,gz);ctx.strokeRect(q.x-g2,q.y-g2,gz,gz)})}}
   if(box&&box.lasso&&box.lasso.length>1)drawLasso(ctx);else if(box&&box.end){const a=box.s,b=box.end,win=box.force?box.force==='W':b.x>=a.x;ctx.fillStyle=win?'rgba(61,155,255,.25)':'rgba(80,220,120,.25)';ctx.strokeStyle=win?'#3d9bff':'#50dc78';ctx.lineWidth=1;ctx.setLineDash(win?[]:[6,4]);ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.strokeRect(Math.min(a.x,b.x)+.5,Math.min(a.y,b.y)+.5,Math.abs(b.x-a.x),Math.abs(b.y-a.y))}
@@ -1670,7 +1671,7 @@ function submit(txt){
   if(r.kw){const up=txt.toUpperCase(),k=r.kw.find(k=>k.replace(/[^A-Z0-9]/g,'')===up)||r.kw.find(k=>k.toUpperCase().startsWith(up));if(k){step({kw:k});return}}
   if((r.k==='pt'||r.k==='num')&&OVR[txt.toUpperCase()]){setOne(OVR[txt.toUpperCase()]);return}
   if(r.k==='pt'){const p=parsePt(txt,r.base);if(p){lastPt=p;step(p)}else log('Point or option keyword required.');return}
-  if(r.k==='num'){const v=parseFloat(txt);if(isFinite(v)&&/^-?[\d.]/.test(txt)&&!/[,<]/.test(txt))step(v);else{const p=parsePt(txt,r.base);if(p&&r.base)step(numFromPt(r,p));else log('Requires a number.')}return}
+  if(r.k==='num'){const fv=fracN(txt);if(fv!=null){step(fv);return}const v=parseFloat(txt);if(isFinite(v)&&/^-?[\d.]/.test(txt)&&!/[,<]/.test(txt))step(v);else{const p=parsePt(txt,r.base);if(p&&r.base)step(numFromPt(r,p));else log('Requires a number.')}return}
   log('Invalid input.');
 }
 
