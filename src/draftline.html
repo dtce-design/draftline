@@ -1266,7 +1266,7 @@ function snapPts(e){
   return[];
 }
 const SNAPN={end:'Endpoint',mid:'Midpoint',cen:'Center',qua:'Quadrant',int:'Intersection',ins:'Insertion',nod:'Node',per:'Perpendicular',tan:'Tangent',gce:'Geometric center',nea:'Nearest'};
-const OVR={END:'end',ENDP:'end',MID:'mid',CEN:'cen',QUA:'qua',INT:'int',INS:'ins',NOD:'nod',PER:'per',TAN:'tan',GCE:'gce',NEA:'nea',NON:'non'};
+const OVR={ENDPOINT:'end',MIDPOINT:'mid',CENTER:'cen',ENDP:'end',MID:'mid',CEN:'cen',QUA:'qua',INT:'int',INS:'ins',NOD:'nod',PER:'per',TAN:'tan',GCE:'gce',NEA:'nea',NON:'non'};
 function setOne(k){ONE=k;log(k==='non'?'No snap for the next point':`Next point: ${SNAPN[k]} only`);cp=curPt();req()}
 function nearestOn(e,p){let best=null,bd=1/0;for(const q of prims(e)){let x;if(q.k==='s'){const ab=sub(q.b,q.a),l=dot(ab,ab);x=lerp(q.a,q.b,l<EPS?0:clamp(dot(sub(p,q.a),ab)/l,0,1))}else{x=polar(q.c,q.r,ang(q.c,p));if(!onC(q,x))continue}const d=dist(p,x);if(d<bd){bd=d;best=x}}return best}
 /* objects near the cursor for object snap: a box test first (boxes kept until the drawing changes), then the closest 40 */
@@ -1301,7 +1301,8 @@ function diPoint(r,p,v){const m=diMode(r),[a,b]=v;if(a==null&&b==null)return p;i
   if(m==='rel')return P(a==null?p.x:r.base.x+a,b==null?p.y:r.base.y+b);
   if(m==='wh'){const d=sub(p,r.base);return add(r.base,P(a==null?d.x:a*(d.x<0?-1:1),b==null?d.y:b*(d.y<0?-1:1)))}
   return m==='polar'?polar(r.base,a??dist(r.base,p),b==null?ang(r.base,p):rad(b)):p}
-function curPt(){const r=cmd&&cmd.req,m=diMode(r);if(T.dyn&&m&&m!=='one'){const v=diVals();if(v.some(x=>x!=null)){const p=freePt();snapInfo=null;alignInfo=[];if(v[1]!=null)trackInfo=null;return diPoint(r,p,v)}const t=ci.value.trim();if(r.k==='pt'&&/[,<]/.test(t)){const q=parsePt(t,r.base);if(q){snapInfo=trackInfo=null;alignInfo=[];return q}}}return freePt()}
+function curPt(){const q=curPt0(),r=cmd&&cmd.req;if(ALOCK!=null&&r&&r.k==='pt'&&q){const b=PTX&&PTX.b||r.base||lastPt;if(b){const u=P(Math.cos(ALOCK),Math.sin(ALOCK));return add(b,mul(u,dot(sub(q,b),u)))}}return q}
+function curPt0(){const r=cmd&&cmd.req,m=diMode(r);if(T.dyn&&m&&m!=='one'){const v=diVals();if(v.some(x=>x!=null)){const p=freePt();snapInfo=null;alignInfo=[];if(v[1]!=null)trackInfo=null;return diPoint(r,p,v)}const t=ci.value.trim();if(r.k==='pt'&&/[,<]/.test(t)){const q=parsePt(t,r.base);if(q){snapInfo=trackInfo=null;alignInfo=[];return q}}}return freePt()}
 function freePt(){
   const r=cmd&&cmd.req;snapInfo=null;trackInfo=null;alignInfo=[];let p=mouse;
   if(r&&(r.k==='pt'||r.k==='num')){
@@ -1582,8 +1583,11 @@ function promptText(){const r=cmd&&cmd.req;if(!r)return'Command:';let s=r.msg;if
 function setPrompt(){const r=cmd&&cmd.req,f=$('#fpanel');f.hidden=!(r&&r.k==='form');
   $('#prm').innerHTML=r&&r.kw?esc(r.msg)+' '+r.kw.map(k=>`<button data-kw="${esc(k)}">${esc(k)}</button>`).join(''):esc(promptText());document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',(!!cmd&&b.dataset.c===cmd.name)||(!!PALC[b.dataset.c]&&palSt(PALC[b.dataset.c]).open)))}
 function showV(v){if(v==null)return'↵';if(isPt(v))return`${fmt(v.x)},${fmt(v.y)}`;if(v.kw)return v.kw;if(v.id)return'(object)';if(typeof v==='object')return Object.values(v).join(', ');return String(v).split('\n')[0]}
+let PTX=null,ALOCK=null;
 function step(v){
-  if(!cmd)return;closeIPE();SM=null;SELRM=false;SELH=[];if(box&&(box.force||box.poly))box=null;ONE=null;acq=[];dwell=null;DI={f:0,v:['','']};ci.value='';
+  if(!cmd)return;
+  if(cmd.req&&cmd.req.k==='pt'&&isPt(v)){if(PTX){if(PTX.k==='from'&&!PTX.b){PTX.b=v;lastPt=v;log('<Offset>:');return}if(PTX.k==='m2p'){if(!PTX.a){PTX.a=v;log('Second point of mid:');return}v=lerp(PTX.a,v,.5)}PTX=null}
+    if(ALOCK!=null){const b=PTX&&PTX.b||cmd.req.base||lastPt;if(b){const u=P(Math.cos(ALOCK),Math.sin(ALOCK));v=add(b,mul(u,dot(sub(v,b),u)))}ALOCK=null}}else{PTX=null;ALOCK=null}closeIPE();SM=null;SELRM=false;SELH=[];if(box&&(box.force||box.poly))box=null;ONE=null;acq=[];dwell=null;DI={f:0,v:['','']};ci.value='';
   if(cmd.req&&cmd.req.k!=='sel'&&cmd.req.k!=='gr'&&cmd.req.k!=='dlg'&&cmd.req!==LTICK)log(promptText()+' '+showV(v));
   let r;try{r=cmd.g.next(v)}catch(err){const c=cmd;log('Error: '+err.message);console.error(err);cmd=null;lrxEnd(c,true);
     if(c&&c.u0!=null&&undoS.length>c.u0&&!isLocked()){try{restoreS(undoS.pop());sel.clear();log('The unfinished change was undone, so the drawing stays consistent.')}catch(x){}}
@@ -1668,11 +1672,13 @@ function submit(txt){
   if(r.k==='str'){step(txt||null);return}
   if(r.k==='pan'){step(null);return}
   if(r.k==='form'){step(formVals());return}
-  if(T.dyn&&r.k==='pt'&&diMode(r)&&(isN(txt)||!txt)){const v=diVals(txt);if(v.some(x=>x!=null)){const p=diPoint(r,cp,v);lastPt=p;step(p);return}}
+  if(T.dyn&&ALOCK==null&&r.k==='pt'&&diMode(r)&&(isN(txt)||!txt)){const v=diVals(txt);if(v.some(x=>x!=null)){const p=diPoint(r,cp,v);lastPt=p;step(p);return}}
   if(!txt){step(null);return}
   if(r.kw){const up=txt.toUpperCase(),k=r.kw.find(k=>k.replace(/[^A-Z0-9]/g,'')===up)||r.kw.find(k=>k.toUpperCase().startsWith(up));if(k){step({kw:k});return}}
+  if(r.k==='pt'){const U=txt.toUpperCase().replace(/^_/,'');let am;if(U==='FROM'||U==='FRO'){PTX={k:'from'};log('Base point:');return}if(U==='M2P'||U==='MTP'){PTX={k:'m2p'};log('First point of mid:');return}if((am=txt.match(/^<\s*(-?\d*\.?\d+)$/))){ALOCK=rad(+am[1])+((S.ucs&&S.ucs.a)||0);log('Angle Override: '+am[1]);cp=curPt();return}
+    if(ALOCK!=null&&/^-?\d*\.?\d+$/.test(txt)){const b=PTX&&PTX.b||r.base||lastPt;if(b){const p=polar(b,+txt,ALOCK);lastPt=p;step(p);return}}}
   if((r.k==='pt'||r.k==='num')&&OVR[txt.toUpperCase()]){setOne(OVR[txt.toUpperCase()]);return}
-  if(r.k==='pt'){const p=parsePt(txt,r.base);if(p){lastPt=p;step(p)}else log('Point or option keyword required.');return}
+  if(r.k==='pt'){const p=parsePt(txt,PTX&&PTX.k==='from'&&PTX.b?PTX.b:r.base);if(p){lastPt=p;step(p)}else log('Point or option keyword required.');return}
   if(r.k==='num'){const fv=fracN(txt);if(fv!=null){step(fv);return}const v=parseFloat(txt);if(isFinite(v)&&/^-?[\d.]/.test(txt)&&!/[,<]/.test(txt))step(v);else{const p=parsePt(txt,r.base);if(p&&r.base)step(numFromPt(r,p));else log('Requires a number.')}return}
   log('Invalid input.');
 }
@@ -1780,13 +1786,13 @@ function* refVal(msg,def,ang0){const v=yield Q('pt',msg+` <${def}>`,{raw:NUMRE})
 C.ROTATE=function*(){const ids=yield*getSel();if(!ids)return;const b=yield Q('pt','Specify base point');if(!isPt(b))return;let copy=false,a;
   for(;;){a=yield Q('num',`Specify rotation angle <${fmt(S.rotA||0)}>`,{base:b,angle:true,kw:[...(copy?[]:['Copy']),'Reference'],prev:a=>prevX(ids,rotM(b,rad(a)))});
     if(a&&a.kw==='Copy'){copy=true;log('Rotating a copy of the selected objects.');continue}
-    if(a&&a.kw){const r=yield*refVal('Specify the reference angle',0,true);if(r==null)return;const n=yield Q('num','Specify the new angle <0>',{base:b,angle:true,prev:a=>prevX(ids,rotM(b,rad(a-r)))});a=(typeof n==='number'?n:0)-r}
+    if(a&&a.kw){const r=yield*refVal('Specify the reference angle',0,true);if(r==null)return;let n=yield Q('num','Specify the new angle or [Points] <0>',{base:b,angle:true,kw:['Points'],prev:a=>prevX(ids,rotM(b,rad(a-r)))});if(n&&n.kw){const p1=yield Q('pt','Specify first point');if(!isPt(p1))return;const p2=yield Q('pt','Specify second point',{base:p1});if(!isPt(p2))return;n=deg(ang(p1,p2))}a=(typeof n==='number'?n:0)-r}
     break}
   if(a==null)a=S.rotA||0;if(typeof a!=='number')return;save();S.rotA=a;copy?addCopies(ids,rotM(b,rad(a))):applyM(ids,rotM(b,rad(a)));sel.clear();changed()};
 C.SCALE=function*(){const ids=yield*getSel();if(!ids)return;const b=yield Q('pt','Specify base point');if(!isPt(b))return;let copy=false,k;
   for(;;){k=yield Q('num','Specify scale factor',{base:b,kw:[...(copy?[]:['Copy']),'Reference'],prev:k=>k>0?prevX(ids,sclM(b,k)):[]});
     if(k&&k.kw==='Copy'){copy=true;log('Scaling a copy of the selected objects.');continue}
-    if(k&&k.kw){const r=yield*refVal('Specify reference length',1,false);if(!(r>0))return;const n=yield Q('num','Specify new length <1>',{base:b,prev:v=>v>0?prevX(ids,sclM(b,v/r)):[]});k=(typeof n==='number'?n:1)/r}
+    if(k&&k.kw){const r=yield*refVal('Specify reference length',1,false);if(!(r>0))return;let n=yield Q('num','Specify new length or [Points] <1>',{base:b,kw:['Points'],prev:v=>v>0?prevX(ids,sclM(b,v/r)):[]});if(n&&n.kw){const p1=yield Q('pt','Specify first point');if(!isPt(p1))return;const p2=yield Q('pt','Specify second point',{base:p1});if(!isPt(p2))return;n=dist(p1,p2)}k=(typeof n==='number'?n:1)/r}
     break}
   if(!(k>0))return;save();copy?addCopies(ids,sclM(b,k)):applyM(ids,sclM(b,k));sel.clear();changed()};
 C.MIRROR=function*(){const ids=yield*getSel();if(!ids)return;const a=yield Q('pt','Specify first point of mirror line');if(!isPt(a))return;
@@ -1883,8 +1889,10 @@ C.JOIN=function*(){const ids=yield*getSel();if(!ids)return;const items=ids.map(b
     while(grown){grown=false;for(let i=0;i<rest.length;i++){const q=rest[i].pts,s=pts[0],t=pts[pts.length-1],qs=q[0],qt=q[q.length-1],rq=[...q].reverse();let np=null;
       if(dist(t,qs)<tol)np=[...pts,...q.slice(1)];else if(dist(t,qt)<tol)np=[...pts,...rq.slice(1)];else if(dist(s,qt)<tol)np=[...q,...pts.slice(1)];else if(dist(s,qs)<tol)np=[...rq,...pts.slice(1)];
       if(np){pts=np;mem.push(rest[i]);rest.splice(i,1);grown=true;break}}}
-    if(mem.length>1){let closed=false;if(pts.length>3&&dist(pts[0],pts[pts.length-1])<tol){pts.pop();closed=true}const b=mem[0].e;mem.forEach(m=>remove(m.e.id));addE({t:'pline',pts,closed,layer:b.layer,...(b.color?{color:b.color}:{})});joined+=mem.length;made++}}
-  sel.clear();if(!joined){rollback();log('Nothing joined: ends must touch.')}else log(`${joined} objects joined into ${made} polyline(s)`);changed()};
+    if(mem.length>1){let closed=false;if(pts.length>3&&dist(pts[0],pts[pts.length-1])<tol){pts.pop();closed=true}const b=mem[0].e,pr={layer:b.layer};['color','cb','lt','lts','lw','tr'].forEach(k=>{if(b[k]!=null)pr[k]=b[k]});mem.forEach(m=>remove(m.e.id));
+      const u=unit(sub(pts[pts.length-1],pts[0])),straight=!closed&&mem.every(m=>m.e.t==='line')&&pts.every(q=>Math.abs(cross(u,sub(q,pts[0])))<tol);
+      addE(straight?{t:'line',a:pts[0],b:pts[pts.length-1],...pr}:{t:'pline',pts,closed,...pr});joined+=mem.length;made++}}
+  sel.clear();if(!joined){rollback();log('Nothing joined: ends must touch.')}else log(`${joined} objects joined into ${made} object(s)`);changed()};
 C.LENGTHEN=function*(){sel.clear();const fl=e=>e.t==='line'||e.t==='arc',LOF=e=>e.t==='line'?dist(e.a,e.b):e.r*sweep(e.a0,e.a1);let mode=null,v=0;
   while(!mode){const pk=yield Q('pick','Select an object to measure',{kw:['DElta','Percent','Total','DYnamic'],filter:fl});if(pk==null)return;if(!pk.kw){log('Current length: '+fmt(LOF(byId(pk.id)),4));continue}mode=pk.kw;
     if(mode==='DElta'){const x=yield Q('num',`Enter delta length <${fmt(S.len)}>`);if(typeof x==='number')S.len=x;v=S.len}

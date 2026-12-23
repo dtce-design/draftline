@@ -15,4 +15,4 @@
 - Block attributes keep their own place, height and visibility.
 - One-click hatch finds the area around the picked point in large drawings too.
 - Typed fractions such as 100/150 work as numbers (SCALE and other prompts).
-- OFFSET Erase and Layer options and xlines; FILLET joins parallel lines; Esc keeps a PLINE; distances by two clicks; OOPS; Z W.
+- OFFSET Erase/Layer and xlines; FILLET parallel lines; Esc keeps a PLINE; two-click distances; FROM, M2P and <angle snaps; JOIN makes one line; OOPS; Z W.
