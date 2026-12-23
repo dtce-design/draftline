@@ -1,17 +1,18 @@
 - Command line AutoComplete: matching commands and aliases show as you type.
 - Style manager: Save and Cancel buttons; the list no longer jumps to the top.
-- LISP: the newest loaded file loads next time; GetExtensionDictionary works on model space.
+- LISP: the last loaded file loads next time.
 - The app starts fresh: last time's drawings are not reopened (Options > Files can turn this back on). Closing asks first when there are unsaved changes.
-- Colours match other CAD programs: ByBlock is kept, white stays white, and ByLayer block contents keep their layer's colour.
+- Colours: ByBlock is kept, white stays white, ByLayer block contents keep their layer colour.
 - Snap: tracking no longer jumps far from the cursor.
 - Paragraph text keeps its attachment point (such as Middle center).
-- Dimension arrowheads can be any block of the drawing (User arrow), and such arrowheads are kept when a drawing is opened.
+- Dimension arrowheads can be any block (User arrow).
 - A dimension is picked on what it shows.
 - Layer lists show layer 0 first, then A to Z.
 - Selection window: its first corner stays in place when you zoom or pan.
 - Leaders are saved as leaders with their text, not as separate lines and text.
 - Ctrl+Z inside a command such as PLINE takes back only the last point.
 - Each object has its own Linetype scale in Properties, kept in DWG and DXF files.
-- Block attributes keep their own place, height and visibility when saved, and LISP reads and changes them.
+- Block attributes keep their own place, height and visibility.
 - One-click hatch finds the area around the picked point in large drawings too.
 - Typed fractions such as 100/150 work as numbers (SCALE and other prompts).
+- OFFSET Erase and Layer options and xlines; FILLET joins parallel lines; Esc keeps a PLINE; distances by two clicks; OOPS; Z W.

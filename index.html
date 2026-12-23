@@ -816,7 +816,7 @@ function normDoc(o){if(!o||typeof o!=='object')throw new Error('this is not a Dr
   o.layouts=Array.isArray(o.layouts)?o.layouts.filter(l=>l&&typeof l==='object'):[];o.layouts.forEach(l=>l.ents=fx(l.ents));
   if(!o.blocks||typeof o.blocks!=='object'||Array.isArray(o.blocks))o.blocks={};for(const k of Object.keys(o.blocks)){const b=o.blocks[k];if(!b||typeof b!=='object'){delete o.blocks[k];continue}b.ents=fx(b.ents);if(!b.base||!isFinite(b.base.x))b.base=P(0,0)}
   let mx=0;for(const l of[o.model||o.ents||[],...o.layouts.map(l=>l.ents)])for(const e of l)if(e.id>mx)mx=e.id;if(!(o.nid>mx))o.nid=mx+1;if(typeof o.cur!=='string'||!o.layers.some(l=>l.name===o.cur))o.cur='0';return o}
-function replaceE(e,list){const i=S.ents.indexOf(e);if(i<0)return[];S.ents.splice(i,1);sel.delete(e.id);list.forEach((n,k)=>{if(!n.layer||n.layer==='0'&&e.t==='insert')n.layer=n.layer&&e.t!=='insert'?n.layer:e.layer;if(e.color&&!n.color)n.color=e.color;n.id=S.nid++;S.ents.splice(i+k,0,n)});return list}
+function replaceE(e,list){const i=S.ents.indexOf(e);if(i<0)return[];S.ents.splice(i,1);sel.delete(e.id);list.forEach((n,k)=>{if(!n.layer||n.layer==='0'&&e.t==='insert')n.layer=n.layer&&e.t!=='insert'?n.layer:e.layer;if(e.color&&!n.color)n.color=e.color;for(const k of['cb','lt','lts','lw','tr'])if(e[k]!=null&&n[k]==null)n[k]=e[k];n.id=S.nid++;S.ents.splice(i+k,0,n)});return list}
 
 /* ---------- undo / persistence ---------- */
 const snap=()=>JSON.stringify(S);
@@ -937,7 +937,7 @@ function angTxt(D,a){if(D.afmt==='dms'){let d=Math.floor(a+1e-9),mf=(a-d)*60,m=M
 const arcSym=(D,t)=>D.arcs==='none'?t:D.arcs==='above'?'⌒\n'+t:'⌒'+t;
 function dimTB(g,D){const b=textBox(g.text.p,g.text.h,g.text.s,g.text.rot,true,D.ts),c=mul(add(add(b[0],b[1]),add(b[2],b[3])),.25);return b.map(q=>add(c,mul(sub(q,c),1.15)))}
 function readable(r){r=Math.atan2(Math.sin(r),Math.cos(r));if(r>Math.PI/2+1e-6||r<=-Math.PI/2+1e-6)r+=Math.PI;return r}
-function dimGeom(e){const g=dimGeom0(e);if(e.brk){g.lines=dimBreakLines(e,g.lines);g.lk=null}return g}
+function dimGeom(e){const g=dimGeom0(e);if(e.tang!=null&&g.text)g.text.rot=rad(e.tang);if(e.brk){g.lines=dimBreakLines(e,g.lines);g.lk=null}return g}
 /* Cuts dimension and extension lines where other objects cross them (DIMBREAK). */
 const DBC=new Map();
 function dimBreakLines(e,lines){if(e.id==null)return dimBreakLines0(e,lines);const k=JSON.stringify(lines),c=DBC.get(e.id);if(c&&c.k===k&&c.m===S.model)return c.v;const v=dimBreakLines0(e,lines);if(DBC.size>2000)DBC.clear();DBC.set(e.id,{k,v,m:S.model});return v}
@@ -1378,6 +1378,7 @@ function extendEnt(e,pk){
 function offPoly(pts,closed,d){const n=pts.length,m=closed?n:n-1,segs=[];for(let i=0;i<m;i++){const a=pts[i],b=pts[(i+1)%n],u=unit(sub(b,a)),nn=P(-u.y*d,u.x*d);segs.push([add(a,nn),add(b,nn)])}
   return pts.map((_,i)=>{if(!closed&&i===0)return segs[0][0];if(!closed&&i===n-1)return segs[m-1][1];const A=segs[(i-1+m)%m],B=segs[i%m];return lineLine(A[0],A[1],B[0],B[1])||B[0]})}
 function offsetEnt(e,d,p){
+  if(e.t==='xline'){const u=P(Math.cos(e.a),Math.sin(e.a)),s=Math.sign(cross(u,sub(p,e.p)))||1;return{...clone(e),p:add(e.p,P(-u.y*d*s,u.x*d*s))}}
   if(e.t==='line'){const s=Math.sign(cross(sub(e.b,e.a),sub(p,e.a)))||1,u=unit(sub(e.b,e.a)),nn=P(-u.y*d*s,u.x*d*s);return{t:'line',a:add(e.a,nn),b:add(e.b,nn)}}
   if(e.t==='circle'||e.t==='arc'){const r=dist(p,e.c)<e.r?e.r-d:e.r+d;if(r<=1e-9)return null;return{...clone(e),r}}
   if(e.t==='ellipse'){const inside=hitDist(e,p)>0&&(()=>{const v=sub(p,e.c),co=Math.cos(-e.rot),si=Math.sin(-e.rot),x=v.x*co-v.y*si,y=v.x*si+v.y*co;return(x/e.rx)**2+(y/e.ry)**2<1})(),k=inside?-d:d;if(e.rx+k<=0||e.ry+k<=0)return null;return{...clone(e),rx:e.rx+k,ry:e.ry+k}}
@@ -1385,7 +1386,8 @@ function offsetEnt(e,d,p){
   return null;
 }
 function filletCalc(l1,p1,l2,p2,r,cham){
-  const X=lineLine(l1.a,l1.b,l2.a,l2.b);if(!X)return{err:'Lines are parallel.'};
+  const X=lineLine(l1.a,l1.b,l2.a,l2.b);if(!X){if(cham)return{err:'Lines are parallel.'};const E=dist(p1,l1.a)<dist(p1,l1.b)?l1.a:l1.b,O=E===l1.a?l1.b:l1.a,u=unit(sub(E,O)),F=add(l2.a,mul(u,dot(sub(E,l2.a),u))),g=dist(E,F);if(g<EPS)return{err:'Lines are collinear.'};
+    const K=dot(sub(l2.a,E),u)<dot(sub(l2.b,E),u)?l2.a:l2.b,c=lerp(E,F,.5);let a0=ang(c,E),a1=ang(c,F);const m=a0+sweep(a0,a1)/2;if(Math.cos(m)*u.x+Math.sin(m)*u.y<0)[a0,a1]=[a1,a0];return{l1:[O,E],l2:[K,F],arc:{t:'arc',c,r:g/2,a0,a1}}}
   const keep=(l,p)=>{const d=sub(p,X);return dot(sub(l.a,X),d)>=dot(sub(l.b,X),d)?l.a:l.b};const E1=keep(l1,p1),E2=keep(l2,p2);
   if(!cham&&r<=EPS||cham&&cham[0]<=EPS&&cham[1]<=EPS)return{l1:[E1,X],l2:[E2,X]};
   const u1=unit(sub(E1,X)),u2=unit(sub(E2,X));
@@ -1629,13 +1631,13 @@ const ALIAS={L:'LINE',PL:'PLINE',C:'CIRCLE',A:'ARC',REC:'RECTANG',RECTANGLE:'REC
   M:'MOVE',CO:'COPY',CP:'COPY',RO:'ROTATE',SC:'SCALE',MI:'MIRROR',S:'STRETCH',O:'OFFSET',TR:'TRIM',EX:'EXTEND',F:'FILLET',CHA:'CHAMFER',AR:'ARRAY',
   BR:'BREAK',J:'JOIN',X:'EXPLODE',E:'ERASE',DEL:'ERASE',MA:'MATCHPROP',LEN:'LENGTHEN',
   DLI:'DIMLINEAR',DAL:'DIMALIGNED',DAN:'DIMANGULAR',DRA:'DIMRADIUS',DDI:'DIMDIAMETER',DCO:'DIMCONTINUE',DBA:'DIMBASELINE',DIM:'DIMLINEAR',
-  DI:'DIST',AA:'AREA',LI:'LIST',LS:'LIST',B:'BLOCK',I:'INSERT',P:'PAN',Z:'ZOOM',ZE:'EXTENTS',U:'UNDO',LA:'LAYER',RE:'REGEN',RA:'REGEN',REGENALL:'REGEN',
+  DI:'DIST',AA:'AREA',LI:'LIST',LS:'LIST',B:'BLOCK',I:'INSERT',P:'PAN',Z:'ZOOM',ZE:'EXTENTS',U:'UNDO',LA:'LAYER',RE:'REGEN',RA:'REGEN',REGENALL:'REGEN',REA:'REGEN',
   PRINT:'PLOT',D:'DIMSTYLE',DST:'DIMSTYLE',PR:'PROPERTIES',CH:'PROPERTIES',MO:'PROPERTIES','?':'HELP',EXP:'EXPORT',DXFOUT:'EXPDXF',QSAVE:'SAVE',QUIT:'CLOSEALL',EXIT:'CLOSEALL',
-  COPYCLIP:'COPYCLIP',PASTECLIP:'PASTECLIP',SELECTSIMILAR:'SELECTSIMILAR',AI_SELALL:'SELECTALL',OOPS:'UNDO',
+  COPYCLIP:'COPYCLIP',PASTECLIP:'PASTECLIP',SELECTSIMILAR:'SELECTSIMILAR',AI_SELALL:'SELECTALL',
   MV:'MVIEW',VPORTS:'MVIEW',MS:'MSPACE',PS:'PSPACE',LO:'LAYOUT',PAGE:'PAGESETUP',PLOT:'PLOT',
   OP:'OPTIONS',PREFERENCES:'OPTIONS',DS:'DSETTINGS',SE:'DSETTINGS',OS:'OSNAPSET',UN:'UNITS',ST:'STYLE',LT:'LINETYPE',LTYPE:'LINETYPE',TS:'TABLESTYLE',MLS:'MLEADERSTYLE',DDIM:'DIMSTYLE',
   BE:'BEDIT',BC:'BCLOSE',PU:'PURGE',PDF:'EXPORTPDF',DWG:'DWGINFO',DWGOUT:'SAVEDWG',EXPORTDWG:'SAVEDWG',NEW:'NEWDOC',QNEW:'NEWDOC',SAVEAS:'SAVEAS',DXFIN:'OPEN',CLOSE:'CLOSE'};
-function exec(txt){const dot=/^[_]?\./.test(txt.trim());txt=txt.trim().replace(/^[_.]+/,'');const parts=txt.toUpperCase().split(/\s+/);if(!dot&&lundefOk(parts[0])){if(cmd)cancel(true);lastCmd=parts[0];log('Command: '+parts[0]);const f=lcmdFn(parts[0]);cmd={name:parts[0],g:f(),u0:undoS.length};lrxStart(cmd,parts[0],true);cmd.req=null;step(undefined);return}let n=!dot&&LCMD.has(parts[0])?parts[0]:ALIAS[parts[0]]||parts[0];if(dot&&C[n]&&C[n].lisp){log(`Unknown command "${parts[0]}". Press F1 for the list.`);return}if(n==='ZOOM'&&parts[1]){if(parts[1].startsWith('E'))n='EXTENTS';else if(parts[1].startsWith('P'))n='ZOOMPREV'}if(C[n])run(n);else immediate(n,txt)}
+function exec(txt){const dot=/^[_]?\./.test(txt.trim());txt=txt.trim().replace(/^[_.]+/,'');const parts=txt.toUpperCase().split(/\s+/);if(!dot&&lundefOk(parts[0])){if(cmd)cancel(true);lastCmd=parts[0];log('Command: '+parts[0]);const f=lcmdFn(parts[0]);cmd={name:parts[0],g:f(),u0:undoS.length};lrxStart(cmd,parts[0],true);cmd.req=null;step(undefined);return}let n=!dot&&LCMD.has(parts[0])?parts[0]:ALIAS[parts[0]]||parts[0];if(dot&&C[n]&&C[n].lisp){log(`Unknown command "${parts[0]}". Press F1 for the list.`);return}if(n==='ZOOM'&&parts[1]){if(parts[1].startsWith('E'))n='EXTENTS';else if(parts[1].startsWith('P'))n='ZOOMPREV';else{run('ZOOM');if(cmd&&cmd.name==='ZOOM')submit(parts.slice(1).join(' '));return}}if(C[n])run(n);else immediate(n,txt)}
 function immediate(n,raw){if(lockBlocks(n))return;
   const t={...IMM,UNDO:undo,REDO:redo,EXTENTS:()=>{zoomExt();log('Zoomed to extents')},ZOOMPREV:zoomPrev,ZOOMIN:()=>zoomAt(W/2,H/2,1.5),ZOOMOUT:()=>zoomAt(W/2,H/2,1/1.5),REGEN:()=>{hcache.clear();render();log('Regenerating model.')},
     GRID:()=>tog('grid'),SNAP:()=>tog('snap'),ORTHO:()=>tog('ortho'),OSNAP:()=>tog('osnap'),POLAR:()=>tog('polar'),SELECTALL:selAll,SELECTSIMILAR:selSimilar,
@@ -1805,11 +1807,14 @@ C.STRETCH=function*(){sel.clear();log('Select objects to stretch by crossing-win
   const bp=yield Q('pt','Specify base point');if(!isPt(bp)){sel.clear();return}
   const t=yield Q('pt','Specify second point',{base:bp,prev:p=>ids.map(id=>stretchEnt(byId(id),R,sub(p,bp)))});sel.clear();if(!isPt(t))return;
   save();ids.forEach(id=>{const e=byId(id);Object.assign(e,stretchEnt(e,R,sub(t,bp)))});changed()};
-C.OFFSET=function*(){sel.clear();let made=0;let d=yield Q('num',`Specify offset distance <${fmt(S.off)}>`,{kw:['Through']});let through=false;if(d&&d.kw){through=true}else{if(d==null)d=S.off;if(!(d>0))return;S.off=d}
-  for(;;){const pk=yield Q('pick','Select object to offset',{kw:['Exit',...(made?['Undo']:[])],filter:e=>['line','pline','circle','arc','ellipse','spline'].includes(e.t)});if(pk==null||pk.kw==='Exit')return;if(pk.kw){undo();made--;continue}let e=byId(pk.id),mult=false;if(!e)continue;for(;;){
+C.OFFSET=function*(){sel.clear();let made=0;let d,through=false;for(;;){log(`Current settings: Erase source=${S.offErase?'Yes':'No'}  Layer=${S.offLayer==='Current'?'Current':'Source'}`);d=yield Q('num',`Specify offset distance <${fmt(S.off)}>`,{kw:['Through','Erase','Layer']});
+    if(d&&d.kw==='Erase'){const k=yield Q('kw',`Erase source object after offsetting? <${S.offErase?'Yes':'No'}>`,{kw:['Yes','No']});if(k&&k.kw)S.offErase=k.kw==='Yes';continue}
+    if(d&&d.kw==='Layer'){const k=yield Q('kw',`Enter layer option for offset objects <${S.offLayer==='Current'?'Current':'Source'}>`,{kw:['Current','Source']});if(k&&k.kw)S.offLayer=k.kw;continue}
+    if(d&&d.kw){through=true}else{if(d==null)d=S.off;if(!(d>0))return;S.off=d}break}
+  for(;;){const pk=yield Q('pick','Select object to offset',{kw:['Exit',...(made?['Undo']:[])],filter:e=>['line','pline','circle','arc','ellipse','spline','xline'].includes(e.t)});if(pk==null||pk.kw==='Exit')return;if(pk.kw){undo();made--;continue}let e=byId(pk.id),mult=false;if(!e)continue;for(;;){
     const dd=p=>through?hitDist(e,p):d;
     const side=yield Q('pt',through?'Specify through point':'Specify point on side to offset',{kw:['Exit',...(mult?[]:['Multiple']),...(made?['Undo']:[])],hl:e.id,prev:p=>{const o=offsetEnt(e,dd(p),p);return o?[{...o,layer:e.layer,color:e.color}]:[]}});if(side==null){if(mult)break;return}if(side.kw==='Exit')return;if(side.kw==='Multiple'){mult=true;continue}if(side.kw==='Undo'){undo();made--;break}if(!isPt(side))return;
-    const o=offsetEnt(e,dd(side),side);if(o){save();o.layer=e.layer;['color','cb','lt','lts','lw','tr'].forEach(k=>{if(e[k]!=null)o[k]=e[k]});addE(o);made++;changed();if(mult){e=o;continue}}else log('Offset would collapse the object.');break}}};
+    const o=offsetEnt(e,dd(side),side);if(o){save();o.layer=S.offLayer==='Current'?S.cur:e.layer;['color','cb','lt','lts','lw','tr'].forEach(k=>{if(e[k]!=null)o[k]=e[k]});addE(o);if(S.offErase&&!mult&&byId(e.id))removeMany([e.id]);made++;changed();if(mult){e=o;continue}}else log('Offset would collapse the object.');break}}};
 let CUT=null;const cutOk=o=>visible(o)&&(!CUT||CUT.has(o.id));
 /* everything a fence line crosses, with the crossing point nearest its start */
 function fenceHits(p,q,f){const F={k:'s',a:p,b:q},o=[];for(const e of S.ents){if(!editable(e)||!f(e))continue;let b=null,bd=1/0;for(const c of prims(e))for(const x of inter(F,c)){const d=dist(p,x);if(d<bd){bd=d;b=x}}if(b)o.push([e.id,b,bd])}return o.sort((a,b)=>a[2]-b[2])}
@@ -1912,10 +1917,10 @@ C.MATCHPROP=function*(){const src=yield Q('pick','Select source object',{filter:
 function* dimCmd(fixed){let a=yield Q('pt','Specify first extension line origin or <select object>');let b;
   if(a==null){const pk=yield Q('pick','Select object to dimension',{filter:isLin});if(pk==null)return;const sg=segNear(byId(pk.id),pk.p);if(!sg)return;[a,b]=sg}
   else{if(!isPt(a))return;b=yield Q('pt','Specify second extension line origin',{base:a});if(!isPt(b)||dist(a,b)<EPS)return}
-  let fm=fixed,ta=null,ra=0;const mk=p=>({t:'dim',mode:fm||dimMode(a,b,p),...(fm==='rot'?{ang:ra}:{}),a,b,p,ds:S.dstyle,...(ta!=null?{txt:ta}:{})});let p;
+  let fm=fixed,ta=null,ra=0,tg=null;const mk=p=>({t:'dim',mode:fm||dimMode(a,b,p),...(fm==='rot'?{ang:ra}:{}),a,b,p,ds:S.dstyle,...(ta!=null?{txt:ta}:{})});let p;
   for(;;){p=yield Q('pt','Specify dimension line location',{prev:p=>[mk(p)],noRubber:true,...(fixed?{}:{kw:['Mtext','Text','Angle','Horizontal','Vertical','Rotated']})});if(!p||!p.kw)break;
-    if(p.kw==='Horizontal')fm='h';else if(p.kw==='Vertical')fm='v';else if(p.kw==='Rotated'){const r=yield Q('num','Specify angle of dimension line <0>',{angle:true});ra=rad(typeof r==='number'?r:0);fm=Math.abs(Math.sin(ra))<1e-9?'h':Math.abs(Math.cos(ra))<1e-9?'v':'rot'}else if(p.kw==='Text'||p.kw==='Mtext'){const s=yield Q('str','Enter dimension text');if(s!=null&&s!=='')ta=String(s)}else if(p.kw==='Angle')yield Q('num','Specify angle of dimension text',{angle:true})}
-  if(!isPt(p))return;save();const e=bindDim(addE(mk(p)));S.lastDim=e.id;log('Dimension text = '+dimGeom(e).text.s);changed()}
+    if(p.kw==='Horizontal')fm='h';else if(p.kw==='Vertical')fm='v';else if(p.kw==='Rotated'){const r=yield Q('num','Specify angle of dimension line <0>',{angle:true});ra=rad(typeof r==='number'?r:0);fm=Math.abs(Math.sin(ra))<1e-9?'h':Math.abs(Math.cos(ra))<1e-9?'v':'rot'}else if(p.kw==='Text'||p.kw==='Mtext'){const s=yield Q('str','Enter dimension text');if(s!=null&&s!=='')ta=String(s)}else if(p.kw==='Angle'){const v=yield Q('num','Specify angle of dimension text',{angle:true});if(typeof v==='number')tg=v}}
+  if(!isPt(p))return;save();const e=bindDim(addE(mk(p)));if(tg!=null)e.tang=tg;S.lastDim=e.id;log('Dimension text = '+dimGeom(e).text.s);changed()}
 function dimMode(a,b,p){const inX=p.x>Math.min(a.x,b.x)&&p.x<Math.max(a.x,b.x),inY=p.y>Math.min(a.y,b.y)&&p.y<Math.max(a.y,b.y);if(inX&&!inY)return'h';if(inY&&!inX)return'v';return Math.abs(b.x-a.x)>=Math.abs(b.y-a.y)?'h':'v'}
 C.DIMLINEAR=function*(){yield*dimCmd(null)};
 C.DIMALIGNED=function*(){yield*dimCmd('al')};
@@ -2133,8 +2138,8 @@ function click(s,shift){
   if(r){
     if(r.k==='gr'){lastPt=cp;step([3n,fromP(cp)]);return}
     if(r.k==='pt'){lastPt=cp;step(cp);return}
-    if(r.k==='num'){if(r.base)step(numFromPt(r,cp));return}
-    if(r.k==='pick'){const e=pickM(mouse,r.filter?(x=>editable(x)&&r.filter(x)):editable,touchUp);if(e)step({id:e.id,p:mouse,shift});else if(r.miss)step({miss:mouse});return}
+    if(r.k==='num'){if(r.base)step(numFromPt(r,cp));else{lastPt=cp;r.base=cp;r.tmpBase=true;log('Specify second point:')}return}
+    if(r.k==='pick'){const e=pickM(mouse,r.filter?(x=>editable(x)&&r.filter(x)):editable,touchUp);if(e){lastPt=mouse;step({id:e.id,p:mouse,shift})}else if(r.miss)step({miss:mouse});return}
     if(r.k==='sel'){if(!clickSelect(mouse,shift))box={s,end:s};selPrm();return}
     return;
   }
@@ -2609,7 +2614,7 @@ const TABS={
   Manage:[['Clipboard',[['PASTECLIP','Paste','Ctrl+V'],['COPYCLIP','Copy','Ctrl+C'],['CUTCLIP','Cut','Ctrl+X'],['PASTEBLOCK','Paste as block','Ctrl+Shift+V']]],
     ['Layer Tools',[['LAYERSTATE','Layer States','LAS'],['LAYWALK','Layer Walk','LAYWALK'],['LAYMRG','Merge','LAYMRG'],['LAYDEL','Delete','LAYDEL']]],
     ['Groups',[['GROUP','Group','G'],['UNGROUP','Ungroup','UNGROUP']]],
-    ['Inquiry',[['DIST','Measure','DI'],['AREA','Area','AA'],['ID','ID point','ID'],['LIST','List','LI']]],
+    ['Inquiry',[['MEASUREGEOM','Measure','MEA'],['AREA','Area','AA'],['ID','ID point','ID'],['LIST','List','LI']]],
     ['Selection',[['QSELECT','Quick select','QSELECT'],['SELECTSIMILAR','Select similar','SELECTSIMILAR'],['SELECTALL','Select all','Ctrl+A']]],
     ['Protect',[['LOCKDWG','Lock drawing','LOCK'],['UNLOCKDWG','Unlock','UNLOCK']]],
     ['Repair',[['AUDIT','Audit','AUDIT'],['RECOVER','Recover','RECOVER']]],
@@ -3765,11 +3770,10 @@ C.RECTANG=function*(m=''){let a=m?{kw:m}:null;
     else{const l=yield Q('num',`Specify length for rectangle <${fmt(S.rW||10)}>`,{base:a,noRubber:true});w=l??(S.rW||10);if(!(w>0))return;S.rW=w;const g=yield Q('num',`Specify width for rectangle <${fmt(S.rH||10)}>`,{base:a,noRubber:true,prev:v=>v>0?[mk(at(w,v))]:[]});h=g??(S.rH||10);if(!(h>0))return;S.rH=h}
     const side=p=>{const d=ap(rotM(P(0,0),-rt),sub(p,a));return at(d.x<0?-w:w,d.y<0?-h:h)},p=yield Q('pt','Click the side to place the rectangle',{noDyn:true,noSnap:true,prev:p=>[mk(side(p))]});b=side(isPt(p)?p:cp)}
   const e=mk(b);if(polyArea(e.pts)>EPS)put(e)};
-C.PLINE=function*(){let v=yield Q('pt','Specify start point');if(!isPt(v))return;let pts=[v],arc=false,dir=0;const hist=[],seg=p=>{const L=pts[pts.length-1];if(!arc)return[p];return[...bulgePts(L,p,Math.tan(wrapPi(ang(L,p)-dir)/2)),p]};
-  for(;;){const L=pts[pts.length-1];v=yield Q('pt',arc?'Specify end point of arc':'Specify next point',{base:L,kw:[arc?'Line':'Arc',...(pts.length>2?['Close']:[]),...(hist.length?['Undo']:[])],prev:p=>[{t:'pline',pts:[...pts,...seg(p)],closed:false}]});
-    if(v==null)break;if(v.kw==='Undo'){[pts,dir]=hist.pop();continue}if(v.kw==='Close'){if(arc)pts=[...pts,...seg(pts[0]).slice(0,-1)];put({t:'pline',pts,closed:true});return}if(v.kw){arc=v.kw==='Arc';continue}
-    if(dist(L,v)<EPS)continue;hist.push([pts,dir]);const nd=arc?dir+2*wrapPi(ang(L,v)-dir):ang(L,v);pts=[...pts,...seg(v)];dir=nd}
-  if(pts.length>1)put({t:'pline',pts,closed:false})};
+C.PLINE=function*(){let v=yield Q('pt','Specify start point');if(!isPt(v))return;let pts=[v],arc=false,dir=0,done=false;const hist=[],seg=p=>{const L=pts[pts.length-1];if(!arc)return[p];return[...bulgePts(L,p,Math.tan(wrapPi(ang(L,p)-dir)/2)),p]};
+  try{for(;;){const L=pts[pts.length-1];v=yield Q('pt',arc?'Specify end point of arc':'Specify next point',{base:L,kw:[arc?'Line':'Arc',...(pts.length>2?['Close']:[]),...(hist.length?['Undo']:[])],prev:p=>[{t:'pline',pts:[...pts,...seg(p)],closed:false}]});
+    if(v==null)break;if(v.kw==='Undo'){[pts,dir]=hist.pop();continue}if(v.kw==='Close'){if(arc)pts=[...pts,...seg(pts[0]).slice(0,-1)];done=true;put({t:'pline',pts,closed:true});return}if(v.kw){arc=v.kw==='Arc';continue}
+    if(dist(L,v)<EPS)continue;hist.push([pts,dir]);const nd=arc?dir+2*wrapPi(ang(L,v)-dir):ang(L,v);pts=[...pts,...seg(v)];dir=nd}}finally{if(!done&&pts.length>1){done=true;put({t:'pline',pts,closed:false})}}};
 
 /* ---------- copy and arrays with live preview ---------- */
 C.COPY=function*(m=''){const ids=yield*getSel();if(!ids)return;let b=yield Q('pt','Specify base point',{kw:['Displacement']});if(b==null)return;
