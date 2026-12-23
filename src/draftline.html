@@ -1405,9 +1405,12 @@ function loopOf(e){if(e.t==='pline'&&e.closed)return e.pts.map(q=>({...q}));if(e
 function tagLoop(e){const l=loopOf(e);if(l)l._id=e.id;return l}
 /* walk the smallest closed region around p, whatever lines and arcs it is made of */
 function traceBoundary(p){
-  const segs=[];for(const e of S.ents){if(!visible(e))continue;for(const q of prims(e)){if(q.k==='s')segs.push([q.a,q.b]);else{const a=arcPts(q.c,q.r,q.a0,q.a1,q.full);for(let i=0;i+1<a.length;i++)segs.push([a[i],a[i+1]])}}}
-  if(!segs.length||segs.length>2500)return null;
-  const b=extents(S.ents.filter(visible)),tol=Math.max(b.x1-b.x0,b.y1-b.y0,1)*1e-7,cuts=segs.map(()=>[0,1]),bx=segs.map(([a,c])=>[Math.min(a.x,c.x)-tol,Math.min(a.y,c.y)-tol,Math.max(a.x,c.x)+tol,Math.max(a.y,c.y)+tol]);
+  const all=[];for(const e of S.ents){if(!visible(e)||/^(text|dim|leader|hatch|attdef|point)$/.test(e.t))continue;for(const q of prims(e)){if(q.k==='s')all.push([q.a,q.b]);else{const a=arcPts(q.c,q.r,q.a0,q.a1,q.full);for(let i=0;i+1<a.length;i++)all.push([a[i],a[i+1]])}}}
+  const w0=S2W(0,H),w1=S2W(W,0);let hw=Math.max(Math.abs(w1.x-w0.x),Math.abs(w1.y-w0.y))/2||1,cx=(w0.x+w1.x)/2,cy=(w0.y+w1.y)/2,segs=[];
+  if(!(p.x>=cx-hw&&p.x<=cx+hw&&p.y>=cy-hw&&p.y<=cy+hw)){cx=p.x;cy=p.y}
+  for(let k=0;k<12;k++){const X0=Math.min(cx-hw,p.x-hw/2),X1=Math.max(cx+hw,p.x+hw/2),Y0=Math.min(cy-hw,p.y-hw/2),Y1=Math.max(cy+hw,p.y+hw/2);segs=all.filter(([a,c])=>!(Math.max(a.x,c.x)<X0||Math.min(a.x,c.x)>X1||Math.max(a.y,c.y)<Y0||Math.min(a.y,c.y)>Y1));if(segs.length<=6000)break;hw/=2;cx=p.x;cy=p.y}
+  if(!segs.length||segs.length>6000)return null;
+  const b={x0:cx-hw,x1:cx+hw,y0:cy-hw,y1:cy+hw},tol=Math.max(b.x1-b.x0,b.y1-b.y0,1)*1e-7,cuts=segs.map(()=>[0,1]),bx=segs.map(([a,c])=>[Math.min(a.x,c.x)-tol,Math.min(a.y,c.y)-tol,Math.max(a.x,c.x)+tol,Math.max(a.y,c.y)+tol]);
   const par=(i,q)=>{const[a,c]=segs[i],d=sub(c,a);return clamp(dot(sub(q,a),d)/Math.max(dot(d,d),1e-30),0,1)};
   for(let i=0;i<segs.length;i++)for(let j=i+1;j<segs.length;j++){const A=bx[i],B=bx[j];if(A[0]>B[2]||B[0]>A[2]||A[1]>B[3]||B[1]>A[3])continue;
     for(const q of inter({k:'s',a:segs[i][0],b:segs[i][1]},{k:'s',a:segs[j][0],b:segs[j][1]})){cuts[i].push(par(i,q));cuts[j].push(par(j,q))}
